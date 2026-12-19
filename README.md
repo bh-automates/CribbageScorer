@@ -1,0 +1,22 @@
+# Cribbage Scorer
+
+A cribbage board and scorekeeper to use with a real deck of cards, for 2, 3 or 4 players (4 play as two teams). Open it on a phone and set it between the players.
+
+**Play it:** https://bh-automates.github.io/CribbageScorer/
+
+## What it does
+
+- A 121-hole board with two leapfrogging pegs per player, skunk lines and a marker showing whose crib it is.
+- Quick buttons for +1 to +5, and a 6+ pad that works as a 10-key, a list of every number, or a hand counter (tap the cards and the starter, and it adds up the points and shows why).
+- A step-by-step guide through each hand (deal, crib, starter, play, counting), with the rules one tap away. Turn it off in the Menu once you know the flow.
+- Undo, full screen, dark mode by default, background colors and a board shade slider.
+- A scorecard for every game: the race to 121, points by hand, where the points came from, best hand and streaks.
+
+## Good to know
+
+- Games, names and colors are saved on the device you play on. Each phone keeps its own games; nothing is sent anywhere.
+- To make it feel like an app, open the link and choose **Add to Home Screen** (iPhone: Share button; Android: browser menu).
+
+## Files
+
+- `index.html` is the whole app: one file with no build step. Edit it and push to `main`, and the live page updates in a minute or two.
