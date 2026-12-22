@@ -57,6 +57,13 @@ h1{flex:1;font-size:20px;line-height:1.1;white-space:nowrap;display:flex;align-i
 #pick{flex:1;display:flex;gap:8px}
 #pick button{flex:1;font-size:18px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-n="4"] #pick{display:grid;grid-template-columns:1fr 1fr}[data-n="4"] #acts #pick button{min-height:44px}
+#skunk{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+#skArt{transform-origin:50% 100%;width:100%}#skunk.go #skArt{animation:skin var(--d,2.8s) both}#skunk.go #skSay{animation:skin var(--d,2.8s) both}
+#board #skArt svg,#winSk svg{display:block;position:static;width:100%;height:auto;overflow:visible}
+#skSay{background:#f3f4f6;color:#12161c;font-weight:700;font-size:15px;line-height:1.2;border-radius:99px;padding:5px 13px;white-space:nowrap;margin-bottom:2px;box-shadow:0 3px 10px #0007}#skSay:empty{display:none}
+@keyframes skin{0%{transform:scale(0)}7%{transform:scale(1.12)}11%,90%{transform:scale(1);opacity:1}100%{transform:scale(.2);opacity:0}}
+.skw{transform-origin:-6px 14px;animation:skw .42s 6 alternate ease-in-out}@keyframes skw{to{transform:rotate(-24deg)}}
+#winSk{width:112px;flex:none;margin:-6px 4px 0 -8px}
 #raceB{width:44px;padding:0}#raceB[aria-pressed=true]{background:var(--ink);color:var(--card)}
 #pal,#themes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 #pal button,#themes button{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 8px;background:none;border:2px solid var(--line);font-size:15px;line-height:1.15;min-height:46px}
@@ -147,7 +154,7 @@ h1{flex:1;font-size:20px;line-height:1.1;white-space:nowrap;display:flex;align-i
 </style>
 <main id="app">
 <header id="hd"><h1 id="status"><span id="handN"></span><span id="crib"></span></h1><div id="tools"><button class="bx" id="full" aria-label="Full screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button class="bx" id="raceB" aria-label="Race view" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></button><button class="bx" id="open" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Menu</span></button></div></header>
-<div id="board"><div id="race" hidden></div><div id="alert" aria-live="polite"></div><div id="flash" aria-live="polite"></div><div id="nudge" hidden><span id="nudgeT"></span><button id="nudgeB">Back</button></div></div>
+<div id="board"><div id="race" hidden></div><div id="alert" aria-live="polite"></div><div id="skunk" hidden><p id="skSay"></p><div id="skArt"></div></div><div id="flash" aria-live="polite"></div><div id="nudge" hidden><span id="nudgeT"></span><button id="nudgeB">Back</button></div></div>
 <section id="guide"><div id="top"></div><div id="bar" aria-hidden="true"></div>
 <div id="body"><div id="say" aria-live="polite"><div id="nowL"></div><h2 id="stepT"></h2><p id="stepP"></p></div><button class="bx" id="rulesB" aria-label="Rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17h.01"/></svg><span>Rules</span></button>
 <div id="side"><div id="acts"><button class="bx" id="undo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span id="undoT"></span></button><button id="next"></button><div id="pick"></div></div><p id="then"></p></div></div></section>
@@ -275,6 +282,7 @@ td:last-child,th:last-child{padding-right:0}
 <details><summary>Games played<span class="s" id="gamesS"></span></summary><div id="games"></div></details>
 <label class="chk" for="gd"><input type="checkbox" id="gd">Guide us through each hand</label>
 <label class="chk" for="fx"><input type="checkbox" id="fx">Effects: shake, fly-ins and confetti</label>
+<label class="chk" for="sk"><input type="checkbox" id="sk">Skunk: waves, warnings and stink clouds</label>
 <div class="two"><button class="plain" id="cardB">Scorecard</button><button class="plain" id="howto">How to play</button></div>
 <div class="two"><button class="plain" id="fresh"></button><button class="plain" id="wipe"></button></div>
 </div></dialog>
@@ -299,7 +307,7 @@ td:last-child,th:last-child{padding-right:0}
 <details><summary><span class="a2">7</span><span class="a3">8</span><span class="a4">9</span>. Count the crib<span class="s">dealer’s bonus hand</span></summary><p>The dealer turns the crib over and counts it with the starter, the same way as a hand. The points all go to the dealer<span class="a4">’s team</span>. One difference: a flush only counts if all 5 cards match, for 5.</p><p>Then gather the cards, and the <span class="a2">other player</span><span class="a34">player on the dealer’s left</span> deals the next hand.</p></details>
 </div></dialog>
 
-<dialog id="win" aria-labelledby="winT"><div class="in"><div class="top wt"><div><h2 id="winT"></h2><p id="winP"></p></div><button class="plain sq" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<dialog id="win" aria-labelledby="winT"><div class="in"><div class="top wt"><div id="winSk" hidden></div><div><h2 id="winT"></h2><p id="winP"></p></div><button class="plain sq" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <div id="card"></div>
 <div class="two" id="winB"><button class="plain" id="winU">Undo last</button><button class="solid" id="again">Play again</button></div></div></dialog>
 
@@ -613,6 +621,34 @@ function fly(from,p,n){
   const f=document.createElement('div'),sx=a.left+a.width/2,sy=a.top+a.height/2,dx=x-sx,dy=y-sy;f.className='fly c'+p;f.textContent='+'+n;f.style.cssText=`left:${sx}px;top:${sy}px;font-size:${22+Math.min(n,24)}px`;B.append(f);
   const an=f.animate([{transform:'translate(-50%,-50%) scale(.6)',opacity:.3},{transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-34}px)) scale(1.2)`,opacity:1,offset:.45},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.45)`,opacity:.1}],{duration:620+Math.min(n,24)*12,easing:'ease-in-out'});
   an.onfinish=an.oncancel=()=>f.remove()}
+// the skunk: waves when a peg passes a skunk line, warns a player who is in danger, and turns up at the end with a stink cloud or two
+const skunkOn=()=>S.skunk!==false,SKO='stroke="#aab2bf" stroke-width="1.5"';
+const skArt=(eye,wave,clouds)=>{
+  const e={open:'<ellipse cx="12" cy="-9" rx="5" ry="5.6" fill="#fff"/><circle cx="13.5" cy="-8.5" r="2.7" fill="#111"/><path d="M6-14.500l12 1.5" stroke="#16181d" stroke-width="3"/>',wink:'<path d="M7-8q5-5 10 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>',sorry:'<ellipse cx="12" cy="-8" rx="5" ry="5.6" fill="#fff"/><circle cx="12" cy="-5.500" r="2.7" fill="#111"/><path d="M6-16l11 4" stroke="#fff" stroke-width="1.8"/>'}[eye];
+  const cloud=(x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z})"><path d="M0 0c-22 4-36-10-30-26-14-8-10-30 8-30 2-16 26-20 34-6 14-8 32 4 26 20 14 6 12 28-6 30-4 14-24 18-32 12z" fill="#9bd34a" stroke="#e9f7c8" stroke-width="2"/><path d="M-12-44q-7-8 0-15t0-15M6-50q-7-8 0-15t0-15M24-44q-7-8 0-15t0-15" stroke="#9bd34a" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>`;
+  const arm=wave?`<g class="skw"><path d="M-6 14-30-12" stroke="#aab2bf" stroke-width="11" stroke-linecap="round"/><path d="M-6 14-30-12" stroke="#16181d" stroke-width="8" stroke-linecap="round"/><circle cx="-32" cy="-14" r="5.5" fill="#16181d" ${SKO}/></g>`:`<ellipse cx="-13" cy="26" rx="4.5" ry="8" fill="#16181d" ${SKO}/>`;
+  return `<svg viewBox="${clouds?-100:-66} -66 ${clouds?148:114} 120" aria-hidden="true">${clouds?cloud(-62,-2,.36):''}${clouds>1?cloud(-84,-22,.29):''}
+<path d="M-10 44C-44 40-58 2-46-28-34-54 0-60 10-42 15-31 6-22-3-26-1-38-18-38-25-22-33-5-24 16-8 24Z" fill="#16181d" ${SKO}/>
+<path d="M-12 35C-33 27-40 0-32-20-25-36-8-39-2-32" stroke="#f3f4f6" stroke-width="9" fill="none" stroke-linecap="round"/>
+<ellipse cx="-8" cy="46" rx="9" ry="5" fill="#16181d" ${SKO}/><ellipse cx="10" cy="46" rx="9" ry="5" fill="#16181d" ${SKO}/>
+<path d="M-15 46C-24 30-17 9 1 5 18 9 24 30 15 46Z" fill="#16181d" ${SKO}/><path d="M-5 44C-9 34-6 22 1 20 8 22 10 34 7 44Z" fill="#f3f4f6"/>
+<ellipse cx="14" cy="27" rx="4.500" ry="8" fill="#16181d" ${SKO}/>
+<circle cx="-7" cy="-22" r="6.5" fill="#16181d" ${SKO}/><circle cx="12" cy="-26" r="6.5" fill="#16181d" ${SKO}/><circle cx="-7" cy="-22" r="3" fill="#e58aa8"/><circle cx="12" cy="-26" r="3" fill="#e58aa8"/>
+<path d="M-14-7C-14-21 0-27 9-25 19-23 24-17 30-5 32-1 31 5 26 6 19 9 12 11 3 10-8 9-14 3-14-7Z" fill="#16181d" ${SKO} stroke-linejoin="round"/>
+<path d="M24-3Q13-12 2-25" stroke="#f3f4f6" stroke-width="6" fill="none" stroke-linecap="round"/>
+<ellipse cx="28.500" cy="1" rx="3.4" ry="2.8" fill="#e58aa8"/>${e}<path d="M14 5.500q5 4 11 1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>${arm}</svg>`};
+let skT=0,warned='';
+function skShow(p,n,say,eye,wave,ms){
+  const el=$('skunk'),bd=$('board'),W=bd.clientWidth,H=bd.clientHeight,z=Math.max(62,Math.min(Math.min(W,H)*.36,120));let x=W/2,y=H/2+z*.45;
+  if($('race').hidden&&G){const q=$('l'+p).getPointAtLength(G.lenAt[p](n));x=q.x;y=q.y-10}
+  const top=z*.92+(say?34:0)+4;x=Math.max(z/2+6,Math.min(W-z/2-6,x));y=Math.max(top,Math.min(H-2,y));
+  clearTimeout(skT);$('skSay').textContent=say;$('skArt').innerHTML=skArt(eye,wave,0);el.style.cssText=`left:${x}px;top:${y}px;width:${z}px;--d:${ms}ms`;el.hidden=false;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');skT=setTimeout(()=>{el.hidden=true},ms)}
+const skHide=()=>{clearTimeout(skT);$('skunk').hidden=true};
+// in danger: someone is within 15 of winning and this player is still behind a skunk line; once a hand
+function skWarn(){
+  const v=view();if(!skunkOn()||v.won>=0)return;const top=Math.max(...v.score);if(top<GOAL-15)return;
+  const at=K().filter(p=>v.score[p]<91&&v.score[p]<top).sort((a,b)=>v.score[a]-v.score[b])[0],key=S.games.length+':'+v.hand;if(at===undefined||warned===key)return;warned=key;
+  const need=(v.score[at]<61?61:91)-v.score[at];skShow(at,v.score[at],`${need} more, ${brief(at)}…`,'wink',false,3600)}
 const puff=p=>{if(calm()||!scene()||!G||!$('race').hidden)return;const sv=$('svg'),q=$('l'+p).getPointAtLength(G.lenAt[p](view().score[p])),ns='http://www.w3.org/2000/svg';
   for(let i=0;i<8;i++){const c=document.createElementNS(ns,'circle'),a=i*Math.PI/4+.3,d=16+i%3*7;c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',2.2+i%2);c.setAttribute('fill',theme().puff);sv.append(c);
     const an=c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-6}px)`,opacity:0}],{duration:520,easing:'ease-out'});an.onfinish=an.oncancel=()=>c.remove()}};
@@ -681,7 +717,7 @@ const thenText=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?`${name((v.dea
 const stepName=(i,end)=>i===1?'Deal':i===2||i===end?'Crib':i===3?'Cut':i===4?'Play':'Count';
 // stepping past a count with no points for that player gets a quiet check, never a stop
 let nudgeT=0,nowKey='';
-const hideNudge=()=>{clearTimeout(nudgeT);$('nudge').hidden=true;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
+const hideNudge=()=>{skHide();clearTimeout(nudgeT);$('nudge').hidden=true;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
 const missed=v=>{if(!guided()||v.step<5||v.won>=0)return '';const p=sideOf(v.counter);for(let i=S.log.length-1;i>=0;i--){const e=S.log[i];if(e.s||e.h)break;if(e.p===p)return ''}return v.step===v.end?`${poss(v.dealer)} crib: no points?`:`${poss(v.counter)} hand: no points?`};
 // long names shrink to fit their button rather than being cut off
 const fit=()=>{for(const b of [$('next'),$('nudgeT'),$('moreT'),$('crib').querySelector('b'),...$('pick').children,...document.querySelectorAll('.nm b:not(.d),.nm b.d span')]){if(!b)continue;b.style.fontSize='';let z=parseFloat(getComputedStyle(b).fontSize);while(b.clientWidth&&z>10&&(b.scrollWidth>b.clientWidth||b.scrollHeight>b.clientHeight+1))b.style.fontSize=(z-=1)+'px'}};
@@ -727,7 +763,9 @@ function draw(){
 // the scorecard: opens when a game ends, from the Menu during one, and for past games
 function openCard(g){
   const v=view(),now=!g,won=now?v.won:g.w,score=now?v.score:null;
-  if(now&&won>=0){const rest=K().filter(p=>p!==won),a=p=>{const s=skunk(score[p]);return s?`, a ${s}`:''};
+  $('winSk').hidden=true;
+  if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skArt(low<61?'wink':'sorry',false,low<61?2:1)}
+    const rest=K().filter(p=>p!==won),a=p=>{const s=skunk(score[p]);return s?`, a ${s}`:''};
     $('winT').textContent=S.n===4?`${brief(won)} team wins!`:`${name(won)} wins!`;
     $('winP').textContent=(S.n===3?rest.map(p=>`${name(p)} ${score[p]}${a(p)}`).join('. '):`121 to ${score[rest[0]]}${a(rest[0])}`)+'. Games won: '+K().map(p=>`${brief(p)}: ${wins(p,v)}`).join(', ')}
   else if(now){$('winT').textContent='Scorecard';$('winP').textContent=S.log.length?`Hand ${v.hand}, so far`:'New game'}
@@ -736,9 +774,10 @@ function openCard(g){
   $('winB').hidden=!(now&&won>=0);if(!$('win').open)$('win').showModal();$('win').scrollTop=0}
 function finish(party=true){const v=view();if(v.won<0||document.querySelector('dialog[open]'))return;openCard();if(party)confetti(v.won)}
 const change=land=>{hideNudge();save();draw();move(true,()=>{land?.();finish()})};
-const add=(p,n,k,from)=>{const v=view();if(v.won>=0)return;const e={p,n:Math.min(n,GOAL-v.score[p])},was=lastLead(S.log);if(k)e.k=k;S.log.push(e);change(()=>{shake(e.n);puff(p)});
+const add=(p,n,k,from)=>{const v=view();if(v.won>=0)return;const e={p,n:Math.min(n,GOAL-v.score[p])},was=lastLead(S.log);if(k)e.k=k;const line=skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shake(e.n);puff(p);if(line)skShow(p,line,'','open',true,2800);else skWarn()});
   const w=view();fly(from,p,e.n);countUp(p,v.score[p],w.score[p]);
   if(n>=12&&w.won<0)flash(p,`${brief(p)} +${n}!`);
+  if(line)alertMsg(p,`${brief(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
   const now=lastLead(S.log);if(was>=0&&now!==was&&w.won<0&&w.hand>1)alertMsg(now,`${brief(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
   $('live').textContent=`${side(p)} ${w.score[p]}`};
 const undo=()=>{$('win').close();S.log.pop();change()};
@@ -746,7 +785,7 @@ const again=()=>{const v=view();$('win').close();if(v.won<0)return;const rest=v.
   S.games.push({w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
   S.first=S.n===2?1-v.won:0;S.log=[];change()};
 const more=p=>{if(view().won>=0)return finish(false);who=p;$('more').className='c'+p;typed='';deal5(p);$('moreT').textContent=S.n===4?brief(p)+' team':name(p);sheet();$('more').showModal();fit();$({keys:'keys10',all:'grid',cards:'ranks'}[face()]).querySelector('button').focus()};
-const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guided();$('fx').checked=S.fx!==false;$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
+const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guided();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
 const seats=c=>{if(c===S.n)return;if(S.log.length&&arm!=='c'+c){setArm('c'+c);return draw()}setArm('');S.n=c;S.first=0;S.log=[];change()};
 let who=0,typed='';
 // ---- hand counter: five cards (four in hand or crib, then the starter), each {r:1-13,u:suit 0-3 or -1} ----
@@ -820,11 +859,12 @@ $('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();cons
   $('nudgeT').textContent=l.h?'Go back to the last hand?':l.s?'Go back one step?':`Take back ${brief(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,5000)};$('winU').onclick=undo;$('again').onclick=again;$('open').onclick=()=>menu();
 $('next').onclick=()=>{const v=view();if(v.won>=0)return again();const next=guided()&&v.step<v.end?{s:1}:{h:1},miss=missed(v);S.log.push(next);change();
   if(miss){$('nudgeT').textContent=miss;$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,7000)}
-  if(next.h){const z=hot3(),c=comeback();if(z)flash(z.p,`${brief(z.p)}: ${z.c} hands in a row!`);if(c)alertMsg(c.p,`${brief(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`)}};
+  if(next.h){const z=hot3(),c=comeback();if(z)flash(z.p,`${brief(z.p)}: ${z.c} hands in a row!`);if(c)alertMsg(c.p,`${brief(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);skWarn()}};
 $('nudgeB').onclick=e=>{e.stopPropagation();undo()};
 $('raceB').onclick=()=>flip($('race').hidden);
 $('board').addEventListener('click',e=>{if(!e.target.closest('button'))flip($('race').hidden)});
 $('fx').onchange=e=>{S.fx=e.target.checked;save()};
+$('sk').onchange=e=>{S.skunk=e.target.checked;save()};
 $('shp').onchange=e=>{S.shapes=e.target.checked;save();look();draw();build()};
 const rules=()=>{const v=view(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
 $('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openCard()};
