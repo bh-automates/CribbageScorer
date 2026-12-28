@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#14171d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171d'/%3E%3Cpath d='M12 22H52M12 42H52' stroke='%234c5461' stroke-width='10' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='22' r='7' fill='%23d22c22' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='26' cy='42' r='7' fill='%231d5fc2' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cribbage">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#14171d;--on:#fff;--ink:#f3f4f6;--lane:#4c5461;--edge:#818791;--hole:#07090c;--cut:#fff;--card:#20252e;--line:#4a5464;--p0:#d22c22;--p1:#1d5fc2;--p2:#f5b915;--t0:#fff;--t1:#fff;--t2:#1b1400;--go:#178643;--key:#e6e9ed;--kink:#12161c}
@@ -77,6 +82,26 @@ input:disabled+*,label:has(input:disabled){opacity:.5}
 .ownr button{width:26px;min-width:0;height:34px;min-height:0;border-radius:8px;padding:0;border:1.5px solid #fff;box-shadow:0 0 0 1px #0006;flex:none}.ownr [aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--go)}
 .scene #svg>text{paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}.shp{width:15px;height:15px;flex:none;margin-right:5px;vertical-align:-1px}.nm b.d .shp{width:12px;height:12px;margin-right:-1px}
 #nudge{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:2px solid #f5b915;border-radius:12px;padding:5px 6px 5px 14px;font-weight:700;white-space:nowrap;max-width:96%;box-shadow:0 4px 16px #0008}
+body.cards header,body.cards #guide,body.cards #pls,body.cards #keep{display:none}body.cards #app{display:block;position:relative}
+#tbl{position:absolute;inset:0;pointer-events:none;z-index:2}#tbl[hidden],#cgMid[hidden]{display:none}
+.seat{position:absolute;pointer-events:auto;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:5px;background:var(--c);color:var(--t);transform-origin:50% 50%}.seat.turn{box-shadow:inset 0 0 0 4px #fff}
+.sh{display:flex;align-items:center;gap:7px;height:32px;flex:none;min-width:0}.sh b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:34px}.hi{display:flex;align-items:center;gap:3px;margin-left:auto;flex:none}.hi+strong{margin-left:8px}.hi small{font-size:12px;font-weight:700;margin-right:2px}.hn{font-size:26px;font-weight:700;line-height:1;margin-right:4px;min-width:28px;text-align:right}.hi .old{opacity:.6;display:flex}.mc{width:21px;height:29px;border-radius:4px;background:#fff;color:#16181d;font:700 14px/1 Georgia,serif;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;flex:none;letter-spacing:-.03em}.mc.red{color:#c81e1e}.mc i{font-size:9px;font-style:normal;line-height:1}.mc.st{box-shadow:inset 0 0 0 3px #111;margin-left:5px}.cd.st .cf{box-shadow:inset 0 0 0 calc(var(--cw,44px)*.11) #111}.sp{display:inline-flex;align-items:baseline;gap:1px;background:#111;color:#fff;border-radius:6px;padding:3px 6px;font:700 15px/1 Georgia,serif;margin-left:6px;flex:none}.sp.red{color:#ff8f8f}.sp i{font-style:normal;font-size:.85em}.stc{display:flex;flex-direction:column;align-items:center;gap:3px}.stc small{font:700 10.5px/1 Georgia,serif;text-transform:uppercase;letter-spacing:.05em;opacity:.8}.stc .sp{margin:0;font-size:22px;padding:5px 9px}.eq{font-size:19px;margin:0 4px;white-space:nowrap}.hm{min-height:28px;padding:0 8px;font-size:13px;background:#fff;color:#111;border-radius:7px;flex:none}.seat.hb .sh{height:34px}.seat.hb .sa{flex-direction:row;width:auto;height:30px;align-self:center;margin-left:auto;gap:5px;flex:none}.seat.hb .sa button{flex:none;height:30px;max-height:none;padding:0 9px;font-size:13.5px;white-space:nowrap}.seat.hb .sa+strong{margin-left:8px}.seat.hb .sh small{display:none}.seat.col .sb{flex-direction:column;align-items:stretch;gap:6px}.seat.col .cds{flex-wrap:wrap;align-content:center;flex:1}.seat.col .sa{flex-direction:row;width:auto;height:36px;flex:none;align-self:auto;order:-1}.seat.col .sa button{max-height:none;white-space:nowrap;font-size:14px;min-width:0}.seat.nar .sa{gap:3px}.seat.nar .sa button{font-size:clamp(10.5px,3.4vw,13.5px);padding:0 1px;letter-spacing:-.02em}.seat.col .sh b{font-size:17px}.seat.col .sh small{display:none}.seat.lock .cds,.seat.lock .sa{opacity:.4;pointer-events:none}#cgMid.dock .cm{flex-wrap:wrap}#cgMid.dock .cmf{flex-wrap:wrap;justify-content:flex-end}#cgMid.dock .cmf span{min-width:0;max-width:none;flex:1 1 150px}#cgMid .sp{box-shadow:0 0 0 1.5px #fff9}.sh small{font-size:13px;white-space:nowrap;opacity:.95}.sh strong{margin-left:auto;font-size:32px;line-height:.8}.sh .cr{width:17px;height:17px}
+.sb{display:flex;gap:8px;align-items:center;flex:1;min-height:0;overflow:hidden}.cds{display:flex;gap:5px;flex:1;justify-content:center;align-items:center;min-width:0}
+.sa{display:flex;flex-direction:column;gap:4px;width:104px;flex:none;align-self:stretch;justify-content:center;min-height:0}.sa button{flex:1 1 0;min-height:0;max-height:44px;font-size:14px;padding:0 4px;background:#fff;color:#111;border-radius:8px;line-height:1.05}.sa button.o{background:#0003;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}.sa button:disabled{opacity:.35}.sa button.big{font-size:16px}.dealme{flex:1;max-width:300px;height:78%;min-height:40px;font-size:19px;background:#fff;color:#111;border-radius:10px}.sh strong{cursor:pointer}.sa [data-hold]{touch-action:none;outline:none;-webkit-touch-callout:none}
+.cd{width:var(--cw,44px);height:calc(var(--cw,44px)*1.4);flex:none;border-radius:calc(var(--cw,44px)*.14);padding:0;background:repeating-linear-gradient(45deg,#27407a 0 5px,#1c2f5d 5px 10px);box-shadow:inset 0 0 0 2.5px #fff,0 2px 5px #0006;position:relative;display:inline-flex;touch-action:manipulation;transition:transform .12s}
+.cd .cf{display:none;position:absolute;inset:0;border-radius:inherit;background:#fff;color:#16181d;flex-direction:column;align-items:center;justify-content:center;font:700 calc(var(--cw,44px)*.46)/1 Georgia,serif;gap:calc(var(--cw,44px)*.04)}.cd .cf.red{color:#c81e1e}.cd .pip{width:.8em;height:.8em;fill:currentColor;stroke:none}
+.cd.up .cf,.seat.all .cd .cf{display:flex}.cd .ck{display:none;position:absolute;left:calc(var(--cw,44px)*.1);bottom:calc(var(--cw,44px)*.06);font:700 10px/1 Georgia,serif;color:#a9bcec;font-style:normal;letter-spacing:.02em}.seat.nums .cd:not(.up) .ck,.cd.pk:not(.up) .ck{display:block}.seat.all .cd .ck{display:none!important}.seat.rk .cf{font-size:calc(var(--cw,44px)*.62)}.seat.rk .cf .pip{width:.42em;height:.42em}.cd.sel{transform:translateY(-6px);outline:3px solid #f5b915;outline-offset:0}.cd.dim{opacity:.5}.cd.no{animation:cgNo .3s}@keyframes cgNo{30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+#cgMid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;background:color-mix(in srgb,var(--bg) 58%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--on);border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:13px;padding:8px 11px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:max-content}
+.cm{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:nowrap}.cm .cl{font-size:25px;line-height:1.1;font-weight:700;max-width:none;white-space:nowrap}.cm .cl b{font-size:34px}.cm h3{font-size:23px;line-height:1.1;margin:0}.cm p{font-size:16.5px;line-height:1.2;margin:0;max-width:250px}#cgMid.stack .cm{flex-direction:column;gap:9px;text-align:center}#cgMid.stack .cmf{flex-wrap:wrap;justify-content:center}#cgMid.stack .cmf span{flex:1 1 100%;max-width:230px;text-align:center}#cgMid.stack .cm p{max-width:215px}#cgMid.stack .cgl{text-align:left}
+.clab{font:700 10.5px/1 Georgia,serif;text-transform:uppercase;letter-spacing:.05em;opacity:.8;text-align:center;margin-bottom:3px}.cnt{font-size:36px;font-weight:700;line-height:.9;text-align:center}
+.pile{display:flex;align-items:center;gap:5px}.cgl{font-size:14px;line-height:1.3;margin:0;padding:0;list-style:none}.cgl b{display:inline-block;min-width:20px}.cgl .tot{font-size:17px;font-weight:700;border-top:1px solid color-mix(in srgb,currentColor 35%,transparent);margin-top:2px;padding-top:2px}
+.cmf{display:flex;gap:6px;align-items:center;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:6px}.cmf span{flex:1;font-size:15.5px;line-height:1.2;font-weight:700;min-width:120px;max-width:250px}.cmf button{min-height:34px;padding:0 10px;font-size:14px;background:color-mix(in srgb,currentColor 13%,transparent);color:inherit;border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent);display:flex;align-items:center;justify-content:center;min-width:38px}.cmf button:disabled{opacity:.35}.cmf .ic{width:18px;height:18px}
+#cgMid .pip{width:.8em;height:.8em}#cgMid .ic{width:18px;height:18px}
+.mg{display:flex;flex-direction:column;gap:5px}#cgMid .mg button{min-height:46px;font-size:17px;white-space:nowrap}
+#cgMid .go{min-height:44px;padding:0 14px;font-size:17px;border-radius:10px;background:#fff;color:#111}#cgMid .dl{min-height:44px;padding:0 12px;font-size:16px;border-radius:10px;background:var(--c);color:var(--t);box-shadow:inset 0 0 0 2px #fff}
+#cgMid button.cd{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 3px #f5b915}
+#cgPad{border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink)}#cgPad .in{padding:14px;width:232px}#cgPad h2{font-size:18px;margin:0 0 4px}#cgPadN{font-size:44px;font-weight:700;text-align:center;margin:0 0 8px;line-height:1}#cgPadK{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#cgPadK button{min-height:46px;font-size:20px;background:#8883;color:inherit;border-radius:9px}#cgPadK .solid{font-size:16px}
+#inst,#upd{width:100%;margin-top:8px;min-height:44px}#inst[hidden],#instP[hidden],#upd[hidden],#ver[hidden]{display:none}#ver{font-size:13px;opacity:.7;margin:6px 0 0}#instP{font-size:15px;line-height:1.3;margin:6px 0 0}
 #nudge button{min-height:40px;padding:0 14px;background:var(--ink);color:var(--card)}#nudgeT{white-space:normal;min-width:0;line-height:1.15}#nudge button{flex:none;white-space:nowrap}
 #alert{position:absolute;left:8px;right:8px;top:6px;z-index:3;pointer-events:none;border-radius:12px;padding:7px 14px;background:var(--c);color:var(--t);box-shadow:inset 0 0 0 2px #fff,0 4px 16px #0008;font-weight:700;font-size:18px;line-height:1.2;visibility:hidden}
 #alert small{display:block;font-size:14px;font-weight:500}
@@ -163,6 +188,8 @@ input:disabled+*,label:has(input:disabled){opacity:.5}
 <div id="body"><div id="say" aria-live="polite"><div id="nowL"></div><h2 id="stepT"></h2><p id="stepP"></p></div><button class="bx" id="rulesB" aria-label="Rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17h.01"/></svg><span>Rules</span></button>
 <div id="side"><div id="acts"><button class="bx" id="undo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span id="undoT"></span></button><button id="next"></button><div id="pick"></div></div><p id="then"></p></div></div></section>
 <div id="pls"></div>
+<div id="tbl" hidden></div>
+<div id="cgMid" hidden></div>
 <p class="sr" id="live" aria-live="polite"></p>
 </main>
 
@@ -255,6 +282,7 @@ td:last-child,th:last-child{padding-right:0}
 @keyframes fall{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
+<dialog id="cgPad" aria-labelledby="cgPadT"><div class="in"><h2 id="cgPadT"></h2><p id="cgPadN">0</p><div id="cgPadK"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="b" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="solid">Check</button></div></div></dialog>
 <dialog id="more" aria-labelledby="moreT"><div class="in"><div class="mtop"><h2 id="moreT"></h2><div class="seg faces" id="faces"><button data-f="keys">10-key</button><button data-f="all">All</button><button data-f="cards">Cards</button></div><button class="plain sq" data-x aria-label="Cancel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <div id="tenkey"><p id="typed" aria-live="polite"><b id="typedN"></b><span id="typedT"></span></p><div id="keys10"></div></div>
 <div class="grid" id="grid"></div>
@@ -288,8 +316,13 @@ td:last-child,th:last-child{padding-right:0}
 <label class="chk" for="gd"><input type="checkbox" id="gd">Guide us through each hand</label>
 <label class="chk" for="fx"><input type="checkbox" id="fx">Effects: shake, fly-ins and confetti</label>
 <label class="chk" for="pc"><input type="checkbox" id="pc">Play against a pacer (two players)</label>
+<label class="chk" for="dc"><input type="checkbox" id="dc">Play with digital cards (2 or 3 players, Loop board)</label>
+<label class="chk" for="dcv" id="dcvL"><input type="checkbox" id="dcv">Digital cards: side by side, for passing the phone (off: around the table)</label>
+<label class="chk" for="dcs" id="dcsL"><input type="checkbox" id="dcs">Digital cards: count your own hand first, the app checks it</label>
+<label class="chk" for="dcm" id="dcmL"><input type="checkbox" id="dcm">Digital cards: muggins, others can take points you miss</label>
 <label class="chk" for="sk" id="skL"><input type="checkbox" id="sk">Skunk: waves, warnings and stink clouds<span id="skHi" hidden></span></label>
 <div class="two"><button class="plain" id="cardB">Scorecard</button><button class="plain" id="howto">How to play</button></div>
+<button class="plain" id="inst" hidden>Install as an app</button><button class="plain" id="upd" hidden>Check for update</button><p id="instP" hidden></p><p id="ver" hidden></p>
 <div class="two"><button class="plain" id="fresh"></button><button class="plain" id="wipe"></button></div>
 </div></dialog>
 
@@ -395,7 +428,8 @@ const THEMES={classic:{n:'Classic',sc:'Starry night',shape:'classic',bg:'#0b1026
  xmas:{n:'Christmas',hol:1,shape:'loop',bg:'#10284f',sky:['#10284f','#2a4f85'],lane:'#b3202a',edge:'#ffffff',hole:'#3d0a0e',puff:'#ffffff'},
  easter:{n:'Easter',hol:1,shape:'loop',bg:'#cfeaf5',sky:['#bfe6f5','#eaf7d2'],lane:'#f4b6c8',edge:'#c97a95',hole:'#7a3550',puff:'#ffffff'},
  july:{n:'July 4th',hol:1,shape:'loop',bg:'#0a1030',sky:['#070b26','#1d2a6b'],lane:'#f3f4f6',edge:'#d22c22',hole:'#1d3f8f',puff:'#f5c542'}};
-const themeId=()=>THEMES[S.theme]?S.theme:'classic',theme=()=>THEMES[themeId()],scene=()=>!!S.scene,shapeOf=()=>['classic','loop','hill'].includes(S.shape)?S.shape:'classic',skin=()=>scene()||themeId()!=='classic';
+let cgU=[],cgPk={},cgHold={},cgTap=[0,''],cgRot=[0,0,0],cgHint={},cgFlash={},cgPend=0,cgDock=null,cgLatch={},cgQuick={},cgDown=null,cgLast={},cgPadP=0,cgPadV='';
+const themeId=()=>THEMES[S.theme]?S.theme:'classic',theme=()=>THEMES[themeId()],scene=()=>!!S.scene,cardsOn=()=>!!S.cards&&S.n<4,shapeOf=()=>cardsOn()?'loop':['classic','loop','hill'].includes(S.shape)?S.shape:'classic',skin=()=>scene()||themeId()!=='classic';
 // props, each drawn in a box 100 across with its foot at y 46
 const ART={fire:'<ellipse cy="40" rx="42" ry="8" fill="#f47a20" opacity=".2"/><path d="M-26 42 22 32M26 42-22 32" stroke="#6b4a2c" stroke-width="8" stroke-linecap="round"/><path d="M0 36c-17 0-25-11-25-24 0-13 9-19 13-30 3 8 6 10 10 11-1-12 4-23 12-30 0 12 15 20 15 41 0 5-1 9-3 13 4-2 6-5 7-10 4 5 5 10 5 14 0 9-8 15-34 15z" fill="#f47a20"/><path d="M0 36c-8 0-14-6-14-13 0-9 6-12 9-20 4 6 13 10 13 21 0 7-4 12-8 12z" fill="#f5c542"/>',
  tent:'<path d="M0-30 38 44H-38Z" fill="#c8553d"/><path d="M0-30 11 44H-11Z" fill="#3a1c14"/><path d="M0-30V-42" stroke="#eee" stroke-width="3"/>',
@@ -609,7 +643,7 @@ function buildT(box,W,H){
   <path id="holes" d="${holes.map(h=>`M${(h[0]-r).toFixed(2)} ${h[1].toFixed(2)}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`).join('')}" fill="var(--hole)"/>
   ${T}${ps.map(p=>peg(p,0)+peg(p,1)).join('')}${pacerOn()?PZT:''}</svg>`);
   const lenAt=lanes.map(l=>n=>{if(n>=GOAL)return l.cum[N];const x=pos(n)/tr.L*N,i=Math.floor(x);return l.cum[i]+(l.cum[Math.min(N,i+1)]-l.cum[i])*(x-i)});
-  G={lenAt,k,pr,W,H};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
+  G={lenAt,k,pr,W,H,inner};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
   if(scene()&&theme().gob)$('t'+ps[0]).before($('holes'));
   hero(view());move(false,after);
 }
@@ -890,7 +924,7 @@ const locked=(p,go)=>{const v=view(),l=lock(p,v);if(!l)return false;hideNudge();
   $('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,6000);return true};
 let arm='',armT=0;
 const setArm=id=>{clearTimeout(armT);arm=id;if(id)armT=setTimeout(()=>{arm='';draw()},4000)};
-function draw(){
+function draw(){cgDraw();
   cancelAnimationFrame(cnt);frame();if(!S.log.length)starter={h:'',c:null};
   const v=view(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
   $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS}<b>${esc(poss(v.dealer))}<i> crib</i></b>`;
@@ -949,12 +983,12 @@ const add=(p,n,k,from)=>{const v=view();if(v.won>=0)return;const e={p,n:v.out?n:
   if(line)alertMsg(p,`${brief(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
   const now=lastLead(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)alertMsg(now,`${brief(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
   $('live').textContent=`${side(p)} ${w.score[p]}`};
-const undo=()=>{$('win').close();S.log.pop();change()};
+const undo=()=>{$('win').close();if(cardsOn()&&S.cg)return cgUndo();S.log.pop();change()};
 const again=()=>{const v=view();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
   const pw=v.won===2&&pacerOn();S.games.push(pw?{w:2,pz:1,n:2,s:[...fin],first:S.first,log:S.log}:{w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
   S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];change()};
 const more=p=>{if(view().won>=0)return finish(false);who=p;$('more').className='c'+p;typed='';deal5(p);$('moreT').textContent=S.n===4?brief(p)+' team':name(p);sheet();$('more').showModal();fit();$({keys:'keys10',all:'grid',cards:'ranks'}[face()]).querySelector('button').focus()};
-const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guided();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
+const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guided();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('dc').checked=!!S.cards;$('dc').disabled=S.n===4;$('dcs').checked=!!S.cself;$('dcv').checked=!!S.cside;$('dcm').checked=S.cmug!==false;cgMenu();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
 const seats=c=>{if(c===S.n)return;if(S.log.length&&arm!=='c'+c){setArm('c'+c);return draw()}setArm('');S.n=c;S.first=0;S.log=[];change()};
 let who=0,typed='';
 // ---- hand counter: five cards (four in hand or crib, then the starter), each {r:1-13,u:suit 0-3 or -1} ----
@@ -1007,7 +1041,7 @@ document.addEventListener('click',e=>{
   const rw=e.target.closest('.hb [data-row]');if(rw){const d=$('hd'+rw.dataset.row),o=d.hidden;d.hidden=!o;d.parentNode.querySelector(`.hn[data-row="${rw.dataset.row}"]`).setAttribute('aria-expanded',o);return}
   const b=e.target.closest('button');if(!b)return;const t=b.dataset;
   if('x' in t)b.closest('dialog').close();
-  else if(t.c){seats(+t.c);peek();$('pc').disabled=S.n!==2}
+  else if(t.c){seats(+t.c);peek();$('pc').disabled=S.n!==2;$('dc').disabled=S.n===4;cgMenu()}
   else if(t.deal){S.first=+t.deal;S.log.push({s:1});change()}
   else if(t.who){if(e.target.closest('.sc')&&S.log.length)openCard(null,true);else menu(+t.who)}
   else if(b.id==='sceneB'){S.scene=true;save();look();build()}
@@ -1036,6 +1070,9 @@ $('raceB').onclick=()=>flip($('race').hidden);
 $('board').addEventListener('click',e=>{if(!e.target.closest('button'))flip($('race').hidden)});
 $('fx').onchange=e=>{S.fx=e.target.checked;save()};
 $('pc').onchange=e=>{S.pacer=e.target.checked;save();draw();build()};
+$('dc').onchange=e=>{S.cards=e.target.checked;if(S.cards){S.cself=true;$('dcs').checked=true}else S.cg=null;cgU=[];cgMenu();save();look();draw();build()};
+$('dcs').onchange=e=>{S.cself=e.target.checked;if(S.cg)delete S.cg.chk;cgMenu();save();draw()};
+$('dcv').onchange=e=>{S.cside=e.target.checked;save();draw()};$('dcm').onchange=e=>{S.cmug=e.target.checked;save();draw()};
 let skM=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)skHide();const h=$('skHi');clearTimeout(skM);h.innerHTML=skArt(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skM=setTimeout(()=>{h.hidden=true},2400)};
 $('shp').onchange=e=>{S.shapes=e.target.checked;save();look();draw();build()};
 const rules=()=>{const v=view(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
@@ -1061,10 +1098,165 @@ const place=()=>{const L=low.matches;if(G)draw();
   else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}way=null};
 low.addEventListener('change',place);place();
 
+
+// ---- digital cards: one device lies on the table, each hand sits face down at its player's edge ----
+// a card is 0-51: rank c%13+1 (ace low), suit c/13|0 in the order of SN
+const cR=c=>c%13+1,cU=c=>c/13|0,cV=c=>Math.min(10,cR(c)),cTxt=c=>RK[cR(c)]+'♠♥♣♦'[cU(c)],cSort=a=>a.sort((x,y)=>cR(x)-cR(y)||x-y);
+const cFace=c=>`<span class="cf${cU(c)%2?' red':''}"><b>${RK[cR(c)]}</b>${PIP[cU(c)]}</span>`,cShow=(c,cls='',w)=>`<span class="cd up ${cls}"${w?` style="--cw:${w}px"`:''} role="img" aria-label="${RK[cR(c)]} of ${SN[cU(c)]}">${cFace(c)}</span>`,cBack=(w,lab)=>`<span class="cd" style="--cw:${w}px" role="img" aria-label="${lab}"></span>`;
+function cgMenu(){const on=cardsOn();$('dcsL').hidden=$('dcvL').hidden=!on;$('dcmL').hidden=!on||!S.cself}
+const cMini=(c,st)=>`<span class="mc${cU(c)%2?' red':''}${st?' st':''}" role="img" aria-label="${st?'Starter: ':''}${RK[cR(c)]} of ${SN[cU(c)]}">${RK[cR(c)]}<i>${'♠♥♣♦'[cU(c)]}</i></span>`;
+const cStart=c=>`<span class="sp${cU(c)%2?' red':''}" role="img" aria-label="Starter: ${RK[cR(c)]} of ${SN[cU(c)]}">${RK[cR(c)]}<i>${'♠♥♣♦'[cU(c)]}</i></span>`;
+const cgNeed=()=>S.n===2?2:1,cgOver=()=>view().won>=0;
+function cgDeal(){
+  const d=[...Array(52).keys()],r=new Uint32Array(52);crypto.getRandomValues(r);for(let i=51;i>0;i--){const j=r[i]%(i+1);[d[i],d[j]]=[d[j],d[i]]}
+  const n=S.n,per=n===2?6:5,hands=[...Array(n)].map(()=>cSort(d.splice(0,per)));
+  S.cg={n,ph:'crib',hands,keep:[],crib:n===3?d.splice(0,1):[],deck:d,st:-1,sel:hands.map(()=>[]),sent:hands.map(()=>false),seq:[],cnt:0,turn:-1,pass:hands.map(()=>false),last:-1,rs:false,ci:0,msg:`Each pick ${cgNeed()===2?'2 cards':'1 card'} for the crib.`};
+  cgU=[];cgPk={};cgTap=[0,''];cgLatch={};save()}
+const cgSnap=()=>{cgU.push(JSON.stringify({c:S.cg,n:S.log.length}));if(cgU.length>80)cgU.shift()};
+function cgUndo(){const u=cgU.pop();if(!u)return;const o=JSON.parse(u);S.cg=o.c;S.log.length=Math.min(S.log.length,o.n);cgPk={};change()}
+const cgNextTurn=after=>{const g=S.cg;for(let i=1;i<=g.n;i++){const q=(after+i)%g.n;if(g.hands[q].length&&!g.pass[q])return q}return -1};
+const cgCan=p=>S.cg.hands[p].some(c=>S.cg.cnt+cV(c)<=31);
+// points for the card just played: fifteen, thirty-one, pairs and runs at the end of the pile
+function cgPeg(seq,cnt){const rs=seq.map(x=>cR(x.c)),L=rs.length,out=[];
+  if(cnt===15)out.push([2,'fifteen']);if(cnt===31)out.push([2,'thirty-one']);
+  let k=1;while(k<L&&rs[L-1-k]===rs[L-1])k++;if(k>1)out.push([k*(k-1),k===2?'a pair':k===3?'three of a kind':'four of a kind']);
+  for(let m=L;m>2;m--){const t=rs.slice(-m),u=new Set(t);if(u.size===m&&Math.max(...t)-Math.min(...t)===m-1){out.push([m,'a run of '+m]);break}}
+  return out}
+const cgScore=(p,n,k)=>add(p,n,k,$('ss'+p));
+function cgEndSeq(why){const g=S.cg;if(g.cnt<31&&g.last>=0){g.msg+=` ${why}: 1 for ${brief(g.last)}.`;cgScore(g.last,1,'play');if(cgOver())return false}
+  g.rs=true;g.pass=g.pass.map(()=>false);g.turn=cgNextTurn(g.last);
+  if(g.turn<0){g.ph='count';g.ci=0;g.turn=-1;g.msg+=' Now count the hands.';S.log.push({s:1})}return true}
+function cgPlay(p,c){const g=S.cg;if(g.rs){g.seq=[];g.cnt=0;g.rs=false}
+  if(g.cnt+cV(c)>31)return 'no';
+  cgSnap();if(S.cside)cgLatch[p]=0;g.hands[p]=g.hands[p].filter(x=>x!==c);g.seq.push({p,c});g.cnt+=cV(c);g.last=p;
+  const pts=cgPeg(g.seq,g.cnt),n=pts.reduce((a,x)=>a+x[0],0);g.msg=`${brief(p)} played ${cTxt(c)} for ${g.cnt}.`+(n?` ${pts.map(x=>x[1]).join(' and ').replace(/^./,m=>m.toUpperCase())}: ${n} for ${brief(p)}.`:'');
+  if(n){cgScore(p,n,'play');if(cgOver())return}
+  if(g.cnt===31){g.rs=true;g.pass=g.pass.map(()=>false);g.turn=cgNextTurn(p);if(g.turn<0){g.ph='count';g.ci=0;g.msg+=' Now count the hands.';S.log.push({s:1})}}
+  else{g.turn=cgNextTurn(p);if(g.turn<0)cgEndSeq(g.hands.some(h=>h.length)?'Go':'Last card')}
+  change()}
+function cgGo(p){const g=S.cg;if(g.turn!==p||g.rs||cgCan(p))return;cgSnap();if(S.cside)cgLatch[p]=0;g.pass[p]=true;g.msg=`${brief(p)} says go.`;g.turn=cgNextTurn(p);if(g.turn<0&&!cgEndSeq('Go'))return;change()}
+function cgSend(p){const g=S.cg;if(g.sent[p]||g.sel[p].length!==cgNeed())return;cgSnap();cgLatch[p]=0;g.hands[p]=g.hands[p].filter(c=>!g.sel[p].includes(c));g.crib.push(...g.sel[p]);g.sel[p]=[];g.sent[p]=true;
+  if(g.sent.every(Boolean)){g.ph='cut';g.keep=g.hands.map(h=>[...h]);g.msg=`${brief((view().dealer+1)%g.n)} cuts: tap the deck.`;S.log.push({s:1})}else g.msg=`${brief(p)} has filled the crib.`;change()}
+function cgCut(){const g=S.cg,D=view().dealer;if(g.ph!=='cut')return;cgSnap();g.st=g.deck.pop();g.ph='play';g.turn=(D+1)%g.n;g.seq=[];g.cnt=0;g.rs=false;g.last=-1;g.msg=`Starter is ${cTxt(g.st)}. ${brief(g.turn)} plays first.`;
+  if(cR(g.st)===11){g.msg=`Starter is ${cTxt(g.st)}: 2 for ${brief(D)}. ${brief(g.turn)} plays first.`;cgScore(D,2);if(cgOver())return}
+  S.log.push({s:1});change()}
+// counting: each hand from the dealer's left, the dealer's hand, then the crib
+const cgWho=()=>{const g=S.cg,D=view().dealer;return g.ci<g.n?(D+1+g.ci)%g.n:D};
+const cgTally=()=>{const g=S.cg,cr=g.ci>=g.n,cs=cSort([...(cr?g.crib:g.keep[cgWho()])]),o=c=>({r:cR(c),u:cU(c)}),t=tally([...cs.map(o),o(g.st)],cr);return {cs,cr,t,n:t.reduce((a,x)=>a+x[0],0)}};
+const cgTakeN=n=>{const k=S.cg.chk;return k&&k.mug!==undefined?Math.min(k.x,n):n};
+function cgOpen(q){const g=S.cg,k=g.chk;if(g.ph!=='count'||!k||k.open)return;const w=cgWho(),n=cgTally().n;cgSnap();k.open=true;
+  if(q===undefined)g.msg=k.x===n?`Right: ${n}.`:k.x<n?`${brief(w)} said ${k.x}. The app finds ${n}, so ${brief(w)} takes ${n}.`:`${brief(w)} said ${k.x}, but the app only finds ${n}.`;
+  else{k.mug=q;const miss=n-k.x;if(miss>0){g.msg=`Muggins! ${brief(w)} missed ${miss}, so ${brief(q)} takes ${miss}.`;cgScore(q,miss);if(cgOver())return}else g.msg=k.x===n?`No muggins: ${n} is right.`:`No muggins: ${brief(w)} said ${k.x}, but the app only finds ${n}.`}
+  change()}
+function cgTake(){const g=S.cg;if(g.ph!=='count')return;const w=cgWho(),{cr,n:full}=cgTally(),n=cgTakeN(full);cgSnap();delete g.chk;g.msg=n?`${brief(w)} takes ${n} for the ${cr?'crib':'hand'}.`:`Nothing in ${poss(w)} ${cr?'crib':'hand'}.`;
+  if(n){cgScore(w,n,cr?'crib':'hands');if(cgOver())return}
+  g.ci++;if(g.ci>g.n)g.ph='done';S.log.push({s:1});change()}
+function cgNextHand(){const g=S.cg;if(!g||g.ph!=='done'||cgOver())return;const v=view(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
+  if(cgOver()){S.cg.msg=`${pName()} got there first.`;change();return}
+  S.log.push({s:1});cgDeal();change();if(nx.z)alertMsg(2,`${pName()} moves ${nx.z}`,`Now on ${view().pace}`);skWarn()}
+function cgCard(p,c,el){const g=S.cg;if(!g||cgOver()||cgLocked(p))return;const key=p+':'+c,now=Date.now(),up=cgTap[1]===key&&now-cgTap[0]<450;cgTap=up?[0,'']:[now,key];clearTimeout(cgPend);const later=ms=>{cgPk[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())cgRender()},ms+50)};
+  const act=g.ph==='crib'?!g.sent[p]:g.ph==='play'&&g.turn===p;
+  if(up&&act){
+    if(g.ph==='crib'){const s=g.sel[p],i=s.indexOf(c);if(i>=0){s.splice(i,1);delete cgPk[key]}else{if(s.length>=cgNeed())s.shift();s.push(c);later(1000)}save();cgRender();return}
+    if(cgPlay(p,c)==='no'){S.cg.msg=`${cTxt(c)} would pass 31.`;cgRender();const e=document.querySelector(`[data-card="${key}"]`);e?.classList.add('no')}return}
+  if(g.ph==='count'||g.ph==='done')return;
+  if(g.ph==='crib'&&g.sel[p].includes(c)){cgPend=setTimeout(()=>{if(S.cg&&cardsOn()){later(1000);cgRender()}},330);return}
+  later(1000);el.classList.add('pk')}
+// seats around the phone: sideways, players sit at the ends (and the long edge for a third); upright, at top and bottom (and the left side)
+// in side-by-side play (the phone is passed around) only the player whose move it is can look at or touch their cards
+const cgActive=()=>{const g=S.cg;if(!S.cside||!g)return -1;if(g.ph==='play')return g.turn;if(g.ph==='crib'){const D=view().dealer;for(let i=1;i<=g.n;i++){const q=(D+i)%g.n;if(!g.sent[q])return q}}return -1};
+const cgLocked=p=>{const a=cgActive();return a>=0&&a!==p};
+function cgLayout(){const A=$('app'),W=A.clientWidth,H=A.clientHeight,n=S.n,L=W>H,T=Math.round(Math.max(120,Math.min(176,Math.min(W,H)*.21))),b=$('board'),max=n===2?6:5;
+  let seats,bx,col=false,hb=false,SH=T,cwc=0;cgDock=null;
+  if(S.cside&&L){hb=true;seats=[...Array(n).keys()].map(p=>[p,p*W/n,H-T,W/n,T,0]);bx=[0,0,W,H-T];if(H<620){const bw=Math.round(W*.58);bx=[0,0,bw,H-T];cgDock=[bw,0,W-bw,H-T]}}
+  else if(S.cside){col=true;cwc=Math.floor(Math.min(46,(W/n-18-10)/3));SH=Math.round(30+2*cwc*1.4+5+38+26);seats=[...Array(n).keys()].map(p=>[p,p*W/n,H-SH,W/n,SH,0]);bx=[0,0,W,H-SH]}
+  else if(L&&n===2){seats=[[0,0,0,T,H,90],[1,W-T,0,T,H,-90]];bx=[T,0,W-2*T,H]}
+  else if(L){seats=[[0,T,H-T,W-2*T,T,0],[1,0,0,T,H,90],[2,W-T,0,T,H,-90]];bx=[T,0,W-2*T,H-T]}
+  else if(n===2){seats=[[0,0,H-T,W,T,0],[1,0,0,W,T,180]];bx=[0,T,W,H-2*T]}
+  else{seats=[[0,0,H-T,W,T,0],[1,0,T,T,H-2*T,90],[2,0,0,W,T,180]];bx=[T,T,W-T,H-2*T]}
+  const css=`position:absolute;left:${bx[0]}px;top:${bx[1]}px;width:${bx[2]}px;height:${bx[3]}px`;if(b.style.cssText!==css)b.style.cssText=css;
+  return seats.map(([p,x,y,w,h,rot])=>{const side=Math.abs(rot)===90,len=side?h:w,cw=col?cwc:Math.floor(Math.max(20,Math.min(T*.38,(len-18-(hb?0:112)-(max-1)*5)/max)));cgRot[p]=rot;
+    return {p,cw,col,hb,css:`left:${side?x+T/2-len/2:x}px;top:${side?y+h/2-T/2:y}px;width:${len}px;height:${col?SH:T}px;transform:rotate(${rot}deg);--cw:${cw}px;--c:var(--p${p});--t:var(--t${p})`}})}
+function cgFit(){const m=$('cgMid');if(m.hidden||!cardsOn())return;const b=$('board'),bl=b.offsetLeft,bt=b.offsetTop;let cx,cy,aw,ah,top=1;
+  if(cgDock){const [x,y,w,h]=cgDock;cx=x+w/2;cy=y+h/2;aw=w-14;ah=h-14;top=1.7;m.style.maxWidth=Math.round(aw/1.25)+'px';m.classList.add('dock')}
+  else{const I=G&&G.inner&&Math.abs(G.W-b.clientWidth)<2?G.inner:null;aw=(I?I.x1-I.x0:b.clientWidth*.6)+14;ah=(I?I.y1-I.y0:b.clientHeight*.55)+10;cx=bl+b.clientWidth/2;cy=bt+b.clientHeight/2;top=Math.max(1,Math.min(b.clientWidth,b.clientHeight)/430);m.style.maxWidth='none';m.classList.remove('dock')}
+  top=Math.max(top,1.6);const stk=!cgDock&&ah>aw*.8;m.classList.toggle('stack',stk);if(stk)m.style.maxWidth=Math.round(aw/1.12)+'px';m.style.left=cx+'px';m.style.top=cy+'px';m.style.transform='translate(-50%,-50%)';const sc=Math.min(top,aw/m.offsetWidth,ah/m.offsetHeight);m.style.transform=`translate(-50%,-50%) scale(${sc.toFixed(3)})`}
+function cgRender(){
+  const g=S.cg,v=view(),over=v.won>=0,D=v.dealer,now=Date.now(),lay=cgLayout(),w=g&&(g.ph==='count')?cgWho():-1,T=g&&g.ph==='count'?cgTally():null,known=T&&(!S.cself||(g.chk&&g.chk.open));
+  const mugOn=S.cmug!==false;
+  $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{
+    let cards='',tag='',btn='',turn=false,info='';const dl=g&&p===D,lk=!over&&cgLocked(p);if(lk&&cgLatch[p])cgLatch[p]=0;
+    if(!g&&!over)cards=`<button class="dealme" data-cg="deal:${p}">I deal first</button>`;
+    if(g){const ph=g.ph,cnt=ph==='count'||ph==='done',crb=cnt&&g.ci>=g.n&&p===D,list=cnt?(crb?cSort([...g.crib]):cSort([...g.keep[p]])):g.hands[p],seen=cnt;
+      turn=!over&&(ph==='crib'?!g.sent[p]:ph==='play'?g.turn===p:ph==='count'&&p===w);
+      tag=over?'':lk?'wait':ph==='crib'?(g.sent[p]?'crib filled':`pick ${cgNeed()} for the crib`):ph==='play'?(g.turn===p?'your turn':''):ph==='count'&&p===w?(crb?'your crib':'your count'):crb?'crib':'';
+      cards=list.map(c=>{const key=p+':'+c,up=seen;return `<button class="cd${up?' up':''}${cgPk[key]>now?' pk':''}${g.sel[p].includes(c)?' sel':''}${cnt&&p!==w&&!(crb)?' dim':''}" data-card="${key}" aria-label="${up?RK[cR(c)]+' of '+SN[cU(c)]:'Face-down card'}">${cFace(c)}<i class="ck">${ph==='crib'?cTxt(c):RK[cR(c)]}</i></button>`}).join('')+(cnt&&g.st>=0?`<span class="cd up st${p!==w&&!crb?' dim':''}" role="img" aria-label="Starter: ${RK[cR(g.st)]} of ${SN[cU(g.st)]}">${cFace(g.st)}</span>`:'');
+      // around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in its own header
+      if(!S.cside&&!over){if(ph==='play'){const q=g.seq.slice(-3).reverse();info=`<span class="hi"><span class="hn">${g.rs?0:g.cnt}</span>${q.map((x,i)=>`<span class="${i||g.rs?'old':''}">${cMini(x.c)}</span>`).join('')}${cStart(g.st)}</span>`;tag=''}
+        else if(ph==='count'&&p!==w){const T2=cgTally();const ask=g.chk&&!g.chk.open;info=`<span class="hi">${ask?'':`<small>${esc(brief(w))}${T2.cr?' crib':''}</small>`}${T2.cs.map(c=>cMini(c)).join('')}${cMini(g.st,1)}${ask?`<b class="eq">= ${g.chk.x}?</b>${mugOn?`<button class="hm" data-cg="mug:${p}">Muggins</button>`:''}`:''}</span>`;tag=''}}
+      if(!over){
+        if(ph==='crib'&&!g.sent[p])btn=`<button class="big" data-cg="send:${p}"${g.sel[p].length===cgNeed()?'':' disabled'}>${hb||col?'Crib':'To the crib'} ${g.sel[p].length}/${cgNeed()}</button>`;
+        else if(ph==='play'&&g.turn===p)btn=`<button class="big" data-cg="go:${p}"${g.rs||cgCan(p)?' disabled':''}>Say “Go”</button>`;
+        else if(ph==='count'&&p!==w&&S.cside&&mugOn&&g.chk&&!g.chk.open)btn=`<button class="big" data-cg="mug:${p}">Muggins</button>`;
+        else if(ph==='count'&&p===w){const tn=cgTakeN(T.n);btn=known?`<button class="big" data-cg="take">${tn?'Take '+tn:'No points'}</button>`:`<button class="big" data-cg="pad:${p}">${hb?(g.chk?'Change':'My count'):g.chk?'Change my count':'Enter my count'}</button>`}
+        if(ph==='crib'||ph==='play'||ph==='cut')btn=`<button class="o" data-hold="${p}"${lk?' disabled':''} aria-label="${cgLatch[p]?'Hide my cards':'Show my cards: press for small numbers, keep holding to turn them over'}">${cgLatch[p]?'Hide':'Show'}</button>`+btn}}
+    return `<div class="seat${turn?' turn':''}${cgLatch[p]?' all':''}${cgHint[p]?' nums':''}${hb?' hb':''}${col&&S.n===3?' nar':''}${g&&g.ph!=='crib'?' rk':''}${col?' col':''}${lk?' lock':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(name(p))}</b>${dl?CARDS:''}<small>${tag}</small>${info}${hb?`<div class="sa">${btn}</div>`:''}<strong id="ss${p}">${v.score[p]}</strong></div><div class="sb"><div class="cds">${cards}</div>${hb?'':`<div class="sa">${btn}</div>`}</div></div>`}).join('');
+  // the middle of the board: what everyone shares
+  let top='';const sw=38;
+  if(over)top=`<div><h3>${v.won===2&&pacerOn()?esc(pName())+' wins':esc(brief(v.won))+' wins!'}</h3></div><button class="go" data-cg="card">Scorecard</button><button class="go" data-cg="again">Play again</button>`;
+  else if(!g)top=`<div><h3>Who deals first?</h3><p>Lowest cut deals. Tap “I deal first” by your name.</p></div>`;
+  else if(g.ph==='crib'||g.ph==='cut')top=`<div><h3>${g.ph==='crib'?'Fill the crib':'Cut the deck'}</h3><p>${g.ph==='crib'?`It is ${esc(poss(D))} crib.`:'Tap the deck to turn the starter.'}</p></div>${g.ph==='cut'?`<div><div class="clab">Deck</div><button class="cd" style="--cw:${sw+8}px" data-cg="cut" aria-label="Turn the starter"></button></div>`:''}`;
+  else if(g.ph==='play'){const q=g.seq.slice(-4).reverse();top=`<div><div class="clab">Count</div><div class="cnt">${g.rs?0:g.cnt}</div></div><div><div class="clab">${g.rs&&q.length?'Last pile':'Just played'}</div><div class="pile">${q.length?q.map((x,i)=>cShow(x.c,i||g.rs?'dim':'',i?28:46)).join(''):'<span class="cd" style="--cw:46px;opacity:.25"></span>'}</div></div><div class="stc"><small>Starter</small>${cStart(g.st)}</div>`}
+  else if(g.ph==='count')top=`<div><h3>${esc(poss(w))} ${T.cr?'crib':'hand'}</h3>${known?`<ul class="cgl">${T.t.map(x=>`<li><b>${x[0]}</b> ${esc(x[1])}</li>`).join('')||'<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${T.n}${g.chk?(g.chk.x===T.n?'':` (you said ${g.chk.x})`):''}</li></ul>`:g.chk?`<p class="cl">${esc(brief(w))} says <b>${g.chk.x}</b></p><p>${mugOn?'Agree? Check it, or call muggins by your name.':'Agree? Check it.'}</p>`:'<p>Count it out loud, then enter your total.</p>'}</div>${g.chk&&!g.chk.open?`<div class="mg"><button class="go" data-cg="chk">Check it</button>${[].map(q=>`<button class="dl" data-cg="mug:${q}" style="--c:var(--p${q});--t:var(--t${q})">Muggins: ${esc(brief(q))}</button>`).join('')}</div>`:''}`;
+  else top=`<div><h3>Hand finished</h3><p>${esc(name((D+1)%S.n))} deals next.</p></div><button class="go" data-cg="next">Deal next hand</button>`;
+  $('cgMid').innerHTML=`<div class="cm">${top}</div><div class="cmf"><span>${esc(over?'':g?g.msg:'Digital cards: the phone lies flat between you.')}</span><button data-cg="undo" aria-label="Undo"${cgU.length?'':' disabled'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button data-cg="full" aria-label="Full screen"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?ICON.exit:ICON.full}</button><button data-cg="menu" aria-label="Menu">${$('open').querySelector('svg').outerHTML}</button></div>`;
+  cgFit()}
+function cgDraw(){
+  const on=cardsOn();document.body.classList.toggle('cards',on);$('tbl').hidden=$('cgMid').hidden=!on;
+  if(!on){const b=$('board');if(b.style.cssText)b.style.cssText='';return}
+  if(S.cg&&(S.cg.n!==S.n||!S.log.length)){S.cg=null;cgU=[];cgQuick={};save()}
+  if(!S.cg&&S.log.length&&view().won<0)cgDeal();
+  cgRender()}
+const cgClick=e=>{e.stopPropagation();if(e.target.closest('.sh strong')&&S.log.length)return openCard(null,true);const c=e.target.closest('[data-card]');if(c){const [p,k]=c.dataset.card.split(':');return cgCard(+p,+k,c)}
+  const b=e.target.closest('[data-cg]');if(!b||b.disabled)return;const [a,x]=b.dataset.cg.split(':'),g=S.cg;
+  if(a==='menu')return menu();if(a==='full')return $('full').click();if(a==='undo')return cgUndo();if(a==='card')return openCard();if(a==='again')return again();
+  if(a==='deal'){S.first=+x;S.log=[{s:1},{s:1}];cgDeal();return change()}
+  if(!g||cgOver())return;
+  if(a==='send')cgSend(+x);else if(a==='go')cgGo(+x);else if(a==='cut')cgCut();else if(a==='chk')cgOpen();else if(a==='mug')cgOpen(+x);else if(a==='take')cgTake();else if(a==='next')cgNextHand();
+  else if(a==='pad'){cgPadP=+x;cgPadV='';$('cgPadT').textContent=`${name(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${cgRot[+x]}deg)`;d.showModal()}};
+$('tbl').addEventListener('click',cgClick);$('cgMid').addEventListener('click',cgClick);
+// Show: a press brings up the small numbers; held for three seconds the cards turn over and stay until Show is tapped again.
+// Passing the phone (side by side), a player's cards turn back down when their move ends; once they have held Show this game, a tap is enough next time.
+$('tbl').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(!h||h.disabled)return;e.preventDefault();const p=+h.dataset.hold;clearTimeout(cgDown?.T);
+  if(cgLatch[p]){cgLatch[p]=0;return cgRender()}
+  cgHint={[p]:1};$('seat'+p).classList.add('nums');
+  const bz=ms=>{try{navigator.vibrate?.(ms)}catch(e){}},need=S.cg&&S.cg.ph==='crib'?1:3,step=k=>setTimeout(()=>{if(k<need){bz(20);cgDown.T=step(k+1)}else{bz(60);cgLatch[p]=1;cgHint={};cgDown=null;cgRender()}},1000);cgDown={p,T:step(1)}});
+const cgRelease=()=>{if(!cgDown&&!Object.keys(cgHint).length)return;clearTimeout(cgDown?.T);cgDown=null;cgHint={};document.querySelectorAll('.seat.nums').forEach(e=>e.classList.remove('nums'))};
+addEventListener('pointerup',cgRelease);addEventListener('pointercancel',cgRelease);$('tbl').addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',()=>{if(cardsOn())cgRender()});document.addEventListener('fullscreenchange',()=>{if(cardsOn())cgRender()});
+$('cgPad').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('cgPad'))return $('cgPad').close();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='ok'){$('cgPad').close();const g=S.cg;if(!g||g.ph!=='count')return;cgSnap();g.chk={x:+cgPadV||0};g.msg=`${brief(cgWho())} says ${g.chk.x}.`;if(S.cmug===false){cgU.pop();return cgOpen()}save();return cgRender()}
+  cgPadV=k==='b'?cgPadV.slice(0,-1):(cgPadV+k).slice(0,2);if(+cgPadV>29)cgPadV='29';$('cgPadN').textContent=cgPadV||'0'});
+
+// ---- install as an app (only on the hosted page, where the manifest and offline worker live) ----
+const BUILD='2026-12-27 a';
+{const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
+  // the page is one file, so the newest version is whatever the site serves now; the game and settings live in this browser and are untouched by a reload
+  if(live){$('upd').hidden=$('ver').hidden=false;$('ver').textContent='Version '+BUILD;
+    $('upd').onclick=async()=>{say('Checking…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
+        if(m&&m[1]!==BUILD){say('Found version '+m[1]+'. Updating…');try{(await navigator.serviceWorker?.getRegistration())?.update()}catch(e){}setTimeout(()=>location.reload(),600)}else say('You have the latest version.')}
+      catch(e){say('No connection. Try again when you are online.')}}}
+  if(live&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(live&&!alone&&ios)b.hidden=false;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(!live)return;ask=e;b.hidden=false;say('')});
+  addEventListener('appinstalled',()=>{ask=null;b.hidden=true;say('Installed. Look for Cribbage on your home screen.')});
+  b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();const r=await e.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')b.hidden=true;else ask=e}
+    else say(ios?'On iPhone or iPad: open this page in Safari, tap the Share button, then “Add to Home Screen”.':'Open your browser’s menu and choose “Install app” or “Add to Home screen”.')}}
 const hot=window.claude?.hot;
 const start=d=>{
   if(valid(d?.S))adopt(d.S);else try{const x=JSON.parse(localStorage.getItem(KEY));if(valid(x))adopt(x)}catch(e){}
-  look();draw();build();const ro=new ResizeObserver(()=>{build();fit();raceDraw()});ro.observe($('board'));
+  look();draw();build();const ro=new ResizeObserver(()=>{build();fit();raceDraw();cgFit()});ro.observe($('board'));
 };
 hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
