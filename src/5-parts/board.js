@@ -230,13 +230,13 @@ function drawBoard() {
   labels +=
     skunkLine(2, ['double', 'skunk']) +
     skunkLine(3, ['skunk']) +
-    endMark(
+    finishMark(
       finish,
       toScreen(margin - holeGap * 0.75, rowCentre(3) - halfBand),
       toScreen(margin - holeGap * 0.75, rowCentre(3) + halfBand)
     );
   const gapHeight = rowDepth - 2 * halfBand - 2,
-    sceneryMarkup = scenery(width, height, [], null, {
+    sceneryMarkup = drawScenery(width, height, [], null, {
       n: 3,
       size: gapHeight,
       at: (row, share) => toScreen(margin + share * (longSide - 2 * margin), topMargin + rowDepth * (row + 1))
@@ -244,10 +244,10 @@ function drawBoard() {
   const pegRadius = Math.max(7.5, Math.min(laneWidth * 0.64, 15));
   const pegMarkup = (track, i) =>
     sceneryOn() && theme().monsterPegs && !(track === 2 && pacerOn())
-      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${chomper(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
+      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
       : track === 2 && pacerOn()
-        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
-        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${SHAPE(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
+        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pacerToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
+        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${pegShape(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
   $('svg')?.remove();
   box.insertAdjacentHTML(
     'afterbegin',
@@ -255,7 +255,7 @@ function drawBoard() {
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${trackPaths.map((pathText, track) => `<path d="${pathText}" stroke="var(--edge)" stroke-width="${laneWidth + 2.5}"/><path id="l${track}" d="${pathText}" stroke="var(--lane)" stroke-width="${laneWidth}"/>`).join('')}${trackPaths.map((pathText, track) => `<path id="t${track}" d="${pathText}" stroke="var(--p${track})" stroke-width="${laneWidth}"/>`).join('')}</g>
   <circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(laneWidth * 0.62, 9) - 1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(holeRadius * 1.4, 3)}" fill="var(--lane)"/>
   <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
-  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PZT : ''}</svg>`
+  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
   // a score's place along each track's drawn line. The straights are known; the turns are measured from the line itself
   const placeOf = tracks.map(track => {
@@ -479,25 +479,25 @@ function drawLoopOrHill(box, width, height) {
     );
   };
   labels += skunkLine(61, 'double skunk') + skunkLine(91, 'skunk');
-  labels += endMark(
+  labels += finishMark(
     finish,
     centreLine.pointAt(alongOf(120) + holeGap * 0.75, halfBand),
     centreLine.pointAt(alongOf(120) + holeGap * 0.75, -halfBand)
   );
   const pegMarkup = (track, i) =>
     sceneryOn() && theme().monsterPegs && !(track === 2 && pacerOn())
-      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${chomper(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
+      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
       : track === 2 && pacerOn()
-        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
-        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${SHAPE(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
+        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pacerToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
+        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${pegShape(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
   $('svg')?.remove();
   box.insertAdjacentHTML(
     'afterbegin',
-    `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${scenery(width, height, centreSpots, distanceText, gaps, inner)}
+    `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${drawScenery(width, height, centreSpots, distanceText, gaps, inner)}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${trackLines.map((line, track) => `<path d="${line.path}" stroke="var(--edge)" stroke-width="${laneWidth + 2.5}"/><path id="l${track}" d="${line.path}" stroke="var(--lane)" stroke-width="${laneWidth}"/>`).join('')}${trackLines.map((line, track) => `<path id="t${track}" d="${line.path}" stroke="var(--p${track})" stroke-width="${laneWidth}"/>`).join('')}</g>
   <circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(laneWidth * 0.62, 9) - 1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(holeRadius * 1.4, 3)}" fill="var(--lane)"/>
   <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
-  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PZT : ''}</svg>`
+  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
   const placeOf = trackLines.map(line => score => {
     if (score >= GOAL) return line.lengthTo[pieces];

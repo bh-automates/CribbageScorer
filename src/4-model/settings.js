@@ -17,7 +17,7 @@ const pageBackground = () =>
 
 // the track's shade runs from 20 (near black) to 92 (near white). Until someone moves it, it suits the background
 const trackShade = () =>
-  Number.isFinite(S.shade) ? Math.min(92, Math.max(20, S.shade)) : lum(pageBackground()) < 0.19 ? 35 : 72;
+  Number.isFinite(S.shade) ? Math.min(92, Math.max(20, S.shade)) : brightnessOf(pageBackground()) < 0.19 ? 35 : 72;
 
 const themeId = () => (Object.hasOwn(THEMES, S.theme) ? S.theme : 'classic');
 const theme = () => THEMES[themeId()];

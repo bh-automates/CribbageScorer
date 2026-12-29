@@ -18,7 +18,7 @@ const doneText=v=>v.step>=v.end?'Next hand':['','Done dealing','Crib is filled',
 const thenText=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?v.out===1?'who had the higher total':`${playerName((v.dealer+1)%n)} deals`:s<4?['','fill the crib','turn the starter','play the cards'][s]:s===v.end-1?'count the crib':`count ${possessiveName((v.dealer+s-3)%n)} hand`)};
 const stepName=(i,end)=>i===1?'Deal':i===2||i===end?'Crib':i===3?'Cut':i===4?'Play':'Count';
 let nudgeT=0,nowKey='';
-const hideNudge=()=>{skHide();clearTimeout(nudgeT);nudgeDo=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
+const hideNudge=()=>{hideSkunk();clearTimeout(nudgeT);nudgeDo=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
 let freed='',nudgeDo=null;
 const locked=(p,go)=>{const v=gameNow(),l=scoringLock(p,v);if(!l)return false;hideNudge();
   $('nudgeT').textContent=l[0];$('nudgeB').hidden=!l[1];$('nudgeB').textContent=l[1];nudgeDo=l[2]?()=>{freed=stepKey(v)+':'+p;draw();go()}:()=>$('next').click();

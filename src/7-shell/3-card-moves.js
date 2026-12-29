@@ -35,7 +35,7 @@ function cgTake(){const g=S.cg;if(g.ph!=='count')return;const w=whoCounts(),{cr,
   g.ci++;if(g.ci>g.n)g.ph='done';S.log.push({s:1});change()}
 function cgNextHand(){const g=S.cg;if(!g||g.ph!=='done'||gameIsOver())return;if(gameNow().out===1){cgSnap();S.log.push({o:2});return change()}const v=gameNow(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
   if(gameIsOver()){S.cg.msg=`${pacerName()} got there first.`;change();return}
-  S.log.push({s:1});cgDeal();change();if(nx.z)alertMsg(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);skWarn()}
+  S.log.push({s:1});cgDeal();change();if(nx.z)showBanner(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);warnOfSkunk()}
 function cgCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return;const key=p+':'+c,now=Date.now(),up=cgTap[1]===key&&now-cgTap[0]<450;cgTap=up?[0,'']:[now,key];clearTimeout(cgPend);const later=ms=>{cgPk[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())cgRender()},ms+50)};
   const act=g.ph==='crib'?!g.sent[p]:g.ph==='play'&&g.turn===p;
   if(up&&act){

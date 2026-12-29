@@ -1620,7 +1620,7 @@ const pageBackground = () =>
 
 // the track's shade runs from 20 (near black) to 92 (near white). Until someone moves it, it suits the background
 const trackShade = () =>
-  Number.isFinite(S.shade) ? Math.min(92, Math.max(20, S.shade)) : lum(pageBackground()) < 0.19 ? 35 : 72;
+  Number.isFinite(S.shade) ? Math.min(92, Math.max(20, S.shade)) : brightnessOf(pageBackground()) < 0.19 ? 35 : 72;
 
 const themeId = () => (Object.hasOwn(THEMES, S.theme) ? S.theme : 'classic');
 const theme = () => THEMES[themeId()];
@@ -1706,52 +1706,384 @@ const pacerName = () => 'The ' + pacer().name;
 // the tracks on the board, by number: one for each side, and the pacer's when it is on
 const trackNumbers = () => (pacerOn() ? [0, 1, 2] : sideNumbers());
 // Colour sums: mixing, brightness, and the greys of the track.
-// the custom sliders work in hue, richness and brightness, and always begin at the colour in use
-const toHex=(h,s,v)=>{s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return '#'+f(5)+f(3)+f(1)};
-const toHsl=x=>{const [R,Gr,Bl]=[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)/255),M=Math.max(R,Gr,Bl),m=Math.min(R,Gr,Bl),d=M-m;return [d?Math.round(60*(M===R?((Gr-Bl)/d+6)%6:M===Gr?(Bl-R)/d+2:(R-Gr)/d+4)):0,M?Math.round(100*d/M):0,Math.round(100*M)]};
-const lum=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((a,c,i)=>a+c*[.2126,.7152,.0722][i],0);
-const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
-const grey=l=>{const c=l/100,a=.11*Math.min(c,1-c),h=x=>Math.round(x*255).toString(16).padStart(2,'0');return '#'+h(c-a)+h(c-a*.2)+h(c+a)};
+// A colour here is text like '#12161c': two letters each for red, green and blue.
+
+// the custom sliders work in hue (0 to 360), richness and brightness (0 to 100), and always begin at the colour in use
+const colourFromSliders = (hue, richness, brightness) => {
+  richness /= 100;
+  brightness /= 100;
+  const channel = offset => {
+    const position = (offset + hue / 60) % 6;
+    return Math.round(
+      255 * (brightness - brightness * richness * Math.max(0, Math.min(position, 4 - position, 1)))
+    )
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return '#' + channel(5) + channel(3) + channel(1);
+};
+// and back again: the hue, richness and brightness of a colour
+const slidersFromColour = colour => {
+  const [red, green, blue] = [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16) / 255),
+    highest = Math.max(red, green, blue),
+    lowest = Math.min(red, green, blue),
+    spread = highest - lowest;
+  return [
+    spread
+      ? Math.round(
+          60 *
+            (highest === red
+              ? ((green - blue) / spread + 6) % 6
+              : highest === green
+                ? (blue - red) / spread + 2
+                : (red - green) / spread + 4)
+        )
+      : 0,
+    highest ? Math.round((100 * spread) / highest) : 0,
+    Math.round(100 * highest)
+  ];
+};
+// how bright a colour looks to the eye, from 0 (black) to 1 (white). Green counts most and blue least. Used to pick
+// dark or light words to go on top of a colour
+const brightnessOf = colour =>
+  [1, 3, 5]
+    .map(at => parseInt(colour.slice(at, at + 2), 16) / 255)
+    .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, channel, at) => sum + channel * [0.2126, 0.7152, 0.0722][at], 0);
+// a colour part of the way from one to another: share 0 is the first, 1 is the second
+const mixColours = (from, to, share) =>
+  '#' +
+  [1, 3, 5]
+    .map(at =>
+      Math.round(
+        parseInt(from.slice(at, at + 2), 16) * (1 - share) + parseInt(to.slice(at, at + 2), 16) * share
+      )
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('');
+// a grey with a touch of blue, at a lightness from 0 to 100
+const greyAt = lightness => {
+  const level = lightness / 100,
+    tint = 0.11 * Math.min(level, 1 - level),
+    twoDigits = channel =>
+      Math.round(channel * 255)
+        .toString(16)
+        .padStart(2, '0');
+  return '#' + twoDigits(level - tint) + twoDigits(level - tint * 0.2) + twoDigits(level + tint);
+};
 // Finding a thing on the page by its name, and making text safe to show.
-const $=i=>document.getElementById(i),B=document.body;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// $('board') is the thing on the page whose id is board. It keeps its short name because it is used everywhere
+const $ = id => document.getElementById(id),
+  pageBody = document.body;
+// text a player typed, made safe to put into the page
+const safeText = text => String(text).replace(/[&<>"']/g, character => '&#' + character.charCodeAt() + ';');
 // The backdrop behind the track, one drawing per theme. The name is the theme's name in 3-tables/themes.js.
 // Each is handed the size of the board and the shared brushes: q gives the next number of a fixed scatter (so a theme
 // looks the same every time), n a place along a length, dots a field of dots, ridge a line of hills, pines a wood.
-const BACKDROPS={
-  classic({W,H,q,n,dots,ridge,pines}){let o='';o+=dots(Math.round(W*H/1300),'#fff',1.2)+ridge(H*.96,H*.12,6,'#0c1230');;return o},
-  hike({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=`<circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.09}" fill="#ffe07a"/><circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.14}" fill="#ffe07a" opacity=".3"/>`+ridge(H*(g-.2),H*.32,3,'#8fb0cc')+ridge(H*g,H*.2,5,'#6dbb63')+`<rect y="${H*(g+.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W*.1} ${H}Q${W*.4} ${H*(g+.3)} ${W*.55} ${H*(g+.12)}T${W*.8} ${H*(g+.02)}" stroke="#d9c08a" stroke-width="${Math.max(6,H*.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;return o},
-  camp({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=dots(Math.round(W*H/2400),'#ffe9c4',1.1,g-.06)+ridge(H*g,H*.16,7,'#1a1622')+ridge(H*(g+.02),H*.07,13,'#0f1a12')+`<rect y="${H*g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.3}" ry="${H*(1-g)*.34}" fill="#2a3524"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.16}" ry="${H*(1-g)*.2}" fill="#f47a20" opacity=".13"/>`;return o},
-  cabin({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine(),w=g-.17,sx=W*.68;o+=`<circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.12}" fill="#ffe29a"/>`+ridge(H*w,H*.2,4,'#4b3a78')+ridge(H*w,H*.1,7,'#3a2c60')+
-      `<rect y="${H*w}" width="${W}" height="${H*.2}" fill="#2f78b8"/><rect y="${H*w}" width="${W}" height="${H*.025}" fill="#7fc0e8" opacity=".7"/>`+Array.from({length:6},(_,i)=>`<path d="M${(sx-18-i*4+q()*10).toFixed(0)} ${(H*(w+.035+i*.022)).toFixed(0)}h${(30+i*6+q()*10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`).join('')+Array.from({length:Math.round(W/40)},()=>`<path d="M${n(W)} ${n(H*.13,H*(w+.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`).join('')+
-      `<path d="M0 ${H*g}Q${W*.3} ${H*(g-.035)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#2f6a3f"/><path d="M0 ${H*(g+.12)}Q${W*.4} ${H*(g+.06)} ${W} ${H*(g+.14)}V${H}H0Z" fill="#285a36"/>`;return o},
-  race({W,H,q,n,dots,ridge,pines}){let o='';o+=`<path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>`+dots(Math.round(W*H/2200),'#0b0d10',2.4);;return o},
-  golf({W,H,q,n,dots,ridge,pines}){let o='';o+=Array.from({length:Math.ceil(W/44)},(_,i)=>i%2?'':`<rect x="${i*44}" width="44" height="${H}" fill="#fff" opacity=".05"/>`).join('')+dots(Math.round(W*H/5200),'#215c33',16);;return o},
-  snow({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=ridge(H*(g+.02),H*.14,4,'#cfe2f1')+`<ellipse cx="${W*.22}" cy="${H*(g+.3)}" rx="${W*.55}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.8}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.38}" fill="#f6fbff"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1800),'#fff',1.9);return o},
-  game({W,H,q,n,dots,ridge,pines}){let o='';o+=Array.from({length:Math.round(H/11)},(_,i)=>{const y=i*11+q()*6;return `<path d="M0 ${y.toFixed(0)}C${W*.3} ${(y+q()*14-7).toFixed(0)} ${W*.6} ${(y+q()*14-7).toFixed(0)} ${W} ${(y+q()*8-4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1+q()*1.6).toFixed(1)}" fill="none" opacity=".45"/>`}).join('')+`<ellipse cx="${W*.5}" cy="${H*.45}" rx="${W*.5}" ry="${H*.5}" fill="#f2b05e" opacity=".08"/>`;;return o},
-  regatta({W,H,q,n,dots,ridge,pines}){let o='';o+=`<circle cx="${W*.86}" cy="${H*.1}" r="${Math.min(W,H)*.09}" fill="#ffd98a" opacity=".85"/>`+Array.from({length:Math.round(W*H/2600)},()=>`<path d="M${n(W)} ${n(H)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`).join('');;return o},
-  woods({W,H,q,n,dots,ridge,pines}){let o='';o+=`<path d="M${W*.55} 0L${W*.2} ${H}H${W*.38}L${W*.62} 0ZM${W*.75} 0L${W*.55} ${H}H${W*.7}L${W*.82} 0Z" fill="#f4f0b0" opacity=".06"/>`+pines(Math.round(W*H/3800),'#1b3325',1.2)+pines(Math.round(W*H/6000),'#28492f',1)+dots(Math.round(W/40),'#e8f2a0',1.5);;return o},
-  thanks({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine(),lf=['#c8401e','#e8730c','#f5a623','#a8501e','#d9a01c'];
-    o+=`<circle cx="${W*.84}" cy="${H*.16}" r="${Math.min(W,H)*.09}" fill="#fff6d0"/>`+Array.from({length:Math.ceil(W/(Math.min(W,H)*.15))+1},(_,i)=>{const u=Math.min(W,H),x=i*u*.15+q()*u*.04,r0=u*(.065+q()*.055);return `<rect x="${(x-2).toFixed(0)}" y="${(H*g-r0).toFixed(0)}" width="4" height="${r0.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(H*g-r0*1.4).toFixed(0)}" r="${r0.toFixed(0)}" fill="${lf[i%5]}"/>`}).join('')+
-      `<rect y="${H*g}" width="${W}" height="${H}" fill="#d8b44a"/><rect y="${H*g}" width="${W}" height="${H*.05}" fill="#b9d46a"/>`+Array.from({length:7},(_,i)=>`<path d="M0 ${(H*(g+.09+i*i*.012+i*.03)).toFixed(0)}H${W}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`).join('')+
-      Array.from({length:26},()=>{const x=+n(W),y=+n(H*.98),c=lf[Math.floor(q()*5)],z=((.7+q()*.7)*Math.min(W,H)/240).toFixed(2);return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${c}" stroke="${c}" stroke-width="1" transform="translate(${x} ${y}) rotate(${n(360)}) scale(${z})"/>`}).join('');return o},
-  xmas({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=ridge(H*(g+.02),H*.16,5,'#1d3a68')+`<ellipse cx="${W*.25}" cy="${H*(g+.3)}" rx="${W*.6}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.82}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.36}" fill="#eef5fb"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1500),'#fff',1.6)+Array.from({length:Math.round(W/26)},(_,i)=>`<circle cx="${13+i*26}" cy="${7+Math.sin(i*1.3)*3}" r="3.4" fill="${['#e23b3b','#f5c542','#4aa3e0','#5fbf6b'][i%4]}"/>`).join('');return o},
-  easter({W,H,q,n,dots,ridge,pines}){let o='';o+=[['#f4b6c8',0],['#f5d76e',1],['#8fd07a',2],['#7cc6e8',3]].map(([c,i])=>`<path d="M${W*.12+i*7} ${H*(groundLine()+.04)}A${W*.38-i*7} ${W*.38-i*7} 0 0 1 ${W*.88-i*7} ${H*(groundLine()+.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`).join('')+`<circle cx="${W*.1}" cy="${H*.14}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/><ellipse cx="${W*.5}" cy="${H*(groundLine()+.55)}" rx="${W*.8}" ry="${H*.6}" fill="#8fd07a"/><ellipse cx="${W*.1}" cy="${H*(groundLine()+.48)}" rx="${W*.5}" ry="${H*.45}" fill="#a2db8c"/><rect y="${H*(groundLine()+.3)}" width="${W}" height="${H}" fill="#8fd07a"/>`+dots(Math.round(W*H/6000),'#f4b6c8',2.8)+dots(Math.round(W*H/7000),'#fff',2.4)+dots(Math.round(W*H/8000),'#f5d76e',2.6);;return o},
-  july({W,H,q,n,dots,ridge,pines}){let o='';const cs=['#e23b3b','#f3f4f6','#4aa3e0','#f5c542'],burst=(cx,cy,R,c,c2)=>`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R*1.1).toFixed(1)}" fill="${c}" opacity=".1"/>`+Array.from({length:14},(_,i)=>{const a=i*Math.PI/7,k=i%2?1:.72;return `<path d="M${(cx+R*.28*Math.cos(a)).toFixed(1)} ${(cy+R*.28*Math.sin(a)).toFixed(1)}L${(cx+R*k*Math.cos(a)).toFixed(1)} ${(cy+R*k*Math.sin(a)).toFixed(1)}" stroke="${i%2?c:c2}" stroke-width="2.6" stroke-linecap="round"/>`}).join(''),R=Math.min(W,H)*.15,nb=W<500?5:7;
-    o+=dots(Math.round(W*H/2400),'#fff',1.1,.7)+Array.from({length:nb},(_,i)=>burst(W*(i+.5)/nb+(q()-.5)*W*.06,H*(.1+q()*(groundLine()-.32)),R*(.7+q()*.6),cs[i%4],cs[(i+1)%4])).join('')+(()=>{const g=groundLine(),w=g-.13;return ridge(H*w,H*.06,12,'#0a1a2a')+`<rect y="${H*w}" width="${W}" height="${H*.15}" fill="#10265a"/>`+Array.from({length:nb*3},(_,i)=>`<path d="M${n(W)} ${(H*(w+.015+q()*.1)).toFixed(0)}h${n(26,10)}" stroke="${cs[i%4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`).join('')+`<path d="M0 ${H*g}Q${W*.3} ${H*(g-.03)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#12301f"/>`})();return o},
-  beach({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=`<circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.1}" fill="#ffe07a"/><circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.16}" fill="#ffe07a" opacity=".3"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.24}" fill="#2f9fd0"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.04}" fill="#1f86b8"/>`+Array.from({length:Math.round(W/34)},()=>`<path d="M${n(W)} ${n(H*.13,H*(g-.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`).join('')+`<path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`+dots(Math.round(W*H/6000),'#e3c98a',1.6);return o},
-  lake({W,H,q,n,dots,ridge,pines}){let o='';o+=`<circle cx="${W*.12}" cy="${H*.1}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/>`+ridge(H*.13,H*.1,16,'#2f7a4a')+`<rect y="${H*.13}" width="${W}" height="${H*.87}" fill="url(#sk)"/><rect y="${H*.13}" width="${W}" height="4" fill="#e9d8a6" opacity=".7"/>`+Array.from({length:Math.round(W*H/3200)},()=>`<path d="M${n(W)} ${n(H*.8,H*.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`).join('');;return o},
-  bar({W,H,q,n,dots,ridge,pines}){let o='';const bw=44,bh=20,fy=H*.76,tube=(d,c)=>`<path d="${d}" stroke="${c}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    o+=`<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({length:Math.ceil(fy/bh)+1},(_,j)=>`<path d="M0 ${j*bh}H${W}"/>`+Array.from({length:Math.ceil(W/bw)+1},(_,i)=>`<path d="M${i*bw+(j%2)*bw/2} ${j*bh}v${bh}"/>`).join('')).join('')}</g>`+
-      tube(`M${W*.04} ${H*.08}H${W*.96}`,'#ff3fa4')+tube(`M${W*.04} ${fy-6}H${W*.96}`,'#00e5ff')+
-      `<rect y="${fy}" width="${W}" height="${H-fy}" fill="#120a22"/><g fill="#3a2460">${Array.from({length:Math.ceil((H-fy)/16)+1},(_,j)=>Array.from({length:Math.ceil(W/32)+1},(_,i)=>`<rect x="${i*32+(j%2)*16}" y="${(fy+j*16).toFixed(0)}" width="16" height="16"/>`).join('')).join('')}</g>`;return o},
-  arena({W,H,q,n,dots,ridge,pines}){let o='';const cs=['#ff3fa4','#00e5ff','#f5e642','#ffffff','#7dff5a'],L=Math.max(5,Math.min(9,Math.round(W/70))),spk=(x,w)=>{const h=H*.62,y=H-h-6;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#0b0b12" stroke="#cfd4dc" stroke-width="2"/>`+[0,1,2].map(i=>`<circle cx="${x+w/2}" cy="${y+h*(i+.5)/3}" r="${Math.min(w*.36,h/7)}" fill="#23232e" stroke="#cfd4dc" stroke-width="2.5"/><circle cx="${x+w/2}" cy="${y+h*(i+.5)/3}" r="${Math.min(w*.12,h/20)}" fill="#8a8f99"/>`).join('')};
-    o+=Array.from({length:L},(_,i)=>{const x=W*(i+.5)/L,c=cs[i%5],t=W*((i*3)%L+.5)/L;return `<path d="M${x} 12L${t-W*.07} ${H}H${t+W*.07}Z" fill="${c}" opacity=".3"/>`}).join('')+`<ellipse cx="${W/2}" cy="${H}" rx="${W*.6}" ry="${H*.3}" fill="#ff3fa4" opacity=".35"/>`+dots(Math.round(W*H/3200),'#fff',1.2,.5)+
-      `<path d="M0 10H${W}" stroke="#3a3a46" stroke-width="9"/><path d="M0 10H${W}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="10 8"/>`+Array.from({length:L},(_,i)=>{const x=W*(i+.5)/L,c=cs[i%5];return `<circle cx="${x}" cy="13" r="13" fill="${c}" opacity=".35"/><circle cx="${x}" cy="13" r="6.500" fill="${c}"/><circle cx="${x}" cy="13" r="2.5" fill="#fff"/>`}).join('')+
-      spk(4,Math.min(W*.1,46))+spk(W-4-Math.min(W*.1,46),Math.min(W*.1,46))+
-      `<g fill="#07051a">${Array.from({length:Math.ceil(W/15)+1},(_,i)=>{const x=i*15,y=H-7-q()*9;return `<circle cx="${x}" cy="${y.toFixed(0)}" r="7.500"/>${q()>.5?`<path d="M${x-4} ${y.toFixed(0)}l-5-15M${x+4} ${y.toFixed(0)}l5-15" stroke="#07051a" stroke-width="3.5" stroke-linecap="round"/>`:''}`}).join('')}<rect y="${H-5}" width="${W}" height="5"/></g>`;return o},
-  casino({W,H,q,n,dots,ridge,pines}){let o='';o+=`<g fill="#0d3f26">${Array.from({length:Math.round(W*H/2200)},()=>{const x=+n(W),y=+n(H);return `<path d="M${x} ${y-7}l6 7-6 7-6-7Z"/>`}).join('')}</g><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#3b2314" stroke-width="8"/><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#ffe07a" stroke-width="5" stroke-dasharray="0 16" stroke-linecap="round"/><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#e23b3b" stroke-width="5" stroke-dasharray="0 16" stroke-dashoffset="8" stroke-linecap="round"/>`;;return o},
-  arcade({W,H,q,n,dots,ridge,pines}){let o='';o+=dots(Math.round(W*H/1800),'#fff',1.3,.5)+`<g stroke="#ff3fa4" stroke-width="1.5" opacity=".4">${Array.from({length:15},(_,i)=>`<path d="M${W/2+(i-7)*W*.03} ${H*.52}L${W/2+(i-7)*W*.22} ${H}"/>`).join('')}${Array.from({length:8},(_,i)=>`<path d="M0 ${(H*.52+H*.48*Math.pow((i+1)/8,1.8)).toFixed(1)}H${W}"/>`).join('')}</g><path d="M0 ${H*.52}H${W}" stroke="#19e3b1" stroke-width="2" opacity=".7"/>`;;return o},
+const BACKDROPS = {
+  classic({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o += dots(Math.round((W * H) / 1300), '#fff', 1.2) + ridge(H * 0.96, H * 0.12, 6, '#0c1230');
+    return o;
+  },
+  hike({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine();
+    o +=
+      `<circle cx="${W * 0.12}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.09}" fill="#ffe07a"/><circle cx="${W * 0.12}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.14}" fill="#ffe07a" opacity=".3"/>` +
+      ridge(H * (g - 0.2), H * 0.32, 3, '#8fb0cc') +
+      ridge(H * g, H * 0.2, 5, '#6dbb63') +
+      `<rect y="${H * (g + 0.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W * 0.1} ${H}Q${W * 0.4} ${H * (g + 0.3)} ${W * 0.55} ${H * (g + 0.12)}T${W * 0.8} ${H * (g + 0.02)}" stroke="#d9c08a" stroke-width="${Math.max(6, H * 0.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    return o;
+  },
+  camp({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine();
+    o +=
+      dots(Math.round((W * H) / 2400), '#ffe9c4', 1.1, g - 0.06) +
+      ridge(H * g, H * 0.16, 7, '#1a1622') +
+      ridge(H * (g + 0.02), H * 0.07, 13, '#0f1a12') +
+      `<rect y="${H * g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W * 0.46}" cy="${H * (g + (1 - g) * 0.55)}" rx="${W * 0.3}" ry="${H * (1 - g) * 0.34}" fill="#2a3524"/><ellipse cx="${W * 0.46}" cy="${H * (g + (1 - g) * 0.55)}" rx="${W * 0.16}" ry="${H * (1 - g) * 0.2}" fill="#f47a20" opacity=".13"/>`;
+    return o;
+  },
+  cabin({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine(),
+      w = g - 0.17,
+      sx = W * 0.68;
+    o +=
+      `<circle cx="${sx}" cy="${H * w}" r="${Math.min(W, H) * 0.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H * w}" r="${Math.min(W, H) * 0.12}" fill="#ffe29a"/>` +
+      ridge(H * w, H * 0.2, 4, '#4b3a78') +
+      ridge(H * w, H * 0.1, 7, '#3a2c60') +
+      `<rect y="${H * w}" width="${W}" height="${H * 0.2}" fill="#2f78b8"/><rect y="${H * w}" width="${W}" height="${H * 0.025}" fill="#7fc0e8" opacity=".7"/>` +
+      Array.from(
+        { length: 6 },
+        (_, i) =>
+          `<path d="M${(sx - 18 - i * 4 + q() * 10).toFixed(0)} ${(H * (w + 0.035 + i * 0.022)).toFixed(0)}h${(30 + i * 6 + q() * 10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`
+      ).join('') +
+      Array.from(
+        { length: Math.round(W / 40) },
+        () =>
+          `<path d="M${n(W)} ${n(H * 0.13, H * (w + 0.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`
+      ).join('') +
+      `<path d="M0 ${H * g}Q${W * 0.3} ${H * (g - 0.035)} ${W * 0.6} ${H * g}T${W} ${H * (g - 0.02)}V${H}H0Z" fill="#2f6a3f"/><path d="M0 ${H * (g + 0.12)}Q${W * 0.4} ${H * (g + 0.06)} ${W} ${H * (g + 0.14)}V${H}H0Z" fill="#285a36"/>`;
+    return o;
+  },
+  race({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      `<path d="M0 4H${W}M0 ${H - 4}H${W}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${W}M0 ${H - 4}H${W}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>` +
+      dots(Math.round((W * H) / 2200), '#0b0d10', 2.4);
+    return o;
+  },
+  golf({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      Array.from({ length: Math.ceil(W / 44) }, (_, i) =>
+        i % 2 ? '' : `<rect x="${i * 44}" width="44" height="${H}" fill="#fff" opacity=".05"/>`
+      ).join('') + dots(Math.round((W * H) / 5200), '#215c33', 16);
+    return o;
+  },
+  snow({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine();
+    o +=
+      ridge(H * (g + 0.02), H * 0.14, 4, '#cfe2f1') +
+      `<ellipse cx="${W * 0.22}" cy="${H * (g + 0.3)}" rx="${W * 0.55}" ry="${H * 0.3}" fill="#fff"/><ellipse cx="${W * 0.8}" cy="${H * (g + 0.34)}" rx="${W * 0.5}" ry="${H * 0.38}" fill="#f6fbff"/><rect y="${H * (g + 0.05)}" width="${W}" height="${H}" fill="#fff"/>` +
+      dots(Math.round((W * H) / 1800), '#fff', 1.9);
+    return o;
+  },
+  game({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      Array.from({ length: Math.round(H / 11) }, (_, i) => {
+        const y = i * 11 + q() * 6;
+        return `<path d="M0 ${y.toFixed(0)}C${W * 0.3} ${(y + q() * 14 - 7).toFixed(0)} ${W * 0.6} ${(y + q() * 14 - 7).toFixed(0)} ${W} ${(y + q() * 8 - 4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1 + q() * 1.6).toFixed(1)}" fill="none" opacity=".45"/>`;
+      }).join('') +
+      `<ellipse cx="${W * 0.5}" cy="${H * 0.45}" rx="${W * 0.5}" ry="${H * 0.5}" fill="#f2b05e" opacity=".08"/>`;
+    return o;
+  },
+  regatta({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      `<circle cx="${W * 0.86}" cy="${H * 0.1}" r="${Math.min(W, H) * 0.09}" fill="#ffd98a" opacity=".85"/>` +
+      Array.from(
+        { length: Math.round((W * H) / 2600) },
+        () =>
+          `<path d="M${n(W)} ${n(H)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`
+      ).join('');
+    return o;
+  },
+  woods({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      `<path d="M${W * 0.55} 0L${W * 0.2} ${H}H${W * 0.38}L${W * 0.62} 0ZM${W * 0.75} 0L${W * 0.55} ${H}H${W * 0.7}L${W * 0.82} 0Z" fill="#f4f0b0" opacity=".06"/>` +
+      pines(Math.round((W * H) / 3800), '#1b3325', 1.2) +
+      pines(Math.round((W * H) / 6000), '#28492f', 1) +
+      dots(Math.round(W / 40), '#e8f2a0', 1.5);
+    return o;
+  },
+  thanks({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine(),
+      lf = ['#c8401e', '#e8730c', '#f5a623', '#a8501e', '#d9a01c'];
+    o +=
+      `<circle cx="${W * 0.84}" cy="${H * 0.16}" r="${Math.min(W, H) * 0.09}" fill="#fff6d0"/>` +
+      Array.from({ length: Math.ceil(W / (Math.min(W, H) * 0.15)) + 1 }, (_, i) => {
+        const u = Math.min(W, H),
+          x = i * u * 0.15 + q() * u * 0.04,
+          r0 = u * (0.065 + q() * 0.055);
+        return `<rect x="${(x - 2).toFixed(0)}" y="${(H * g - r0).toFixed(0)}" width="4" height="${r0.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(H * g - r0 * 1.4).toFixed(0)}" r="${r0.toFixed(0)}" fill="${lf[i % 5]}"/>`;
+      }).join('') +
+      `<rect y="${H * g}" width="${W}" height="${H}" fill="#d8b44a"/><rect y="${H * g}" width="${W}" height="${H * 0.05}" fill="#b9d46a"/>` +
+      Array.from(
+        { length: 7 },
+        (_, i) =>
+          `<path d="M0 ${(H * (g + 0.09 + i * i * 0.012 + i * 0.03)).toFixed(0)}H${W}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`
+      ).join('') +
+      Array.from({ length: 26 }, () => {
+        const x = +n(W),
+          y = +n(H * 0.98),
+          c = lf[Math.floor(q() * 5)],
+          z = (((0.7 + q() * 0.7) * Math.min(W, H)) / 240).toFixed(2);
+        return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${c}" stroke="${c}" stroke-width="1" transform="translate(${x} ${y}) rotate(${n(360)}) scale(${z})"/>`;
+      }).join('');
+    return o;
+  },
+  xmas({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine();
+    o +=
+      ridge(H * (g + 0.02), H * 0.16, 5, '#1d3a68') +
+      `<ellipse cx="${W * 0.25}" cy="${H * (g + 0.3)}" rx="${W * 0.6}" ry="${H * 0.3}" fill="#fff"/><ellipse cx="${W * 0.82}" cy="${H * (g + 0.34)}" rx="${W * 0.5}" ry="${H * 0.36}" fill="#eef5fb"/><rect y="${H * (g + 0.05)}" width="${W}" height="${H}" fill="#fff"/>` +
+      dots(Math.round((W * H) / 1500), '#fff', 1.6) +
+      Array.from(
+        { length: Math.round(W / 26) },
+        (_, i) =>
+          `<circle cx="${13 + i * 26}" cy="${7 + Math.sin(i * 1.3) * 3}" r="3.4" fill="${['#e23b3b', '#f5c542', '#4aa3e0', '#5fbf6b'][i % 4]}"/>`
+      ).join('');
+    return o;
+  },
+  easter({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      [
+        ['#f4b6c8', 0],
+        ['#f5d76e', 1],
+        ['#8fd07a', 2],
+        ['#7cc6e8', 3]
+      ]
+        .map(
+          ([c, i]) =>
+            `<path d="M${W * 0.12 + i * 7} ${H * (groundLine() + 0.04)}A${W * 0.38 - i * 7} ${W * 0.38 - i * 7} 0 0 1 ${W * 0.88 - i * 7} ${H * (groundLine() + 0.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`
+        )
+        .join('') +
+      `<circle cx="${W * 0.1}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.08}" fill="#ffe07a"/><ellipse cx="${W * 0.5}" cy="${H * (groundLine() + 0.55)}" rx="${W * 0.8}" ry="${H * 0.6}" fill="#8fd07a"/><ellipse cx="${W * 0.1}" cy="${H * (groundLine() + 0.48)}" rx="${W * 0.5}" ry="${H * 0.45}" fill="#a2db8c"/><rect y="${H * (groundLine() + 0.3)}" width="${W}" height="${H}" fill="#8fd07a"/>` +
+      dots(Math.round((W * H) / 6000), '#f4b6c8', 2.8) +
+      dots(Math.round((W * H) / 7000), '#fff', 2.4) +
+      dots(Math.round((W * H) / 8000), '#f5d76e', 2.6);
+    return o;
+  },
+  july({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const cs = ['#e23b3b', '#f3f4f6', '#4aa3e0', '#f5c542'],
+      burst = (cx, cy, R, c, c2) =>
+        `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R * 1.1).toFixed(1)}" fill="${c}" opacity=".1"/>` +
+        Array.from({ length: 14 }, (_, i) => {
+          const a = (i * Math.PI) / 7,
+            k = i % 2 ? 1 : 0.72;
+          return `<path d="M${(cx + R * 0.28 * Math.cos(a)).toFixed(1)} ${(cy + R * 0.28 * Math.sin(a)).toFixed(1)}L${(cx + R * k * Math.cos(a)).toFixed(1)} ${(cy + R * k * Math.sin(a)).toFixed(1)}" stroke="${i % 2 ? c : c2}" stroke-width="2.6" stroke-linecap="round"/>`;
+        }).join(''),
+      R = Math.min(W, H) * 0.15,
+      nb = W < 500 ? 5 : 7;
+    o +=
+      dots(Math.round((W * H) / 2400), '#fff', 1.1, 0.7) +
+      Array.from({ length: nb }, (_, i) =>
+        burst(
+          (W * (i + 0.5)) / nb + (q() - 0.5) * W * 0.06,
+          H * (0.1 + q() * (groundLine() - 0.32)),
+          R * (0.7 + q() * 0.6),
+          cs[i % 4],
+          cs[(i + 1) % 4]
+        )
+      ).join('') +
+      (() => {
+        const g = groundLine(),
+          w = g - 0.13;
+        return (
+          ridge(H * w, H * 0.06, 12, '#0a1a2a') +
+          `<rect y="${H * w}" width="${W}" height="${H * 0.15}" fill="#10265a"/>` +
+          Array.from(
+            { length: nb * 3 },
+            (_, i) =>
+              `<path d="M${n(W)} ${(H * (w + 0.015 + q() * 0.1)).toFixed(0)}h${n(26, 10)}" stroke="${cs[i % 4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`
+          ).join('') +
+          `<path d="M0 ${H * g}Q${W * 0.3} ${H * (g - 0.03)} ${W * 0.6} ${H * g}T${W} ${H * (g - 0.02)}V${H}H0Z" fill="#12301f"/>`
+        );
+      })();
+    return o;
+  },
+  beach({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const g = groundLine();
+    o +=
+      `<circle cx="${W * 0.84}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.1}" fill="#ffe07a"/><circle cx="${W * 0.84}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.16}" fill="#ffe07a" opacity=".3"/><rect y="${H * (g - 0.2)}" width="${W}" height="${H * 0.24}" fill="#2f9fd0"/><rect y="${H * (g - 0.2)}" width="${W}" height="${H * 0.04}" fill="#1f86b8"/>` +
+      Array.from(
+        { length: Math.round(W / 34) },
+        () =>
+          `<path d="M${n(W)} ${n(H * 0.13, H * (g - 0.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`
+      ).join('') +
+      `<path d="M0 ${H * g}Q${W * 0.25} ${H * (g - 0.04)} ${W * 0.5} ${H * g}T${W} ${H * (g - 0.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H * g}Q${W * 0.25} ${H * (g - 0.04)} ${W * 0.5} ${H * g}T${W} ${H * (g - 0.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>` +
+      dots(Math.round((W * H) / 6000), '#e3c98a', 1.6);
+    return o;
+  },
+  lake({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      `<circle cx="${W * 0.12}" cy="${H * 0.1}" r="${Math.min(W, H) * 0.08}" fill="#ffe07a"/>` +
+      ridge(H * 0.13, H * 0.1, 16, '#2f7a4a') +
+      `<rect y="${H * 0.13}" width="${W}" height="${H * 0.87}" fill="url(#sk)"/><rect y="${H * 0.13}" width="${W}" height="4" fill="#e9d8a6" opacity=".7"/>` +
+      Array.from(
+        { length: Math.round((W * H) / 3200) },
+        () =>
+          `<path d="M${n(W)} ${n(H * 0.8, H * 0.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`
+      ).join('');
+    return o;
+  },
+  bar({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const bw = 44,
+      bh = 20,
+      fy = H * 0.76,
+      tube = (d, c) =>
+        `<path d="${d}" stroke="${c}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    o +=
+      `<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({ length: Math.ceil(fy / bh) + 1 }, (_, j) => `<path d="M0 ${j * bh}H${W}"/>` + Array.from({ length: Math.ceil(W / bw) + 1 }, (_, i) => `<path d="M${i * bw + ((j % 2) * bw) / 2} ${j * bh}v${bh}"/>`).join('')).join('')}</g>` +
+      tube(`M${W * 0.04} ${H * 0.08}H${W * 0.96}`, '#ff3fa4') +
+      tube(`M${W * 0.04} ${fy - 6}H${W * 0.96}`, '#00e5ff') +
+      `<rect y="${fy}" width="${W}" height="${H - fy}" fill="#120a22"/><g fill="#3a2460">${Array.from({ length: Math.ceil((H - fy) / 16) + 1 }, (_, j) => Array.from({ length: Math.ceil(W / 32) + 1 }, (_, i) => `<rect x="${i * 32 + (j % 2) * 16}" y="${(fy + j * 16).toFixed(0)}" width="16" height="16"/>`).join('')).join('')}</g>`;
+    return o;
+  },
+  arena({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    const cs = ['#ff3fa4', '#00e5ff', '#f5e642', '#ffffff', '#7dff5a'],
+      L = Math.max(5, Math.min(9, Math.round(W / 70))),
+      spk = (x, w) => {
+        const h = H * 0.62,
+          y = H - h - 6;
+        return (
+          `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#0b0b12" stroke="#cfd4dc" stroke-width="2"/>` +
+          [0, 1, 2]
+            .map(
+              i =>
+                `<circle cx="${x + w / 2}" cy="${y + (h * (i + 0.5)) / 3}" r="${Math.min(w * 0.36, h / 7)}" fill="#23232e" stroke="#cfd4dc" stroke-width="2.5"/><circle cx="${x + w / 2}" cy="${y + (h * (i + 0.5)) / 3}" r="${Math.min(w * 0.12, h / 20)}" fill="#8a8f99"/>`
+            )
+            .join('')
+        );
+      };
+    o +=
+      Array.from({ length: L }, (_, i) => {
+        const x = (W * (i + 0.5)) / L,
+          c = cs[i % 5],
+          t = (W * (((i * 3) % L) + 0.5)) / L;
+        return `<path d="M${x} 12L${t - W * 0.07} ${H}H${t + W * 0.07}Z" fill="${c}" opacity=".3"/>`;
+      }).join('') +
+      `<ellipse cx="${W / 2}" cy="${H}" rx="${W * 0.6}" ry="${H * 0.3}" fill="#ff3fa4" opacity=".35"/>` +
+      dots(Math.round((W * H) / 3200), '#fff', 1.2, 0.5) +
+      `<path d="M0 10H${W}" stroke="#3a3a46" stroke-width="9"/><path d="M0 10H${W}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="10 8"/>` +
+      Array.from({ length: L }, (_, i) => {
+        const x = (W * (i + 0.5)) / L,
+          c = cs[i % 5];
+        return `<circle cx="${x}" cy="13" r="13" fill="${c}" opacity=".35"/><circle cx="${x}" cy="13" r="6.500" fill="${c}"/><circle cx="${x}" cy="13" r="2.5" fill="#fff"/>`;
+      }).join('') +
+      spk(4, Math.min(W * 0.1, 46)) +
+      spk(W - 4 - Math.min(W * 0.1, 46), Math.min(W * 0.1, 46)) +
+      `<g fill="#07051a">${Array.from({ length: Math.ceil(W / 15) + 1 }, (_, i) => {
+        const x = i * 15,
+          y = H - 7 - q() * 9;
+        return `<circle cx="${x}" cy="${y.toFixed(0)}" r="7.500"/>${q() > 0.5 ? `<path d="M${x - 4} ${y.toFixed(0)}l-5-15M${x + 4} ${y.toFixed(0)}l5-15" stroke="#07051a" stroke-width="3.5" stroke-linecap="round"/>` : ''}`;
+      }).join('')}<rect y="${H - 5}" width="${W}" height="5"/></g>`;
+    return o;
+  },
+  casino({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o += `<g fill="#0d3f26">${Array.from({ length: Math.round((W * H) / 2200) }, () => {
+      const x = +n(W),
+        y = +n(H);
+      return `<path d="M${x} ${y - 7}l6 7-6 7-6-7Z"/>`;
+    }).join(
+      ''
+    )}</g><rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="12" fill="none" stroke="#3b2314" stroke-width="8"/><rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="12" fill="none" stroke="#ffe07a" stroke-width="5" stroke-dasharray="0 16" stroke-linecap="round"/><rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="12" fill="none" stroke="#e23b3b" stroke-width="5" stroke-dasharray="0 16" stroke-dashoffset="8" stroke-linecap="round"/>`;
+    return o;
+  },
+  arcade({ W, H, q, n, dots, ridge, pines }) {
+    let o = '';
+    o +=
+      dots(Math.round((W * H) / 1800), '#fff', 1.3, 0.5) +
+      `<g stroke="#ff3fa4" stroke-width="1.5" opacity=".4">${Array.from({ length: 15 }, (_, i) => `<path d="M${W / 2 + (i - 7) * W * 0.03} ${H * 0.52}L${W / 2 + (i - 7) * W * 0.22} ${H}"/>`).join('')}${Array.from({ length: 8 }, (_, i) => `<path d="M0 ${(H * 0.52 + H * 0.48 * Math.pow((i + 1) / 8, 1.8)).toFixed(1)}H${W}"/>`).join('')}</g><path d="M0 ${H * 0.52}H${W}" stroke="#19e3b1" stroke-width="2" opacity=".7"/>`;
+    return o;
+  }
 };
 // The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill.
 //
@@ -1985,13 +2317,13 @@ function drawBoard() {
   labels +=
     skunkLine(2, ['double', 'skunk']) +
     skunkLine(3, ['skunk']) +
-    endMark(
+    finishMark(
       finish,
       toScreen(margin - holeGap * 0.75, rowCentre(3) - halfBand),
       toScreen(margin - holeGap * 0.75, rowCentre(3) + halfBand)
     );
   const gapHeight = rowDepth - 2 * halfBand - 2,
-    sceneryMarkup = scenery(width, height, [], null, {
+    sceneryMarkup = drawScenery(width, height, [], null, {
       n: 3,
       size: gapHeight,
       at: (row, share) => toScreen(margin + share * (longSide - 2 * margin), topMargin + rowDepth * (row + 1))
@@ -1999,10 +2331,10 @@ function drawBoard() {
   const pegRadius = Math.max(7.5, Math.min(laneWidth * 0.64, 15));
   const pegMarkup = (track, i) =>
     sceneryOn() && theme().monsterPegs && !(track === 2 && pacerOn())
-      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${chomper(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
+      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
       : track === 2 && pacerOn()
-        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
-        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${SHAPE(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
+        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pacerToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
+        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${pegShape(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
   $('svg')?.remove();
   box.insertAdjacentHTML(
     'afterbegin',
@@ -2010,7 +2342,7 @@ function drawBoard() {
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${trackPaths.map((pathText, track) => `<path d="${pathText}" stroke="var(--edge)" stroke-width="${laneWidth + 2.5}"/><path id="l${track}" d="${pathText}" stroke="var(--lane)" stroke-width="${laneWidth}"/>`).join('')}${trackPaths.map((pathText, track) => `<path id="t${track}" d="${pathText}" stroke="var(--p${track})" stroke-width="${laneWidth}"/>`).join('')}</g>
   <circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(laneWidth * 0.62, 9) - 1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(holeRadius * 1.4, 3)}" fill="var(--lane)"/>
   <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
-  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PZT : ''}</svg>`
+  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
   // a score's place along each track's drawn line. The straights are known; the turns are measured from the line itself
   const placeOf = tracks.map(track => {
@@ -2234,25 +2566,25 @@ function drawLoopOrHill(box, width, height) {
     );
   };
   labels += skunkLine(61, 'double skunk') + skunkLine(91, 'skunk');
-  labels += endMark(
+  labels += finishMark(
     finish,
     centreLine.pointAt(alongOf(120) + holeGap * 0.75, halfBand),
     centreLine.pointAt(alongOf(120) + holeGap * 0.75, -halfBand)
   );
   const pegMarkup = (track, i) =>
     sceneryOn() && theme().monsterPegs && !(track === 2 && pacerOn())
-      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${chomper(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
+      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
       : track === 2 && pacerOn()
-        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
-        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${SHAPE(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
+        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pacerToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
+        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${pegShape(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
   $('svg')?.remove();
   box.insertAdjacentHTML(
     'afterbegin',
-    `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${scenery(width, height, centreSpots, distanceText, gaps, inner)}
+    `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${drawScenery(width, height, centreSpots, distanceText, gaps, inner)}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${trackLines.map((line, track) => `<path d="${line.path}" stroke="var(--edge)" stroke-width="${laneWidth + 2.5}"/><path id="l${track}" d="${line.path}" stroke="var(--lane)" stroke-width="${laneWidth}"/>`).join('')}${trackLines.map((line, track) => `<path id="t${track}" d="${line.path}" stroke="var(--p${track})" stroke-width="${laneWidth}"/>`).join('')}</g>
   <circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(laneWidth * 0.62, 9) - 1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(holeRadius * 1.4, 3)}" fill="var(--lane)"/>
   <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
-  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PZT : ''}</svg>`
+  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
   const placeOf = trackLines.map(line => score => {
     if (score >= GOAL) return line.lengthTo[pieces];
@@ -2437,156 +2769,623 @@ const showDistanceToGo = now => {
           : `${GOAL - Math.max(...now.score)} to the finish line`;
 };
 // A playing card: face up, face down, and the small ones in a seat's header.
-const cFace=c=>`<span class="cf${cardSuit(c)%2?' red':''}"><b>${RANKS[cardRank(c)]}</b>${SUIT_MARKS[cardSuit(c)]}${SUIT_MARKS[cardSuit(c)].replace('class="pip"','class="pip gh"')}</span>`,cShow=(c,cls='',w)=>`<span class="cd up ${cls}"${w?` style="--cw:${w}px"`:''} role="img" aria-label="${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}">${cFace(c)}</span>`,cBack=(w,lab)=>`<span class="cd" style="--cw:${w}px" role="img" aria-label="${lab}"></span>`;
-const cMini=(c,st)=>`<span class="mc${cardSuit(c)%2?' red':''}${st?' st':''}" role="img" aria-label="${st?'Starter: ':''}${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}"><b>${RANKS[cardRank(c)]}</b>${SUIT_MARKS[cardSuit(c)]}</span>`;
-const cStart=c=>`<span class="sp${cardSuit(c)%2?' red':''}" role="img" aria-label="Starter: ${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}">${RANKS[cardRank(c)]}<i>${'♠♥♣♦'[cardSuit(c)]}</i></span>`;
+// A card is a number from 0 to 51: cardRank and cardSuit in 4-model say which. Suits 1 and 3 are red.
+
+// what is printed on a card: its rank and its suit mark, and a large faint copy of the mark in the corner
+const cardFace = card =>
+    `<span class="cf${cardSuit(card) % 2 ? ' red' : ''}"><b>${RANKS[cardRank(card)]}</b>${SUIT_MARKS[cardSuit(card)]}${SUIT_MARKS[cardSuit(card)].replace('class="pip"', 'class="pip gh"')}</span>`,
+  // a whole card, face up. width in pixels, when it is not the usual size
+  cardFaceUp = (card, extraClass = '', width) =>
+    `<span class="cd up ${extraClass}"${width ? ` style="--cw:${width}px"` : ''} role="img" aria-label="${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}">${cardFace(card)}</span>`,
+  // a card's back. The label is what a screen reader says
+  cardFaceDown = (width, label) =>
+    `<span class="cd" style="--cw:${width}px" role="img" aria-label="${label}"></span>`;
+// a small card for a seat's header
+const smallCard = (card, isStarter) =>
+  `<span class="mc${cardSuit(card) % 2 ? ' red' : ''}${isStarter ? ' st' : ''}" role="img" aria-label="${isStarter ? 'Starter: ' : ''}${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}"><b>${RANKS[cardRank(card)]}</b>${SUIT_MARKS[cardSuit(card)]}</span>`;
+// the starter, as a rank and a suit symbol
+const starterBadge = card =>
+  `<span class="sp${cardSuit(card) % 2 ? ' red' : ''}" role="img" aria-label="Starter: ${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}">${RANKS[cardRank(card)]}<i>${'♠♥♣♦'[cardSuit(card)]}</i></span>`;
 // Banners, flying points, puffs, the counting-up score, the shake, confetti.
-// ---- small celebrations ----
+// Each one does nothing when effects are off, except the banner and the flash, which carry words.
+
 // a banner across the top of the board for a comeback or a change of lead; it never takes a tap
-let alertT=0;
-const alertMsg=(p,title,sub,ms=3600)=>{const a=$('alert');clearTimeout(alertT);a.className='c'+p;a.style.animationDuration=ms+'ms';a.innerHTML=`${esc(title)}<small>${esc(sub)}</small>`;void a.offsetWidth;a.classList.add('go');alertT=setTimeout(()=>{a.className='';a.textContent=''},ms)};
-// big scores: the points fly from the button to the peg, the score counts up and pops, and the board shakes when the peg lands
-function fly(from,p,n){
-  if(effectsOff()||!drawnBoard)return;const a=(from&&from.offsetParent?from:$('o'+p)).getBoundingClientRect(),sv=$('svg').getBoundingClientRect();let x=sv.left+sv.width/2,y=sv.top+sv.height/2;
-  if($('race').hidden){const q=$('l'+p).getPointAtLength(drawnBoard.placeOf[p](gameNow().score[p]));x=sv.left+q.x;y=sv.top+q.y}
-  const f=document.createElement('div'),sx=a.left+a.width/2,sy=a.top+a.height/2,dx=x-sx,dy=y-sy;f.className='fly c'+p;f.textContent='+'+n;f.style.cssText=`left:${sx}px;top:${sy}px;font-size:${22+Math.min(n,24)}px`;B.append(f);
-  const an=f.animate([{transform:'translate(-50%,-50%) scale(.6)',opacity:.3},{transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-34}px)) scale(1.2)`,opacity:1,offset:.45},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.45)`,opacity:.1}],{duration:620+Math.min(n,24)*12,easing:'ease-in-out'});
-  an.onfinish=an.oncancel=()=>f.remove()}
-const puff=p=>{if(effectsOff()||!sceneryOn()||!drawnBoard||!$('race').hidden)return;const sv=$('svg'),q=$('l'+p).getPointAtLength(drawnBoard.placeOf[p](gameNow().score[p])),ns='http://www.w3.org/2000/svg';
-  for(let i=0;i<8;i++){const c=document.createElementNS(ns,'circle'),a=i*Math.PI/4+.3,d=16+i%3*7;c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',2.2+i%2);c.setAttribute('fill',theme().puff);sv.append(c);
-    const an=c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-6}px)`,opacity:0}],{duration:520,easing:'ease-out'});an.onfinish=an.oncancel=()=>c.remove()}};
-let cnt=0;
-const countUp=(p,a,b)=>{cancelAnimationFrame(cnt);if(effectsOff()||a===b)return;const el=$('o'+p),t0=performance.now(),T=Math.min(700,220+(b-a)*28);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
-  const f=t=>{const e=Math.min(1,Math.max(0,(t-t0)/T));el.textContent=Math.round(a+(b-a)*e);if(e<1)cnt=requestAnimationFrame(f)};f(t0)};
-const shake=n=>{const c=n>=20?'sh2':n>=12?'sh1':'',sv=$('svg');if(!c||effectsOff()||!sv)return;sv.classList.remove('sh1','sh2');void sv.getBoundingClientRect();sv.classList.add(c);setTimeout(()=>sv.classList.remove(c),700)};
-let flashT=0;
-const flash=(p,text)=>{const f=$('flash');clearTimeout(flashT);f.className='c'+p;f.textContent=text;void f.offsetWidth;f.classList.add('go');flashT=setTimeout(()=>{f.className='';f.textContent=''},1300)};
-function confetti(p){
-  if(effectsOff())return;const d=document.createElement('div');d.id='party';d.setAttribute('aria-hidden','true');if(d.showPopover===undefined)return;d.popover='manual';
-  const c=[`var(--p${p})`,'#fff',`var(--q${p})`,'#f5b915'];
-  d.innerHTML=Array.from({length:54},(_,i)=>`<i style="left:${Math.random()*100}%;background:${c[i%4]};--x:${Math.random()*120-60}px;--r:${Math.random()*900-450}deg;--s:${1.1+Math.random()*.7}s;--d:${Math.random()*.35}s"></i>`).join('');
-  document.querySelector('#party')?.remove();B.append(d);try{d.showPopover()}catch(e){}setTimeout(()=>d.remove(),2300)}
+let bannerTimer = 0;
+const showBanner = (side, title, smallWords, showFor = 3600) => {
+  const banner = $('alert');
+  clearTimeout(bannerTimer);
+  banner.className = 'c' + side;
+  banner.style.animationDuration = showFor + 'ms';
+  banner.innerHTML = `${safeText(title)}<small>${safeText(smallWords)}</small>`;
+  // reading the width makes the browser start the animation again from the beginning
+  void banner.offsetWidth;
+  banner.classList.add('go');
+  bannerTimer = setTimeout(() => {
+    banner.className = '';
+    banner.textContent = '';
+  }, showFor);
+};
+// big scores: the points fly from the button to the peg, the score counts up and pops, and the board shakes when the
+// peg lands. tapped: the button the points fly from. Without one they fly from the side's score
+function flyPoints(tapped, side, points) {
+  if (effectsOff() || !drawnBoard) return;
+  const startBox = (tapped && tapped.offsetParent ? tapped : $('o' + side)).getBoundingClientRect(),
+    boardBox = $('svg').getBoundingClientRect();
+  let targetX = boardBox.left + boardBox.width / 2,
+    targetY = boardBox.top + boardBox.height / 2;
+  if ($('race').hidden) {
+    const pegPoint = $('l' + side).getPointAtLength(drawnBoard.placeOf[side](gameNow().score[side]));
+    targetX = boardBox.left + pegPoint.x;
+    targetY = boardBox.top + pegPoint.y;
+  }
+  const flyer = document.createElement('div'),
+    startX = startBox.left + startBox.width / 2,
+    startY = startBox.top + startBox.height / 2,
+    acrossBy = targetX - startX,
+    downBy = targetY - startY;
+  flyer.className = 'fly c' + side;
+  flyer.textContent = '+' + points;
+  flyer.style.cssText = `left:${startX}px;top:${startY}px;font-size:${22 + Math.min(points, 24)}px`;
+  pageBody.append(flyer);
+  const animation = flyer.animate(
+    [
+      { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0.3 },
+      {
+        transform: `translate(calc(-50% + ${acrossBy * 0.5}px),calc(-50% + ${downBy * 0.5 - 34}px)) scale(1.2)`,
+        opacity: 1,
+        offset: 0.45
+      },
+      { transform: `translate(calc(-50% + ${acrossBy}px),calc(-50% + ${downBy}px)) scale(.45)`, opacity: 0.1 }
+    ],
+    { duration: 620 + Math.min(points, 24) * 12, easing: 'ease-in-out' }
+  );
+  animation.onfinish = animation.oncancel = () => flyer.remove();
+}
+// a puff of dust round the peg as it lands, in the theme's puff colour. Only with scenery on
+const puffAtPeg = side => {
+  if (effectsOff() || !sceneryOn() || !drawnBoard || !$('race').hidden) return;
+  const drawing = $('svg'),
+    pegPoint = $('l' + side).getPointAtLength(drawnBoard.placeOf[side](gameNow().score[side])),
+    svgKind = 'http://www.w3.org/2000/svg';
+  for (let puffNumber = 0; puffNumber < 8; puffNumber++) {
+    const dot = document.createElementNS(svgKind, 'circle'),
+      angle = (puffNumber * Math.PI) / 4 + 0.3,
+      distance = 16 + (puffNumber % 3) * 7;
+    dot.setAttribute('cx', pegPoint.x);
+    dot.setAttribute('cy', pegPoint.y);
+    dot.setAttribute('r', 2.2 + (puffNumber % 2));
+    dot.setAttribute('fill', theme().puff);
+    drawing.append(dot);
+    const animation = dot.animate(
+      [
+        { transform: 'translate(0,0)', opacity: 1 },
+        {
+          transform: `translate(${Math.cos(angle) * distance}px,${Math.sin(angle) * distance - 6}px)`,
+          opacity: 0
+        }
+      ],
+      { duration: 520, easing: 'ease-out' }
+    );
+    animation.onfinish = animation.oncancel = () => dot.remove();
+  }
+};
+// the score on the panel counts up from the old score to the new one
+let countUpFrame = 0;
+const countUpScore = (side, from, to) => {
+  cancelAnimationFrame(countUpFrame);
+  if (effectsOff() || from === to) return;
+  const scoreText = $('o' + side),
+    startTime = performance.now(),
+    duration = Math.min(700, 220 + (to - from) * 28);
+  scoreText.classList.remove('pop');
+  void scoreText.offsetWidth;
+  scoreText.classList.add('pop');
+  const frame = time => {
+    const progress = Math.min(1, Math.max(0, (time - startTime) / duration));
+    scoreText.textContent = Math.round(from + (to - from) * progress);
+    if (progress < 1) countUpFrame = requestAnimationFrame(frame);
+  };
+  frame(startTime);
+};
+// the board shakes for 12 points or more, and harder for 20 or more
+const shakeBoard = points => {
+  const strength = points >= 20 ? 'sh2' : points >= 12 ? 'sh1' : '',
+    drawing = $('svg');
+  if (!strength || effectsOff() || !drawing) return;
+  drawing.classList.remove('sh1', 'sh2');
+  void drawing.getBoundingClientRect();
+  drawing.classList.add(strength);
+  setTimeout(() => drawing.classList.remove(strength), 700);
+};
+// a few words in the middle of the board, in the side's colour, for a little over a second
+let flashTimer = 0;
+const flashWords = (side, text) => {
+  const flashBox = $('flash');
+  clearTimeout(flashTimer);
+  flashBox.className = 'c' + side;
+  flashBox.textContent = text;
+  void flashBox.offsetWidth;
+  flashBox.classList.add('go');
+  flashTimer = setTimeout(() => {
+    flashBox.className = '';
+    flashBox.textContent = '';
+  }, 1300);
+};
+// 54 pieces of confetti in the winner's colours. It sits above everything, sheets included
+function confetti(side) {
+  if (effectsOff()) return;
+  const party = document.createElement('div');
+  party.id = 'party';
+  party.setAttribute('aria-hidden', 'true');
+  if (party.showPopover === undefined) return;
+  party.popover = 'manual';
+  const colours = [`var(--p${side})`, '#fff', `var(--q${side})`, '#f5b915'];
+  party.innerHTML = Array.from(
+    { length: 54 },
+    (_, piece) =>
+      `<i style="left:${Math.random() * 100}%;background:${colours[piece % 4]};--x:${Math.random() * 120 - 60}px;--r:${Math.random() * 900 - 450}deg;--s:${1.1 + Math.random() * 0.7}s;--d:${Math.random() * 0.35}s"></i>`
+  ).join('');
+  document.querySelector('#party')?.remove();
+  pageBody.append(party);
+  try {
+    party.showPopover();
+  } catch (error) {}
+  setTimeout(() => party.remove(), 2300);
+}
 // What a peg looks like: plain, with a shape, the arcade monster, the pacer.
-const SHAPE=(p,r,x)=>{const k=shapesOn()?p:0;return k===1?`<rect x="${-r*.9}" y="${-r*.9}" width="${r*1.8}" height="${r*1.8}" rx="${r*.18}" ${x}/>`:k===2?`<path d="M0 ${-r*1.2}L${r*1.15} ${r*.82}H${-r*1.15}Z" stroke-linejoin="round" ${x}/>`:`<circle r="${r}" ${x}/>`};
-const SHP=p=>shapesOn()?`<svg class="shp" viewBox="-10 -10 20 20" aria-hidden="true">${SHAPE(p,7,'fill="currentColor"')}</svg>`:'';
+
+// a peg's outline. With shapes on, side 0 is a circle, side 1 a square and side 2 a triangle, so sides can be told
+// apart without colour. attributes: the fill and stroke to give it
+const pegShape = (side, radius, attributes) => {
+  const shape = shapesOn() ? side : 0;
+  return shape === 1
+    ? `<rect x="${-radius * 0.9}" y="${-radius * 0.9}" width="${radius * 1.8}" height="${radius * 1.8}" rx="${radius * 0.18}" ${attributes}/>`
+    : shape === 2
+      ? `<path d="M0 ${-radius * 1.2}L${radius * 1.15} ${radius * 0.82}H${-radius * 1.15}Z" stroke-linejoin="round" ${attributes}/>`
+      : `<circle r="${radius}" ${attributes}/>`;
+};
+// the same shape as a small icon, to sit beside a name
+const shapeIcon = side =>
+  shapesOn()
+    ? `<svg class="shp" viewBox="-10 -10 20 20" aria-hidden="true">${pegShape(side, 7, 'fill="currentColor"')}</svg>`
+    : '';
 // Arcade pegs: a little square monster in each player's colour, with a mouth that chomps as it moves
-const chomper=(p,r)=>`<g transform="scale(${(r/29).toFixed(3)})"><path d="M-30-40h10v10h-10zM20-40h10v10h-10z" fill="var(--p${p})"/><path d="M-30-30h60v10h10v50h-10v10h-60v-10h-10v-50h10z" fill="var(--p${p})" stroke="var(--s${p})" stroke-width="5" stroke-linejoin="round"/><rect x="-22" y="-18" width="16" height="16" fill="#fff"/><rect x="6" y="-18" width="16" height="16" fill="#fff"/><rect x="-14" y="-12" width="8" height="10" fill="#111"/><rect x="14" y="-12" width="8" height="10" fill="#111"/><g class="jaw"><path d="M-26 6h52v22h-52z" fill="#0a0a24"/><path d="M-26 6h10v8h-10zM-6 6h10v8h-10zM14 6h10v8h-10zM-16 20h10v8h-10zM4 20h10v8h-10z" fill="#fff"/></g></g>`;
-const PZT='<g id="pzT" pointer-events="none"><rect y="-9" height="18" rx="9" fill="#12161c" stroke="#fff" stroke-width="1.3"/><text y="4.3" text-anchor="middle" style="font-size:12.5px;font-weight:700;fill:#fff"></text></g>';
-const pToken=r=>{const {background:bg,picture:a}=pacer();return `<circle r="${r}" fill="${bg}" stroke="#fff" stroke-width="2.5"/><g transform="scale(${(r*1.45/100).toFixed(3)})">${a}</g>`};
+const monsterPeg = (side, radius) =>
+  `<g transform="scale(${(radius / 29).toFixed(3)})"><path d="M-30-40h10v10h-10zM20-40h10v10h-10z" fill="var(--p${side})"/><path d="M-30-30h60v10h10v50h-10v10h-60v-10h-10v-50h10z" fill="var(--p${side})" stroke="var(--s${side})" stroke-width="5" stroke-linejoin="round"/><rect x="-22" y="-18" width="16" height="16" fill="#fff"/><rect x="6" y="-18" width="16" height="16" fill="#fff"/><rect x="-14" y="-12" width="8" height="10" fill="#111"/><rect x="14" y="-12" width="8" height="10" fill="#111"/><g class="jaw"><path d="M-26 6h52v22h-52z" fill="#0a0a24"/><path d="M-26 6h10v8h-10zM-6 6h10v8h-10zM14 6h10v8h-10zM-16 20h10v8h-10zM4 20h10v8h-10z" fill="#fff"/></g></g>`;
+// the pill that carries the pacer's score beside its token. paintPegs in board.js fills and places it
+const PACER_SCORE_TAG =
+  '<g id="pzT" pointer-events="none"><rect y="-9" height="18" rx="9" fill="#12161c" stroke="#fff" stroke-width="1.3"/><text y="4.3" text-anchor="middle" style="font-size:12.5px;font-weight:700;fill:#fff"></text></g>';
+// the pacer's token: a disc in its colour with its picture on it
+const pacerToken = radius => {
+  const { background, picture } = pacer();
+  return `<circle r="${radius}" fill="${background}" stroke="#fff" stroke-width="2.5"/><g transform="scale(${((radius * 1.45) / 100).toFixed(3)})">${picture}</g>`;
+};
 // The race view that takes the place of the board.
 // race view: the board flips to the running score after every hand, at full size
-function raceDraw(){
-  const box=$('race');if(box.hidden)return;
-  const v=gameNow(),t=gameStory(S.log,S.n,S.first),H=t.rows.length,cum=t.ks.map(p=>t.rows.reduce((a,q)=>[...a,a[a.length-1]+q.pts[p]],[0]));
-  const top=Math.max(...v.score),lead=sideNumbers().filter(p=>v.score[p]===top),nx=Math.max(...v.score.filter(x=>x<top),0),pzOn=pacerOn(),pc=[0];
-  if(pzOn)for(const e of S.log)if(e.h)pc.push(Math.min(GOAL,pc[pc.length-1]+(e.z||0)));while(pc.length<=H)pc.push(pc[pc.length-1]);
-  const head=!S.log.length?'New game':v.won===2&&pzOn?`${pacerName()} wins`:pzOn&&v.pace>top?`${pacerName()} leads by ${v.pace-top}`:lead.length>1?`Tied at ${top}`:pzOn&&v.pace===top?`Level with ${pacerName().toLowerCase()} at ${top}`:`${shortName(lead[0])} leads by ${top-Math.max(nx,pzOn?v.pace:0)}`;
-  const tiny=box.clientHeight<130;box.classList.toggle('tiny',tiny);
-  const W=Math.max(220,box.clientWidth-24),Ht=tiny?Math.max(36,box.clientHeight-30):Math.max(90,box.clientHeight-70),X=i=>34+i*(W-76)/H,Y=s=>Ht-(tiny?6:24)-Math.min(s,GOAL)*(Ht-(tiny?14:36))/GOAL,every=Math.ceil(H/12),col=p=>`var(--q${p})`;
-  const ks2=pzOn?[0,1,2]:t.ks,cm=pzOn?[...cum,pc]:cum,nm2=q=>pzOn&&q===2?pacerName():shortName(q);
-  let ends=ks2.map(p=>({p,y:Y(cm[p][H])})).sort((a,b)=>a.y-b.y);const gapY=tiny?13:19;ends.forEach((e,i)=>{if(i&&e.y<ends[i-1].y+gapY)e.y=ends[i-1].y+gapY});
-  const over=Math.max(0,ends[ends.length-1].y-(Ht-(tiny?8:20)));ends.forEach(e=>e.y-=over);
-  box.innerHTML=`<h2><span>${esc(head)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${ks2.map(p=>esc(nm2(p))+' '+cm[p].slice(1).join(', ')).join('; ')}">`+
-    (tiny?[0,GOAL]:[0,61,91,GOAL]).map(s=>`<path d="M34 ${Y(s)}H${W-42}" stroke="var(--line)"/><text x="28" y="${Y(s)+4.5}" text-anchor="end">${s}</text>`).join('')+
-    t.rows.map((_,i)=>tiny||(i+1)%every&&H>12?'':`<text x="${X(i+1)}" y="${Ht-5}" text-anchor="middle">${i+1}</text>`).join('')+
-    ks2.map(p=>`<polyline points="${cm[p].map((s,i)=>X(i).toFixed(1)+','+Y(s).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cm[p][H])}" r="6" fill="${col(p)}" stroke="var(--bg)" stroke-width="2"/>`).join('')+
-    ends.map(e=>`<text x="${W-30}" y="${e.y+6}" style="font-size:${tiny?14:18}px">${cm[e.p][H]}</text>`).join('')+'</svg>'+
-    `<div class="key">${ks2.map(p=>`<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${esc(S.n===4?`${shortName(p)}: ${sideName(p)}`:nm2(p))}</span>`).join('')}</div>`}
-const flip=on=>{$('race').hidden=!on;$('raceB').setAttribute('aria-pressed',on);$('raceB').setAttribute('aria-label',on?'Board view':'Race view');raceDraw()};
+function drawRaceView() {
+  const box = $('race');
+  if (box.hidden) return;
+  const v = gameNow(),
+    t = gameStory(S.log, S.n, S.first),
+    H = t.rows.length,
+    cum = t.ks.map(p => t.rows.reduce((a, q) => [...a, a[a.length - 1] + q.pts[p]], [0]));
+  const top = Math.max(...v.score),
+    lead = sideNumbers().filter(p => v.score[p] === top),
+    nx = Math.max(...v.score.filter(x => x < top), 0),
+    pzOn = pacerOn(),
+    pc = [0];
+  if (pzOn) for (const e of S.log) if (e.h) pc.push(Math.min(GOAL, pc[pc.length - 1] + (e.z || 0)));
+  while (pc.length <= H) pc.push(pc[pc.length - 1]);
+  const head = !S.log.length
+    ? 'New game'
+    : v.won === 2 && pzOn
+      ? `${pacerName()} wins`
+      : pzOn && v.pace > top
+        ? `${pacerName()} leads by ${v.pace - top}`
+        : lead.length > 1
+          ? `Tied at ${top}`
+          : pzOn && v.pace === top
+            ? `Level with ${pacerName().toLowerCase()} at ${top}`
+            : `${shortName(lead[0])} leads by ${top - Math.max(nx, pzOn ? v.pace : 0)}`;
+  const tiny = box.clientHeight < 130;
+  box.classList.toggle('tiny', tiny);
+  const W = Math.max(220, box.clientWidth - 24),
+    Ht = tiny ? Math.max(36, box.clientHeight - 30) : Math.max(90, box.clientHeight - 70),
+    X = i => 34 + (i * (W - 76)) / H,
+    Y = s => Ht - (tiny ? 6 : 24) - (Math.min(s, GOAL) * (Ht - (tiny ? 14 : 36))) / GOAL,
+    every = Math.ceil(H / 12),
+    col = p => `var(--q${p})`;
+  const ks2 = pzOn ? [0, 1, 2] : t.ks,
+    cm = pzOn ? [...cum, pc] : cum,
+    nm2 = q => (pzOn && q === 2 ? pacerName() : shortName(q));
+  let ends = ks2.map(p => ({ p, y: Y(cm[p][H]) })).sort((a, b) => a.y - b.y);
+  const gapY = tiny ? 13 : 19;
+  ends.forEach((e, i) => {
+    if (i && e.y < ends[i - 1].y + gapY) e.y = ends[i - 1].y + gapY;
+  });
+  const over = Math.max(0, ends[ends.length - 1].y - (Ht - (tiny ? 8 : 20)));
+  ends.forEach(e => (e.y -= over));
+  box.innerHTML =
+    `<h2><span>${safeText(head)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${ks2.map(p => safeText(nm2(p)) + ' ' + cm[p].slice(1).join(', ')).join('; ')}">` +
+    (tiny ? [0, GOAL] : [0, 61, 91, GOAL])
+      .map(
+        s =>
+          `<path d="M34 ${Y(s)}H${W - 42}" stroke="var(--line)"/><text x="28" y="${Y(s) + 4.5}" text-anchor="end">${s}</text>`
+      )
+      .join('') +
+    t.rows
+      .map((_, i) =>
+        tiny || ((i + 1) % every && H > 12)
+          ? ''
+          : `<text x="${X(i + 1)}" y="${Ht - 5}" text-anchor="middle">${i + 1}</text>`
+      )
+      .join('') +
+    ks2
+      .map(
+        p =>
+          `<polyline points="${cm[p].map((s, i) => X(i).toFixed(1) + ',' + Y(s).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cm[p][H])}" r="6" fill="${col(p)}" stroke="var(--bg)" stroke-width="2"/>`
+      )
+      .join('') +
+    ends
+      .map(
+        e => `<text x="${W - 30}" y="${e.y + 6}" style="font-size:${tiny ? 14 : 18}px">${cm[e.p][H]}</text>`
+      )
+      .join('') +
+    '</svg>' +
+    `<div class="key">${ks2.map(p => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${safeText(S.n === 4 ? `${shortName(p)}: ${sideName(p)}` : nm2(p))}</span>`).join('')}</div>`;
+}
+const showRaceView = on => {
+  $('race').hidden = !on;
+  $('raceB').setAttribute('aria-pressed', on);
+  $('raceB').setAttribute('aria-label', on ? 'Board view' : 'Race view');
+  drawRaceView();
+};
 // What is behind the track: the backdrop, the pictures placed on it, the finish mark.
-function scatter(W,H,small,gaps,inner,spots){
+function scatterPictures(W, H, small, gaps, inner, spots) {
   // The same number of things on every screen size, each one placed only where it does not sit on top of another (a little overlap is allowed on the ground, for depth).
-  const c=theme().place,hz=groundLine(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.inSky||[],u=c.oneOfAKind||[],g=c.onGround||[];
-  const free=(x,y,rr,t)=>put.every(e=>Math.hypot(e[0]-x,e[1]-y)>(e[2]+rr)*t),add=(k,x,y,z,f)=>{o.push([k,x,y,z,f]);put.push([x,y,z*.42])};
-  const place=(k,z,gen,t)=>{for(let a=0;a<18;a++){const e=gen();if(e&&free(e[0],e[1],z*.42,t)){add(k,e[0],e[1],z,e[2]);return}}};
-  const done=()=>o.sort((a,b)=>a[4]-b[4]).map(e=>art(e[0],e[1],e[2],e[3])).join('');
-  if(themeId()!=='classic')for(const e of spots||[])if(e.s>=11)put.push([e.x,e.y,e.s*.45]);
-  sk.forEach((k,i)=>{let x,y,z;
-    if(inner){z=Math.min(m*.3,(inner.y1-inner.y0)*.36)*(k==='moon'?.7:1);x=inner.x0+(inner.x1-inner.x0)*(k==='moon'?.86:(i+.5)/sk.length+(q()-.5)*.1);y=inner.y0+z*.52+q()*5}
-    else{z=m*(k==='moon'?.2:.3);x=W*(k==='moon'?.84:(i+.5)/sk.length+(q()-.5)*.16);y=Math.min(hz?hz*H-z*.6:H*.3,z*.5+4+q()*H*.12)}
-    if(free(x,y,z*.42,.9))add(k,x,y,z,0)});
-  if(gaps&&!hz&&g.length){const pc=W<340?2:3,z=Math.max(18,Math.min(gaps.size*1.55,m*.26));
-    for(let gi=0;gi<gaps.n;gi++)for(let j=0;j<pc;j++)place(g[(gi*pc+j)%g.length],z,()=>{const e=gaps.at(gi,.06+q()*.88);return [e[0],e[1],e[1]]},1.25);
-    return done()}
-  if(inner&&spreadOnLoop()){const iw=inner.x1-inner.x0,g0=hz*H,g1=inner.y1+6,zb=Math.min((inner.y1-inner.y0)*.5,iw*.2),nu=Math.min(u.length,2);
-    if(c.middle){const z=zb*1.25,f=g0+(g1-g0)*.62;add(c.middle,inner.x0+iw*.44,f-z*.46,z,f)}
-    for(let i=0;i<(c.middle?7:8);i++){const isU=i<nu,k=isU?u[i]:g[(i-nu)%g.length],d=isU?.85+q()*.15:q()*.7,z=zb*(.5+d*.5);
-      place(k,z,()=>{const fx=isU?(i?.7+q()*.2:.1+q()*.2):.04+q()*.92;if(z>zb*.7&&Math.abs(fx-.5)<.1)return null;const f=g0+(g1-g0)*(.12+(isU?d:q()*.7)*.88);return [inner.x0+iw*fx,f-z*.46,f]},.92)}
-    return done()}
-  if(hz){for(let i=0;i<8;i++){const isU=i<u.length,k=isU?u[i]:g[(i-u.length)%g.length];if(small&&isU&&theme().centrePictures.includes(k))continue;
-      const d0=isU?.25+q()*.3:q(),z=m*(.17+d0*.15)*(isU?1.25:1);place(k,z,()=>{const d=isU?d0:q(),f=Math.min(H+6,H*(hz+(1-hz)*(.15+d*.85)));return [W*(isU?.15+q()*.7:q()),f-z*.46,f]},.86)}
-    return done()}
-  for(let i=0;i<(inner?6:10)&&g.length;i++){const z=m*(.15+q()*.1);place(g[i%g.length],z,()=>{const x=inner?inner.x0+q()*(inner.x1-inner.x0):q()*W,y=inner?inner.y0+z*.4+q()*(inner.y1-inner.y0-z*.8):H*(.1+q()*.84);return [x,y,y+z/2]},1.1)}
-  return done()}
+  const c = theme().place,
+    hz = groundLine(),
+    q = repeatableRandom(41 + themeId().length * 53 + themeId().charCodeAt(0)),
+    o = [],
+    put = [],
+    m = Math.min(W, H) * (small ? 0.78 : 1),
+    sk = c.inSky || [],
+    u = c.oneOfAKind || [],
+    g = c.onGround || [];
+  const free = (x, y, rr, t) => put.every(e => Math.hypot(e[0] - x, e[1] - y) > (e[2] + rr) * t),
+    add = (k, x, y, z, f) => {
+      o.push([k, x, y, z, f]);
+      put.push([x, y, z * 0.42]);
+    };
+  const place = (k, z, gen, t) => {
+    for (let a = 0; a < 18; a++) {
+      const e = gen();
+      if (e && free(e[0], e[1], z * 0.42, t)) {
+        add(k, e[0], e[1], z, e[2]);
+        return;
+      }
+    }
+  };
+  const done = () =>
+    o
+      .sort((a, b) => a[4] - b[4])
+      .map(e => placePicture(e[0], e[1], e[2], e[3]))
+      .join('');
+  if (themeId() !== 'classic') for (const e of spots || []) if (e.s >= 11) put.push([e.x, e.y, e.s * 0.45]);
+  sk.forEach((k, i) => {
+    let x, y, z;
+    if (inner) {
+      z = Math.min(m * 0.3, (inner.y1 - inner.y0) * 0.36) * (k === 'moon' ? 0.7 : 1);
+      x =
+        inner.x0 + (inner.x1 - inner.x0) * (k === 'moon' ? 0.86 : (i + 0.5) / sk.length + (q() - 0.5) * 0.1);
+      y = inner.y0 + z * 0.52 + q() * 5;
+    } else {
+      z = m * (k === 'moon' ? 0.2 : 0.3);
+      x = W * (k === 'moon' ? 0.84 : (i + 0.5) / sk.length + (q() - 0.5) * 0.16);
+      y = Math.min(hz ? hz * H - z * 0.6 : H * 0.3, z * 0.5 + 4 + q() * H * 0.12);
+    }
+    if (free(x, y, z * 0.42, 0.9)) add(k, x, y, z, 0);
+  });
+  if (gaps && !hz && g.length) {
+    const pc = W < 340 ? 2 : 3,
+      z = Math.max(18, Math.min(gaps.size * 1.55, m * 0.26));
+    for (let gi = 0; gi < gaps.n; gi++)
+      for (let j = 0; j < pc; j++)
+        place(
+          g[(gi * pc + j) % g.length],
+          z,
+          () => {
+            const e = gaps.at(gi, 0.06 + q() * 0.88);
+            return [e[0], e[1], e[1]];
+          },
+          1.25
+        );
+    return done();
+  }
+  if (inner && spreadOnLoop()) {
+    const iw = inner.x1 - inner.x0,
+      g0 = hz * H,
+      g1 = inner.y1 + 6,
+      zb = Math.min((inner.y1 - inner.y0) * 0.5, iw * 0.2),
+      nu = Math.min(u.length, 2);
+    if (c.middle) {
+      const z = zb * 1.25,
+        f = g0 + (g1 - g0) * 0.62;
+      add(c.middle, inner.x0 + iw * 0.44, f - z * 0.46, z, f);
+    }
+    for (let i = 0; i < (c.middle ? 7 : 8); i++) {
+      const isU = i < nu,
+        k = isU ? u[i] : g[(i - nu) % g.length],
+        d = isU ? 0.85 + q() * 0.15 : q() * 0.7,
+        z = zb * (0.5 + d * 0.5);
+      place(
+        k,
+        z,
+        () => {
+          const fx = isU ? (i ? 0.7 + q() * 0.2 : 0.1 + q() * 0.2) : 0.04 + q() * 0.92;
+          if (z > zb * 0.7 && Math.abs(fx - 0.5) < 0.1) return null;
+          const f = g0 + (g1 - g0) * (0.12 + (isU ? d : q() * 0.7) * 0.88);
+          return [inner.x0 + iw * fx, f - z * 0.46, f];
+        },
+        0.92
+      );
+    }
+    return done();
+  }
+  if (hz) {
+    for (let i = 0; i < 8; i++) {
+      const isU = i < u.length,
+        k = isU ? u[i] : g[(i - u.length) % g.length];
+      if (small && isU && theme().centrePictures.includes(k)) continue;
+      const d0 = isU ? 0.25 + q() * 0.3 : q(),
+        z = m * (0.17 + d0 * 0.15) * (isU ? 1.25 : 1);
+      place(
+        k,
+        z,
+        () => {
+          const d = isU ? d0 : q(),
+            f = Math.min(H + 6, H * (hz + (1 - hz) * (0.15 + d * 0.85)));
+          return [W * (isU ? 0.15 + q() * 0.7 : q()), f - z * 0.46, f];
+        },
+        0.86
+      );
+    }
+    return done();
+  }
+  for (let i = 0; i < (inner ? 6 : 10) && g.length; i++) {
+    const z = m * (0.15 + q() * 0.1);
+    place(
+      g[i % g.length],
+      z,
+      () => {
+        const x = inner ? inner.x0 + q() * (inner.x1 - inner.x0) : q() * W,
+          y = inner ? inner.y0 + z * 0.4 + q() * (inner.y1 - inner.y0 - z * 0.8) : H * (0.1 + q() * 0.84);
+        return [x, y, y + z / 2];
+      },
+      1.1
+    );
+  }
+  return done();
+}
 
-const rnd=x=>()=>(x=x*16807%2147483647)/2147483647;
-function backdrop(W,H){
-  const t=theme(),id=themeId(),q=rnd(7+id.length*31),n=(a,b=0)=>(b+q()*a).toFixed(0);
-  const dots=(c,col,r,ym=1)=>`<g fill="${col}">${Array.from({length:c},()=>`<circle cx="${n(W)}" cy="${n(H*ym)}" r="${(r*(.6+q()*.8)).toFixed(1)}" opacity="${(.35+q()*.6).toFixed(2)}"/>`).join('')}</g>`;
-  const ridge=(y,amp,c,col)=>{let D=`M0 ${H}V${y.toFixed(0)}`;for(let i=1;i<=c;i++)D+=`L${(W*(i-.5)/c).toFixed(0)} ${(y-amp*(.45+q()*.55)).toFixed(0)}L${(W*i/c).toFixed(0)} ${(y-amp*q()*.3).toFixed(0)}`;return `<path d="${D}V${H}Z" fill="${col}"/>`};
-  const pines=(c,col,sc)=>Array.from({length:c},()=>[+n(W),+n(H*.8,H*.25),sc*(.7+q()*.7)]).sort((a,b)=>a[1]-b[1]).map(([x,y,z])=>`<path d="M${x} ${y-22*z}l${7*z} ${13*z}h${-3*z}l${5*z} ${9*z}H${x-9*z}l${5*z} ${-9*z}h${-3*z}Z" fill="${col}"/>`).join('');
-  let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/>`;
-  const draw=BACKDROPS[id];if(draw)o+=draw({W,H,q,n,dots,ridge,pines});   // each theme's own drawing is in backdrops.js
-  return o}
-const art=(k,x,y,z)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z/100).toFixed(3)})">${PICTURES[k]}</g>`;
+const repeatableRandom = x => () => (x = (x * 16807) % 2147483647) / 2147483647;
+function drawBackdrop(W, H) {
+  const t = theme(),
+    id = themeId(),
+    q = repeatableRandom(7 + id.length * 31),
+    n = (a, b = 0) => (b + q() * a).toFixed(0);
+  const dots = (c, col, r, ym = 1) =>
+    `<g fill="${col}">${Array.from({ length: c }, () => `<circle cx="${n(W)}" cy="${n(H * ym)}" r="${(r * (0.6 + q() * 0.8)).toFixed(1)}" opacity="${(0.35 + q() * 0.6).toFixed(2)}"/>`).join('')}</g>`;
+  const ridge = (y, amp, c, col) => {
+    let D = `M0 ${H}V${y.toFixed(0)}`;
+    for (let i = 1; i <= c; i++)
+      D += `L${((W * (i - 0.5)) / c).toFixed(0)} ${(y - amp * (0.45 + q() * 0.55)).toFixed(0)}L${((W * i) / c).toFixed(0)} ${(y - amp * q() * 0.3).toFixed(0)}`;
+    return `<path d="${D}V${H}Z" fill="${col}"/>`;
+  };
+  const pines = (c, col, sc) =>
+    Array.from({ length: c }, () => [+n(W), +n(H * 0.8, H * 0.25), sc * (0.7 + q() * 0.7)])
+      .sort((a, b) => a[1] - b[1])
+      .map(
+        ([x, y, z]) =>
+          `<path d="M${x} ${y - 22 * z}l${7 * z} ${13 * z}h${-3 * z}l${5 * z} ${9 * z}H${x - 9 * z}l${5 * z} ${-9 * z}h${-3 * z}Z" fill="${col}"/>`
+      )
+      .join('');
+  let o = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/>`;
+  const draw = BACKDROPS[id];
+  if (draw) o += draw({ W, H, q, n, dots, ridge, pines }); // each theme's own drawing is in backdrops.js
+  return o;
+}
+const placePicture = (k, x, y, z) =>
+  `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z / 100).toFixed(3)})">${PICTURES[k]}</g>`;
 // spots: where there is free space for props on this board shape; the first is the biggest
-const scenery=(W,H,spots,txt,gaps,inner)=>{if(!sceneryOn())return '';const ps=theme().centrePictures;return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().showsDistance?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
-const endMark=(fin,u,w)=>{if(!sceneryOn())return '';const mark=theme().finish,F=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
-  if(mark==='flag')return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1]-24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
-  if(mark==='line')return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
-  return ''};
+const drawScenery = (W, H, spots, txt, gaps, inner) => {
+  if (!sceneryOn()) return '';
+  const ps = theme().centrePictures;
+  return `<g id="under">${drawBackdrop(W, H)}${scatterPictures(W, H, !!txt, gaps, inner, spots)}${(themeId() === 'classic' ? [] : spots).map((q, i) => (q.s < 11 ? '' : placePicture(ps[i % ps.length], q.x, q.y, q.s))).join('')}${txt && theme().showsDistance ? `<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>` : ''}</g>`;
+};
+const finishMark = (fin, u, w) => {
+  if (!sceneryOn()) return '';
+  const mark = theme().finish,
+    F = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+  if (mark === 'flag')
+    return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1] - 24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
+  if (mark === 'line')
+    return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
+  return '';
+};
 // The scorecard: the race, points by hand, where the points came from.
-function scorecard(log,n,first){
-  const t=gameStory(log,n,first),nm=p=>n===4?sideColourNames()[p]:playerName(p),cum=t.ks.map(p=>t.rows.reduce((a,q)=>[...a,a[a.length-1]+q.pts[p]],[0])),H=t.rows.length;
-  if(!t.best)return '<p>Your scores will fill in here as you play.</p>';
-  const W=360,X=i=>30+i*(W-66)/H,Y=v=>150-Math.min(v,GOAL)*136/GOAL,every=Math.ceil(H/12),col=p=>`var(--q${p})`;
-  let ends=t.ks.map(p=>({p,y:Y(cum[p][H])})).sort((a,b)=>a.y-b.y);ends.forEach((e,i)=>{if(i&&e.y<ends[i-1].y+15)e.y=ends[i-1].y+15});
-  const over=Math.max(0,ends[ends.length-1].y-152);ends.forEach(e=>e.y-=over);
-  const race=`<svg class="race" viewBox="0 0 ${W} 174" role="img" aria-label="Running score after each hand: ${t.ks.map(p=>esc(nm(p))+' '+cum[p].slice(1).join(', ')).join('; ')}">`+
-    [0,60,90,GOAL].map(v=>`<path d="M30 ${Y(v)}H${W-36}" stroke="var(--line)"/><text x="24" y="${Y(v)+4.5}" text-anchor="end">${v}</text>`).join('')+
-    t.rows.map((_,i)=>(i+1)%every&&H>12?'':`<text x="${X(i+1)}" y="170" text-anchor="middle">${i+1}</text>`).join('')+
-    t.ks.map(p=>`<polyline points="${cum[p].map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cum[p][H])}" r="5" fill="${col(p)}" stroke="var(--card)" stroke-width="2"/>`).join('')+
-    ends.map(e=>`<text x="${W-26}" y="${e.y+4.5}">${cum[e.p][H]}</text>`).join('')+'</svg>';
-  const key=`<div class="key">${t.ks.map(p=>`<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${esc(n===4?`${nm(p)}: ${sideName(p)}`:nm(p))}</span>`).join('')}</div>`;
-  const top=Math.max(...t.rows.flatMap(q=>q.pts),1),sd=i=>n===4?i%2:i;
-  const lastR=t.rows.reduce((a,q,i)=>q.ent.some(x=>x.length)?i:a,-1),ORD=['Cut','Play','Hand','Crib','Entered'];
-  const detail=q=>t.ks.map(p=>{const by={};for(const [l,v] of q.ent[p])(by[l]=by[l]||[]).push(v);const ls=ORD.filter(l=>by[l]);
-    return `<div>${ls.length?ls.map(l=>`<p><small>${l}</small> ${by[l].length>1?by[l].join(' + ')+' = ':''}<b>${by[l].reduce((a,b)=>a+b,0)}</b></p>`).join(''):'<p><small>No points</small></p>'}</div>`}).join('');
-  const bars=`<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${t.ks.length}"><span></span>${t.ks.map(p=>`<b>${esc(nm(p))}</b>`).join('')}${t.rows.map((q,i)=>`<button class="hn" data-row="${i}" aria-expanded="${i===lastR}" aria-label="Hand ${i+1}, show each score">${i+1}</button>`+q.pts.map((v,p)=>`<div data-row="${i}" class="${t.win[i]===p?'w':''}"><i style="width:calc((100% - ${t.ks.length===3?42:50}px)*${v/top});background:${col(p)}"></i><span>${v}</span>${sd(q.dealer)===p?CARDS_ICON:''}</div>`).join('')+`<div class="hd" id="hd${i}"${i===lastR?'':' hidden'}><span></span>${detail(q)}</div>`).join('')}</div>`;
-  const known=t.src.reduce((a,x)=>a+x.play+x.hands+x.crib,0),all=t.tot.reduce((a,b)=>a+b,0);
-  const from=known*2<all?'<p>Keep the guide on to see points from play, hands and crib.</p>':t.ks.map(p=>{const q=t.src[p],parts=[['Play',q.play],['hands',q.hands],['crib',q.crib],['other',q.other]].filter((x,i)=>i<3||x[1]);
-    return `<div><b>${esc(nm(p))}</b><div class="mk">${parts.map(x=>`<i style="flex:${x[1]||.001};background:${col(p)}"></i>`).join('')}</div><p>${parts.map(x=>x.join(' ')).join(', ')}</p></div>`}).join('');
-  const b=t.best,facts=[[b.kind==='hands'?'Best hand':b.kind==='crib'?'Best crib':'Biggest score',`${nm(b.p)}, ${b.n} points`],t.streak.c>1&&['Longest streak',`${nm(t.streak.p)}, ${t.streak.c} hands`],t.gap.n&&['Biggest lead',`${nm(t.gap.p)}, by ${t.gap.n}`],['Lead changes',t.swaps]].filter(Boolean);
-  return `<section><h3>The race</h3>${race}${key}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${bars}<dl class="facts">${facts.map(([a,c])=>`<dt>${a}</dt><dd>${esc(c)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${from}</section>`}
+function scorecardMarkup(log, n, first) {
+  const t = gameStory(log, n, first),
+    nm = p => (n === 4 ? sideColourNames()[p] : playerName(p)),
+    cum = t.ks.map(p => t.rows.reduce((a, q) => [...a, a[a.length - 1] + q.pts[p]], [0])),
+    H = t.rows.length;
+  if (!t.best) return '<p>Your scores will fill in here as you play.</p>';
+  const W = 360,
+    X = i => 30 + (i * (W - 66)) / H,
+    Y = v => 150 - (Math.min(v, GOAL) * 136) / GOAL,
+    every = Math.ceil(H / 12),
+    col = p => `var(--q${p})`;
+  let ends = t.ks.map(p => ({ p, y: Y(cum[p][H]) })).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => {
+    if (i && e.y < ends[i - 1].y + 15) e.y = ends[i - 1].y + 15;
+  });
+  const over = Math.max(0, ends[ends.length - 1].y - 152);
+  ends.forEach(e => (e.y -= over));
+  const race =
+    `<svg class="race" viewBox="0 0 ${W} 174" role="img" aria-label="Running score after each hand: ${t.ks.map(p => safeText(nm(p)) + ' ' + cum[p].slice(1).join(', ')).join('; ')}">` +
+    [0, 60, 90, GOAL]
+      .map(
+        v =>
+          `<path d="M30 ${Y(v)}H${W - 36}" stroke="var(--line)"/><text x="24" y="${Y(v) + 4.5}" text-anchor="end">${v}</text>`
+      )
+      .join('') +
+    t.rows
+      .map((_, i) =>
+        (i + 1) % every && H > 12 ? '' : `<text x="${X(i + 1)}" y="170" text-anchor="middle">${i + 1}</text>`
+      )
+      .join('') +
+    t.ks
+      .map(
+        p =>
+          `<polyline points="${cum[p].map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cum[p][H])}" r="5" fill="${col(p)}" stroke="var(--card)" stroke-width="2"/>`
+      )
+      .join('') +
+    ends.map(e => `<text x="${W - 26}" y="${e.y + 4.5}">${cum[e.p][H]}</text>`).join('') +
+    '</svg>';
+  const key = `<div class="key">${t.ks.map(p => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${safeText(n === 4 ? `${nm(p)}: ${sideName(p)}` : nm(p))}</span>`).join('')}</div>`;
+  const top = Math.max(...t.rows.flatMap(q => q.pts), 1),
+    sd = i => (n === 4 ? i % 2 : i);
+  const lastR = t.rows.reduce((a, q, i) => (q.ent.some(x => x.length) ? i : a), -1),
+    ORD = ['Cut', 'Play', 'Hand', 'Crib', 'Entered'];
+  const detail = q =>
+    t.ks
+      .map(p => {
+        const by = {};
+        for (const [l, v] of q.ent[p]) (by[l] = by[l] || []).push(v);
+        const ls = ORD.filter(l => by[l]);
+        return `<div>${ls.length ? ls.map(l => `<p><small>${l}</small> ${by[l].length > 1 ? by[l].join(' + ') + ' = ' : ''}<b>${by[l].reduce((a, b) => a + b, 0)}</b></p>`).join('') : '<p><small>No points</small></p>'}</div>`;
+      })
+      .join('');
+  const bars = `<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${t.ks.length}"><span></span>${t.ks.map(p => `<b>${safeText(nm(p))}</b>`).join('')}${t.rows.map((q, i) => `<button class="hn" data-row="${i}" aria-expanded="${i === lastR}" aria-label="Hand ${i + 1}, show each score">${i + 1}</button>` + q.pts.map((v, p) => `<div data-row="${i}" class="${t.win[i] === p ? 'w' : ''}"><i style="width:calc((100% - ${t.ks.length === 3 ? 42 : 50}px)*${v / top});background:${col(p)}"></i><span>${v}</span>${sd(q.dealer) === p ? CARDS_ICON : ''}</div>`).join('') + `<div class="hd" id="hd${i}"${i === lastR ? '' : ' hidden'}><span></span>${detail(q)}</div>`).join('')}</div>`;
+  const known = t.src.reduce((a, x) => a + x.play + x.hands + x.crib, 0),
+    all = t.tot.reduce((a, b) => a + b, 0);
+  const from =
+    known * 2 < all
+      ? '<p>Keep the guide on to see points from play, hands and crib.</p>'
+      : t.ks
+          .map(p => {
+            const q = t.src[p],
+              parts = [
+                ['Play', q.play],
+                ['hands', q.hands],
+                ['crib', q.crib],
+                ['other', q.other]
+              ].filter((x, i) => i < 3 || x[1]);
+            return `<div><b>${safeText(nm(p))}</b><div class="mk">${parts.map(x => `<i style="flex:${x[1] || 0.001};background:${col(p)}"></i>`).join('')}</div><p>${parts.map(x => x.join(' ')).join(', ')}</p></div>`;
+          })
+          .join('');
+  const b = t.best,
+    facts = [
+      [
+        b.kind === 'hands' ? 'Best hand' : b.kind === 'crib' ? 'Best crib' : 'Biggest score',
+        `${nm(b.p)}, ${b.n} points`
+      ],
+      t.streak.c > 1 && ['Longest streak', `${nm(t.streak.p)}, ${t.streak.c} hands`],
+      t.gap.n && ['Biggest lead', `${nm(t.gap.p)}, by ${t.gap.n}`],
+      ['Lead changes', t.swaps]
+    ].filter(Boolean);
+  return `<section><h3>The race</h3>${race}${key}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${bars}<dl class="facts">${facts.map(([a, c]) => `<dt>${a}</dt><dd>${safeText(c)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${from}</section>`;
+}
 // The skunk: its drawing, its waves and its warnings.
-// the skunk: waves when a peg passes a skunk line, warns a player who is in danger, and turns up at the end with a stink cloud or two
-const SKO='stroke="#aab2bf" stroke-width="1.5"';
-const skArt=(eye,wave,clouds)=>{
-  const e={open:'<ellipse cx="12" cy="-9" rx="5" ry="5.6" fill="#fff"/><circle cx="13.5" cy="-8.5" r="2.7" fill="#111"/><path d="M6-14.500l12 1.5" stroke="#16181d" stroke-width="3"/>',wink:'<path d="M7-8q5-5 10 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>',sorry:'<ellipse cx="12" cy="-8" rx="5" ry="5.6" fill="#fff"/><circle cx="12" cy="-5.500" r="2.7" fill="#111"/><path d="M6-16l11 4" stroke="#fff" stroke-width="1.8"/>'}[eye];
-  const cloud=(x,y,z)=>`<g transform="translate(${x} ${y}) scale(${z})"><path d="M0 0c-22 4-36-10-30-26-14-8-10-30 8-30 2-16 26-20 34-6 14-8 32 4 26 20 14 6 12 28-6 30-4 14-24 18-32 12z" fill="#9bd34a" stroke="#e9f7c8" stroke-width="2"/><path d="M-12-44q-7-8 0-15t0-15M6-50q-7-8 0-15t0-15M24-44q-7-8 0-15t0-15" stroke="#9bd34a" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>`;
-  const arm=wave?`<g class="skw"><path d="M-6 14-30-12" stroke="#aab2bf" stroke-width="11" stroke-linecap="round"/><path d="M-6 14-30-12" stroke="#16181d" stroke-width="8" stroke-linecap="round"/><circle cx="-32" cy="-14" r="5.5" fill="#16181d" ${SKO}/></g>`:`<ellipse cx="-13" cy="26" rx="4.5" ry="8" fill="#16181d" ${SKO}/>`;
-  return `<svg viewBox="${clouds?-100:-66} -66 ${clouds?148:114} 120" aria-hidden="true">${clouds?cloud(-62,-2,.36):''}${clouds>1?cloud(-84,-22,.29):''}
-<path d="M-10 44C-44 40-58 2-46-28-34-54 0-60 10-42 15-31 6-22-3-26-1-38-18-38-25-22-33-5-24 16-8 24Z" fill="#16181d" ${SKO}/>
+// It waves when a peg passes a skunk line, warns a player who is in danger, and turns up at the end with a stink cloud
+// or two.
+
+// the grey outline every part of the skunk shares
+const SKUNK_OUTLINE = 'stroke="#aab2bf" stroke-width="1.5"';
+// the skunk. eye: open, wink or sorry. wave: its arm is up and waving. clouds: how many stink clouds, 0 to 2
+const skunkPicture = (eye, wave, clouds) => {
+  const eyeMarkup = {
+    open: '<ellipse cx="12" cy="-9" rx="5" ry="5.6" fill="#fff"/><circle cx="13.5" cy="-8.5" r="2.7" fill="#111"/><path d="M6-14.500l12 1.5" stroke="#16181d" stroke-width="3"/>',
+    wink: '<path d="M7-8q5-5 10 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+    sorry:
+      '<ellipse cx="12" cy="-8" rx="5" ry="5.6" fill="#fff"/><circle cx="12" cy="-5.500" r="2.7" fill="#111"/><path d="M6-16l11 4" stroke="#fff" stroke-width="1.8"/>'
+  }[eye];
+  const cloud = (x, y, scale) =>
+    `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 0c-22 4-36-10-30-26-14-8-10-30 8-30 2-16 26-20 34-6 14-8 32 4 26 20 14 6 12 28-6 30-4 14-24 18-32 12z" fill="#9bd34a" stroke="#e9f7c8" stroke-width="2"/><path d="M-12-44q-7-8 0-15t0-15M6-50q-7-8 0-15t0-15M24-44q-7-8 0-15t0-15" stroke="#9bd34a" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>`;
+  const arm = wave
+    ? `<g class="skw"><path d="M-6 14-30-12" stroke="#aab2bf" stroke-width="11" stroke-linecap="round"/><path d="M-6 14-30-12" stroke="#16181d" stroke-width="8" stroke-linecap="round"/><circle cx="-32" cy="-14" r="5.5" fill="#16181d" ${SKUNK_OUTLINE}/></g>`
+    : `<ellipse cx="-13" cy="26" rx="4.5" ry="8" fill="#16181d" ${SKUNK_OUTLINE}/>`;
+  return `<svg viewBox="${clouds ? -100 : -66} -66 ${clouds ? 148 : 114} 120" aria-hidden="true">${clouds ? cloud(-62, -2, 0.36) : ''}${clouds > 1 ? cloud(-84, -22, 0.29) : ''}
+<path d="M-10 44C-44 40-58 2-46-28-34-54 0-60 10-42 15-31 6-22-3-26-1-38-18-38-25-22-33-5-24 16-8 24Z" fill="#16181d" ${SKUNK_OUTLINE}/>
 <path d="M-12 35C-33 27-40 0-32-20-25-36-8-39-2-32" stroke="#f3f4f6" stroke-width="9" fill="none" stroke-linecap="round"/>
-<ellipse cx="-8" cy="46" rx="9" ry="5" fill="#16181d" ${SKO}/><ellipse cx="10" cy="46" rx="9" ry="5" fill="#16181d" ${SKO}/>
-<path d="M-15 46C-24 30-17 9 1 5 18 9 24 30 15 46Z" fill="#16181d" ${SKO}/><path d="M-5 44C-9 34-6 22 1 20 8 22 10 34 7 44Z" fill="#f3f4f6"/>
-<ellipse cx="14" cy="27" rx="4.500" ry="8" fill="#16181d" ${SKO}/>
-<circle cx="-7" cy="-22" r="6.5" fill="#16181d" ${SKO}/><circle cx="12" cy="-26" r="6.5" fill="#16181d" ${SKO}/><circle cx="-7" cy="-22" r="3" fill="#e58aa8"/><circle cx="12" cy="-26" r="3" fill="#e58aa8"/>
-<path d="M-14-7C-14-21 0-27 9-25 19-23 24-17 30-5 32-1 31 5 26 6 19 9 12 11 3 10-8 9-14 3-14-7Z" fill="#16181d" ${SKO} stroke-linejoin="round"/>
+<ellipse cx="-8" cy="46" rx="9" ry="5" fill="#16181d" ${SKUNK_OUTLINE}/><ellipse cx="10" cy="46" rx="9" ry="5" fill="#16181d" ${SKUNK_OUTLINE}/>
+<path d="M-15 46C-24 30-17 9 1 5 18 9 24 30 15 46Z" fill="#16181d" ${SKUNK_OUTLINE}/><path d="M-5 44C-9 34-6 22 1 20 8 22 10 34 7 44Z" fill="#f3f4f6"/>
+<ellipse cx="14" cy="27" rx="4.500" ry="8" fill="#16181d" ${SKUNK_OUTLINE}/>
+<circle cx="-7" cy="-22" r="6.5" fill="#16181d" ${SKUNK_OUTLINE}/><circle cx="12" cy="-26" r="6.5" fill="#16181d" ${SKUNK_OUTLINE}/><circle cx="-7" cy="-22" r="3" fill="#e58aa8"/><circle cx="12" cy="-26" r="3" fill="#e58aa8"/>
+<path d="M-14-7C-14-21 0-27 9-25 19-23 24-17 30-5 32-1 31 5 26 6 19 9 12 11 3 10-8 9-14 3-14-7Z" fill="#16181d" ${SKUNK_OUTLINE} stroke-linejoin="round"/>
 <path d="M24-3Q13-12 2-25" stroke="#f3f4f6" stroke-width="6" fill="none" stroke-linecap="round"/>
-<ellipse cx="28.500" cy="1" rx="3.4" ry="2.8" fill="#e58aa8"/>${e}<path d="M14 5.500q5 4 11 1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>${arm}</svg>`};
-let skT=0,warned='';
-function skShow(p,n,say,eye,wave,ms){
-  const el=$('skunk'),bd=$('board'),W=bd.clientWidth,H=bd.clientHeight,z=Math.max(62,Math.min(Math.min(W,H)*.36,120));let x=W/2,y=H/2+z*.45;
-  if($('race').hidden&&drawnBoard){const q=$('l'+p).getPointAtLength(drawnBoard.placeOf[p](n));x=q.x;y=q.y-10}
-  const top=z*.92+(say?34:0)+4;x=Math.max(z/2+6,Math.min(W-z/2-6,x));y=Math.max(top,Math.min(H-2,y));
-  clearTimeout(skT);$('skSay').textContent=say;$('skArt').innerHTML=skArt(eye,wave,0);el.style.cssText=`left:${x}px;top:${y}px;width:${z}px;--d:${ms}ms`;el.hidden=false;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');skT=setTimeout(()=>{el.hidden=true},ms)}
-const skHide=()=>{clearTimeout(skT);$('skunk').hidden=true};
-// in danger: someone is within 15 of winning and this player is still behind a skunk line; once a hand
-function skWarn(){
-  const v=gameNow();if(!skunkOn()||v.won>=0||v.out)return;const top=Math.max(...v.score,v.pace);if(top<GOAL-15)return;
-  const at=sideNumbers().filter(p=>v.score[p]<91&&v.score[p]<top).sort((a,b)=>v.score[a]-v.score[b])[0],key=S.games.length+':'+v.hand;if(at===undefined||warned===key)return;warned=key;
-  const need=(v.score[at]<61?61:91)-v.score[at];skShow(at,v.score[at],`${need} more, ${shortName(at)}…`,'wink',false,3600)}
+<ellipse cx="28.500" cy="1" rx="3.4" ry="2.8" fill="#e58aa8"/>${eyeMarkup}<path d="M14 5.500q5 4 11 1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>${arm}</svg>`;
+};
+// the timer that takes the skunk away again, and the hand in which the warning was last given
+let skunkTimer = 0,
+  warnedAbout = '';
+// Show the skunk beside this side's peg at this score, with words above it, for so long. With the race view up it
+// sits in the middle. It is kept inside the board
+function showSkunk(side, score, words, eye, wave, showFor) {
+  const skunk = $('skunk'),
+    board = $('board'),
+    boardWidth = board.clientWidth,
+    boardHeight = board.clientHeight,
+    size = Math.max(62, Math.min(Math.min(boardWidth, boardHeight) * 0.36, 120));
+  let x = boardWidth / 2,
+    y = boardHeight / 2 + size * 0.45;
+  if ($('race').hidden && drawnBoard) {
+    const pegPoint = $('l' + side).getPointAtLength(drawnBoard.placeOf[side](score));
+    x = pegPoint.x;
+    y = pegPoint.y - 10;
+  }
+  const topRoom = size * 0.92 + (words ? 34 : 0) + 4;
+  x = Math.max(size / 2 + 6, Math.min(boardWidth - size / 2 - 6, x));
+  y = Math.max(topRoom, Math.min(boardHeight - 2, y));
+  clearTimeout(skunkTimer);
+  $('skSay').textContent = words;
+  $('skArt').innerHTML = skunkPicture(eye, wave, 0);
+  skunk.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--d:${showFor}ms`;
+  skunk.hidden = false;
+  skunk.classList.remove('go');
+  void skunk.offsetWidth;
+  skunk.classList.add('go');
+  skunkTimer = setTimeout(() => {
+    skunk.hidden = true;
+  }, showFor);
+}
+const hideSkunk = () => {
+  clearTimeout(skunkTimer);
+  $('skunk').hidden = true;
+};
+// in danger: someone is within 15 of winning and this player is still behind a skunk line. The player furthest behind
+// is told how many more they need, once a hand
+function warnOfSkunk() {
+  const now = gameNow();
+  if (!skunkOn() || now.won >= 0 || now.out) return;
+  const bestScore = Math.max(...now.score, now.pace);
+  if (bestScore < GOAL - 15) return;
+  const sideInDanger = sideNumbers()
+      .filter(side => now.score[side] < 91 && now.score[side] < bestScore)
+      .sort((first, second) => now.score[first] - now.score[second])[0],
+    handKey = S.games.length + ':' + now.hand;
+  if (sideInDanger === undefined || warnedAbout === handKey) return;
+  warnedAbout = handKey;
+  const pointsNeeded = (now.score[sideInDanger] < 61 ? 61 : 91) - now.score[sideInDanger];
+  showSkunk(
+    sideInDanger,
+    now.score[sideInDanger],
+    `${pointsNeeded} more, ${shortName(sideInDanger)}…`,
+    'wink',
+    false,
+    3600
+  );
+}
 // The card table: where each seat sits, the cards, and the middle of the board. Digital cards, and real cards around the table.
 // seats around the phone: sideways, players sit at the ends (and the long edge for a third); upright, at top and bottom (and the left side)
 function cgLayout(){const A=$('app'),W=A.clientWidth,H=A.clientHeight,n=S.n,L=W>H,b=$('board'),max=n===2?6:5;let T=Math.round(Math.max(120,Math.min(176,Math.min(W,H)*.21)));if(n===4&&!sideBySide())T=Math.round(Math.max(98,Math.min(170,Math.min(W,H)*.19)));
@@ -2618,38 +3417,38 @@ function cgRender(){
     if(g){const ph=g.ph,cnt=ph==='count'||ph==='done',crb=cnt&&g.ci>=g.n&&p===D,list=cnt?(crb?sortCards([...g.crib]):sortCards([...g.keep[p]])):g.hands[p],seen=cnt;
       turn=!over&&!lk&&(ph==='crib'?!g.sent[p]:ph==='play'?g.turn===p:ph==='count'&&p===w);
       tag=over?'':lk?'wait':ph==='crib'?(g.sent[p]?'crib filled':`double tap to pick ${cribCardsEach()}`):ph==='play'?(g.turn===p?'your turn':''):ph==='count'&&p===w?(crb?'your crib':'your count'):crb?'crib':'';
-      cards=list.map(c=>{const key=p+':'+c,up=seen;return `<button class="cd${up?' up':''}${cgPk[key]>now?' pk':''}${g.sel[p].includes(c)?' sel':''}" data-card="${key}" aria-label="${up?RANKS[cardRank(c)]+' of '+SUIT_NAMES[cardSuit(c)]:'Face-down card'}">${cFace(c)}<i class="ck">${ph==='crib'?cardText(c):RANKS[cardRank(c)]}</i></button>`}).join('')+(cnt&&g.st>=0?`<button class="cd up st" tabindex="-1" aria-label="Starter: ${RANKS[cardRank(g.st)]} of ${SUIT_NAMES[cardSuit(g.st)]}">${cFace(g.st)}</button>`:'');
+      cards=list.map(c=>{const key=p+':'+c,up=seen;return `<button class="cd${up?' up':''}${cgPk[key]>now?' pk':''}${g.sel[p].includes(c)?' sel':''}" data-card="${key}" aria-label="${up?RANKS[cardRank(c)]+' of '+SUIT_NAMES[cardSuit(c)]:'Face-down card'}">${cardFace(c)}<i class="ck">${ph==='crib'?cardText(c):RANKS[cardRank(c)]}</i></button>`}).join('')+(cnt&&g.st>=0?`<button class="cd up st" tabindex="-1" aria-label="Starter: ${RANKS[cardRank(g.st)]} of ${SUIT_NAMES[cardSuit(g.st)]}">${cardFace(g.st)}</button>`:'');
       // around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in its own header
-      if(!S.cside&&!over){if(ph==='play'){const q=g.seq.slice(-3).reverse();info=`<span class="hi"><span class="hn">${g.rs?0:g.cnt}</span>${q.map((x,i)=>`<span class="${i||g.rs?'old':''}">${cMini(x.c)}</span>`).join('')}${cStart(g.st)}</span>`;tag=''}
-        else if(ph==='count'&&p!==w){const T2=handBeingCounted();const ask=g.chk&&!g.chk.open;info=`<span class="hi">${ask?'':`<small>${esc(seatName(w))}${T2.cr?' crib':''}</small>`}${T2.cs.map(c=>cMini(c)).join('')}${cMini(g.st,1)}${ask?`<b class="eq">= ${g.chk.x}?</b>${mugOn&&sideOf(p)!==sideOf(w)?`<button class="hm" data-cg="mug:${p}">Muggins</button>`:''}`:''}</span>`;tag=''}}
+      if(!S.cside&&!over){if(ph==='play'){const q=g.seq.slice(-3).reverse();info=`<span class="hi"><span class="hn">${g.rs?0:g.cnt}</span>${q.map((x,i)=>`<span class="${i||g.rs?'old':''}">${smallCard(x.c)}</span>`).join('')}${starterBadge(g.st)}</span>`;tag=''}
+        else if(ph==='count'&&p!==w){const T2=handBeingCounted();const ask=g.chk&&!g.chk.open;info=`<span class="hi">${ask?'':`<small>${safeText(seatName(w))}${T2.cr?' crib':''}</small>`}${T2.cs.map(c=>smallCard(c)).join('')}${smallCard(g.st,1)}${ask?`<b class="eq">= ${g.chk.x}?</b>${mugOn&&sideOf(p)!==sideOf(w)?`<button class="hm" data-cg="mug:${p}">Muggins</button>`:''}`:''}</span>`;tag=''}}
       if(!over){
         if(ph==='crib'&&!g.sent[p])btn=`<button class="big" data-cg="send:${p}"${g.sel[p].length===cribCardsEach()?'':' disabled'}>${hb||col||S.n===4?'Crib':'To the crib'} ${g.sel[p].length}/${cribCardsEach()}</button>`;
         else if(ph==='play'&&g.turn===p)btn=`<button class="big" data-cg="go:${p}"${g.rs||canPlayACard(p)?' disabled':''}>Say “Go”</button>`;
         else if(ph==='count'&&sideOf(p)!==sideOf(w)&&S.cside&&mugOn&&g.chk&&!g.chk.open)btn=`<button class="big" data-cg="mug:${p}">Muggins</button>`;
         else if(ph==='count'&&p===w){const tn=pointsToTake(T.n);btn=known?`<button class="big" data-cg="take">${tn?'Take '+tn:'No points'}</button>`:`<button class="big" data-cg="pad:${p}">${hb?(g.chk?'Change':'My count'):g.chk?'Change my count':'Enter my count'}</button>`}
         if(ph==='crib'||ph==='play'||ph==='cut')btn=`<button class="o" data-hold="${p}"${lk?' disabled':''} aria-label="${cgLatch[p]?'Hide my cards':'Show my cards: press for small numbers, keep holding to turn them over'}">${cgLatch[p]?'Hide':'Show'}</button>`+btn}}
-    return `<div class="seat${turn?' turn':anyTurn?' idle':''}${cgLatch[p]?' all':''}${cgHint[p]?' nums':''}${hb?' hbar':''}${col&&S.n>2?' nar':''}${S.n===4?' n4':''}${g&&g.ph!=='crib'?' rk':''}${col?' col':''}${lk?' lock':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(playerName(p))}</b>${dl?CARDS_ICON:''}<small>${tag}</small>${info}${hb?`<div class="sa">${btn}</div>`:''}<strong id="ss${p}">${v.score[sideOf(p)]}</strong></div><div class="sb"><div class="cds">${cards}</div>${hb?'':`<div class="sa">${btn}</div>`}</div></div>`}).join('');
+    return `<div class="seat${turn?' turn':anyTurn?' idle':''}${cgLatch[p]?' all':''}${cgHint[p]?' nums':''}${hb?' hbar':''}${col&&S.n>2?' nar':''}${S.n===4?' n4':''}${g&&g.ph!=='crib'?' rk':''}${col?' col':''}${lk?' lock':''}" id="seat${p}" style="${css}"><div class="sh"><b>${safeText(playerName(p))}</b>${dl?CARDS_ICON:''}<small>${tag}</small>${info}${hb?`<div class="sa">${btn}</div>`:''}<strong id="ss${p}">${v.score[sideOf(p)]}</strong></div><div class="sb"><div class="cds">${cards}</div>${hb?'':`<div class="sa">${btn}</div>`}</div></div>`}).join('');
   if(S.cside&&!cgFix){let need=0;document.querySelectorAll('.seat.col').forEach(e=>{const sb=e.querySelector('.sb'),cs=[...e.querySelectorAll('.cd')];if(!cs.length)return;const bot=Math.max(...cs.map(c=>c.offsetTop+c.offsetHeight)),top=Math.min(...cs.map(c=>c.offsetTop));need=Math.max(need,bot-(sb.offsetTop+sb.clientHeight),sb.offsetTop+38-top,e.scrollHeight-e.clientHeight)});
     if(need>0){cgSHx+=Math.ceil(need)+4;cgFix=true;cgRender();cgFix=false;return}}
   // the middle of the board: what everyone shares
   let top='';const sw=38;
-  if(over)top=`<div><h3>${v.won===2&&pacerOn()?esc(pacerName())+' wins':esc(sideOrTeamName(v.won))+' wins!'}</h3></div><button class="go" data-cg="card">Scorecard</button><button class="go" data-cg="again">Play again</button>`;
+  if(over)top=`<div><h3>${v.won===2&&pacerOn()?safeText(pacerName())+' wins':safeText(sideOrTeamName(v.won))+' wins!'}</h3></div><button class="go" data-cg="card">Scorecard</button><button class="go" data-cg="again">Play again</button>`;
   else if(!g)top=`<div><h3>Who deals first?</h3><p>Lowest cut deals. Tap “I deal first” by your name.</p></div>`;
-  else if(g.ph==='crib'||g.ph==='cut')top=`<div><h3>${g.ph==='crib'?'Fill the crib':'Cut the deck'}</h3><p>${g.ph==='crib'?`It is ${esc(possessiveName(D))} crib.`:'Tap the deck to turn the starter.'}</p></div>${g.ph==='cut'?`<div><div class="clab">Deck</div><button class="cd" style="--cw:${sw+8}px" data-cg="cut" aria-label="Turn the starter"></button></div>`:''}`;
-  else if(g.ph==='play'){const q=g.seq.slice(-4).reverse();top=`<div><div class="clab">Count</div><div class="cnt">${g.rs?0:g.cnt}</div></div><div><div class="clab">${g.rs&&q.length?'Last pile':'Just played'}</div><div class="pile">${q.length?q.map((x,i)=>cShow(x.c,i||g.rs?'dim':'',i?28:46)).join(''):'<span class="cd" style="--cw:46px;opacity:.25"></span>'}</div></div><div class="stc"><small>Starter</small>${cStart(g.st)}</div>`}
-  else if(g.ph==='count')top=`<div><h3>${esc(possessiveName(w))} ${T.cr?'crib':'hand'}</h3>${known?`<ul class="cgl">${T.t.map(x=>`<li><b>${x[0]}</b> ${esc(x[1])}</li>`).join('')||'<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${T.n}${g.chk?(g.chk.x===T.n?'':` (you said ${g.chk.x})`):''}</li></ul>`:g.chk?`<p class="cl">${esc(seatName(w))} says <b>${g.chk.x}</b></p><p>${mugOn?(S.n===4?'Other team: check it, or call muggins by your name.':'Agree? Check it, or call muggins by your name.'):'Agree? Check it.'}</p>`:'<p>Count it out loud, then enter your total.</p>'}</div>${g.chk&&!g.chk.open?`<div class="mg"><button class="go" data-cg="chk">Check it</button>${[].map(q=>`<button class="dl" data-cg="mug:${q}" style="--c:var(--p${q});--t:var(--t${q})">Muggins: ${esc(shortName(q))}</button>`).join('')}</div>`:''}`;
-  else top=v.out===1?`<div><h3>Counted out</h3><p>${esc(sideOrTeamName(v.champ))} won at 121. See who had the higher total.</p></div><button class="go" data-cg="next">Final totals</button>`:`<div><h3>Hand finished</h3><p>${esc(playerName((D+1)%S.n))} deals next.</p></div><button class="go" data-cg="next">Deal next hand</button>`;
-  $('cgMid').innerHTML=`<div class="cm">${top}</div><div class="cmf"><span>${esc(over?'':g?g.msg:S.cside?'Digital cards: pass the phone on your turn.':'Digital cards: the phone lies flat between you.')}${!over&&v.out===1?`<em>Counting out: ${esc(sideOrTeamName(v.champ))} won at 121.</em>`:!over&&g&&(g.ph==='crib'||g.ph==='play')?`<em>Double tap a card to ${g.ph==='crib'?'pick it for the crib':'play it'}.</em>`:''}</span></div>`;
+  else if(g.ph==='crib'||g.ph==='cut')top=`<div><h3>${g.ph==='crib'?'Fill the crib':'Cut the deck'}</h3><p>${g.ph==='crib'?`It is ${safeText(possessiveName(D))} crib.`:'Tap the deck to turn the starter.'}</p></div>${g.ph==='cut'?`<div><div class="clab">Deck</div><button class="cd" style="--cw:${sw+8}px" data-cg="cut" aria-label="Turn the starter"></button></div>`:''}`;
+  else if(g.ph==='play'){const q=g.seq.slice(-4).reverse();top=`<div><div class="clab">Count</div><div class="cnt">${g.rs?0:g.cnt}</div></div><div><div class="clab">${g.rs&&q.length?'Last pile':'Just played'}</div><div class="pile">${q.length?q.map((x,i)=>cardFaceUp(x.c,i||g.rs?'dim':'',i?28:46)).join(''):'<span class="cd" style="--cw:46px;opacity:.25"></span>'}</div></div><div class="stc"><small>Starter</small>${starterBadge(g.st)}</div>`}
+  else if(g.ph==='count')top=`<div><h3>${safeText(possessiveName(w))} ${T.cr?'crib':'hand'}</h3>${known?`<ul class="cgl">${T.t.map(x=>`<li><b>${x[0]}</b> ${safeText(x[1])}</li>`).join('')||'<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${T.n}${g.chk?(g.chk.x===T.n?'':` (you said ${g.chk.x})`):''}</li></ul>`:g.chk?`<p class="cl">${safeText(seatName(w))} says <b>${g.chk.x}</b></p><p>${mugOn?(S.n===4?'Other team: check it, or call muggins by your name.':'Agree? Check it, or call muggins by your name.'):'Agree? Check it.'}</p>`:'<p>Count it out loud, then enter your total.</p>'}</div>${g.chk&&!g.chk.open?`<div class="mg"><button class="go" data-cg="chk">Check it</button>${[].map(q=>`<button class="dl" data-cg="mug:${q}" style="--c:var(--p${q});--t:var(--t${q})">Muggins: ${safeText(shortName(q))}</button>`).join('')}</div>`:''}`;
+  else top=v.out===1?`<div><h3>Counted out</h3><p>${safeText(sideOrTeamName(v.champ))} won at 121. See who had the higher total.</p></div><button class="go" data-cg="next">Final totals</button>`:`<div><h3>Hand finished</h3><p>${safeText(playerName((D+1)%S.n))} deals next.</p></div><button class="go" data-cg="next">Deal next hand</button>`;
+  $('cgMid').innerHTML=`<div class="cm">${top}</div><div class="cmf"><span>${safeText(over?'':g?g.msg:S.cside?'Digital cards: pass the phone on your turn.':'Digital cards: the phone lies flat between you.')}${!over&&v.out===1?`<em>Counting out: ${safeText(sideOrTeamName(v.champ))} won at 121.</em>`:!over&&g&&(g.ph==='crib'||g.ph==='play')?`<em>Double tap a card to ${g.ph==='crib'?'pick it for the crib':'play it'}.</em>`:''}</span></div>`;
   $('cgTools').innerHTML=`<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${cgToolsOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${cgToolsOpen?`<div class="tp"><button data-cg="undo"${cgU.length?'':' disabled'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button data-cg="full"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full}${document.fullscreenElement?'Leave full screen':'Full screen'}</button><button data-cg="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Scorecard</button><button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button></div>`:''}`;$('cgTools').style.cssText=`left:${cgBx[0]+3}px;top:${cgBx[1]+3}px`;
   cgFit()}
 function rtRender(){
   const v=gameNow(),done=v.won>=0,pick=!S.log.length,lay=cgLayout(),three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5],off=!guideOn()&&!pick,one=!done&&!pick&&guideOn()&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1;
   const tm=S.n===4&&!sideBySide(),duo=S.n===4&&sideBySide();
   $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{const sd=tm?sideOf(p):p,lk=!!scoringLock(sd,v),dl=!pick&&(tm?p===v.dealer:p===sideOf(v.dealer)),sub=($('s'+sd)?.textContent||'').split('\n')[0];
-    const keys=pick?(duo?[p,p+2]:[p]).map(i=>`<button class="dealme" data-real data-deal="${i}">${duo?esc(playerName(i))+' deals':'I deal first'}</button>`).join(''):quick.map(n=>`<button data-real data-p="${sd}" data-n="${n}"${done?' disabled':''}>+${n}</button>`).join('')+`<button class="pad" data-real data-p="${sd}" data-more${done?' disabled':''}>${PAD_ICON}${three?4:6}+</button>`;
-    return `<div class="seat rs${one&&!lk?' turn':''}${lk&&!pick&&!done?' idle':''}${col?' col':''}${hb?' hbar':''}${tm?' n4':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(duo?sideName(p):playerName(p))}</b>${dl?CARDS_ICON:''}<small>${pick?'':esc(sub)}</small><strong id="ss${p}">${v.score[sd]}</strong></div><div class="sb"><div class="rkeys${pick?' pk':''}" style="--q:${quick.length+1}">${keys}</div></div></div>`}).join('');
+    const keys=pick?(duo?[p,p+2]:[p]).map(i=>`<button class="dealme" data-real data-deal="${i}">${duo?safeText(playerName(i))+' deals':'I deal first'}</button>`).join(''):quick.map(n=>`<button data-real data-p="${sd}" data-n="${n}"${done?' disabled':''}>+${n}</button>`).join('')+`<button class="pad" data-real data-p="${sd}" data-more${done?' disabled':''}>${PAD_ICON}${three?4:6}+</button>`;
+    return `<div class="seat rs${one&&!lk?' turn':''}${lk&&!pick&&!done?' idle':''}${col?' col':''}${hb?' hbar':''}${tm?' n4':''}" id="seat${p}" style="${css}"><div class="sh"><b>${safeText(duo?sideName(p):playerName(p))}</b>${dl?CARDS_ICON:''}<small>${pick?'':safeText(sub)}</small><strong id="ss${p}">${v.score[sd]}</strong></div><div class="sb"><div class="rkeys${pick?' pk':''}" style="--q:${quick.length+1}">${keys}</div></div></div>`}).join('');
   const chips=off||pick||done?'':`<div class="rsteps">${Array.from({length:v.end},(_,i)=>`<span class="${i+1<v.step?'on':i+1===v.step?'cur':''}">${stepName(i+1,v.end)}</span>`).join('')}</div>`;
-  $('cgMid').innerHTML=`<div class="rt">${chips}<div><small class="rnow"${$('nowL').hidden?' hidden':''}>${pick?'':'Hand '+v.hand+' · '}${esc($('nowL').textContent)}</small><h3>${esc($('stepT').textContent)}</h3><p>${esc($('stepP').textContent)}</p></div>${pick?'':`<div class="rtb"><button data-cg="rundo" aria-label="${esc($('undo').getAttribute('aria-label')||'Back')}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>${esc($('undoT').textContent)}</button>${off?'':`<button data-cg="rrules" aria-label="Rules for this step" class="q">?</button>`}<button class="rn" data-cg="rnext">${esc($('next').textContent)}</button></div>${$('then').hidden?'':`<p class="rthen">${esc($('then').textContent)}</p>`}`}</div>`;
+  $('cgMid').innerHTML=`<div class="rt">${chips}<div><small class="rnow"${$('nowL').hidden?' hidden':''}>${pick?'':'Hand '+v.hand+' · '}${safeText($('nowL').textContent)}</small><h3>${safeText($('stepT').textContent)}</h3><p>${safeText($('stepP').textContent)}</p></div>${pick?'':`<div class="rtb"><button data-cg="rundo" aria-label="${safeText($('undo').getAttribute('aria-label')||'Back')}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>${safeText($('undoT').textContent)}</button>${off?'':`<button data-cg="rrules" aria-label="Rules for this step" class="q">?</button>`}<button class="rn" data-cg="rnext">${safeText($('next').textContent)}</button></div>${$('then').hidden?'':`<p class="rthen">${safeText($('then').textContent)}</p>`}`}</div>`;
   $('cgTools').innerHTML=`<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${cgToolsOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${cgToolsOpen?`<div class="tp"><button data-cg="full"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full}${document.fullscreenElement?'Leave full screen':'Full screen'}</button><button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button><button data-cg="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Scorecard</button><button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button></div>`:''}`;$('cgTools').style.cssText=`left:${cgBx[0]+3}px;top:${cgBx[1]+3}px`;
   cgFit()}
 function cgDraw(){
@@ -2679,7 +3478,7 @@ const doneText=v=>v.step>=v.end?'Next hand':['','Done dealing','Crib is filled',
 const thenText=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?v.out===1?'who had the higher total':`${playerName((v.dealer+1)%n)} deals`:s<4?['','fill the crib','turn the starter','play the cards'][s]:s===v.end-1?'count the crib':`count ${possessiveName((v.dealer+s-3)%n)} hand`)};
 const stepName=(i,end)=>i===1?'Deal':i===2||i===end?'Crib':i===3?'Cut':i===4?'Play':'Count';
 let nudgeT=0,nowKey='';
-const hideNudge=()=>{skHide();clearTimeout(nudgeT);nudgeDo=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
+const hideNudge=()=>{hideSkunk();clearTimeout(nudgeT);nudgeDo=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
 let freed='',nudgeDo=null;
 const locked=(p,go)=>{const v=gameNow(),l=scoringLock(p,v);if(!l)return false;hideNudge();
   $('nudgeT').textContent=l[0];$('nudgeB').hidden=!l[1];$('nudgeB').textContent=l[1];nudgeDo=l[2]?()=>{freed=stepKey(v)+':'+p;draw();go()}:()=>$('next').click();
@@ -2687,34 +3486,34 @@ const locked=(p,go)=>{const v=gameNow(),l=scoringLock(p,v);if(!l)return false;hi
 // The colours of the whole page, and the Menu's pickers for colours, themes and boards.
 // the background drives text and panels, the shade drives the track: nothing is plain white
 function look(){
-  const bg=pageBackground(),dark=lum(bg)<.19,on=dark?'#ffffff':'#12161c',r=document.documentElement.style,th=theme(),lane=themedTrack()?th.lane:grey(trackShade()),deep=lum(lane)<.16,pc=colourSet().colours;
-  const per=Object.fromEntries(pc.flatMap((c,i)=>[['p'+i,c],['t'+i,lum(c)>.4?'#12161c':'#fff'],['s'+i,lum(c)>.8?'#12161c':'#fff'],['q'+i,dark?(lum(c)<.2?mix(c,'#ffffff',.35):c):(lum(c)>.3?mix(c,'#000000',.42):c)]]));
-  const card=dark?(bg===BACKGROUNDS[0].colour?'#20252e':mix('#1a1e25',bg,.45)):'#eceef1';
-  const t={bg,on,card,ink:dark?'#f3f4f6':'#12161c',line:mix(card,dark?'#ffffff':'#000000',dark?.24:.2),go:dark?'#178643':'#13763b',lane,...per,edge:themedTrack()?th.edge:mix(lane,deep?'#ffffff':'#000000',deep?.3:.45),cut:lum(lane)<.3?'#ffffff':'#07090c',hole:themedTrack()?th.hole:lum(lane)<.055?'#c3cad4':'#07090c'};
+  const bg=pageBackground(),dark=brightnessOf(bg)<.19,on=dark?'#ffffff':'#12161c',r=document.documentElement.style,th=theme(),lane=themedTrack()?th.lane:greyAt(trackShade()),deep=brightnessOf(lane)<.16,pc=colourSet().colours;
+  const per=Object.fromEntries(pc.flatMap((c,i)=>[['p'+i,c],['t'+i,brightnessOf(c)>.4?'#12161c':'#fff'],['s'+i,brightnessOf(c)>.8?'#12161c':'#fff'],['q'+i,dark?(brightnessOf(c)<.2?mixColours(c,'#ffffff',.35):c):(brightnessOf(c)>.3?mixColours(c,'#000000',.42):c)]]));
+  const card=dark?(bg===BACKGROUNDS[0].colour?'#20252e':mixColours('#1a1e25',bg,.45)):'#eceef1';
+  const t={bg,on,card,ink:dark?'#f3f4f6':'#12161c',line:mixColours(card,dark?'#ffffff':'#000000',dark?.24:.2),go:dark?'#178643':'#13763b',lane,...per,edge:themedTrack()?th.edge:mixColours(lane,deep?'#ffffff':'#000000',deep?.3:.45),cut:brightnessOf(lane)<.3?'#ffffff':'#07090c',hole:themedTrack()?th.hole:brightnessOf(lane)<.055?'#c3cad4':'#07090c'};
   for(const k in t)r.setProperty('--'+k,t[k]);r.colorScheme=dark?'dark':'light';
-  pc.forEach((c,i)=>B.classList.toggle('lite'+i,lum(c)>.6));B.classList.toggle('scene',sceneryOn());
+  pc.forEach((c,i)=>pageBody.classList.toggle('lite'+i,brightnessOf(c)>.6));pageBody.classList.toggle('scene',sceneryOn());
   const cur=S.pal==='own'||S.pal==='theme'?S.pal:Object.hasOwn(COLOUR_SETS,S.pal)?S.pal:'classic';
   $('pal').innerHTML=[...Object.entries(COLOUR_SETS),['theme',themeColourSet()],['own',{name:'Pick your own',colours:ownColours()}]].map(([id,p])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span>${p.colours.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.name}</button>`).join('');
-  $('ownBox').hidden=cur!=='own';$('ownBox').innerHTML=cur!=='own'?'':sideNumbers().map(p=>`<div class="ownr"><b>${esc(S.n===4?'Team '+(p+1):playerName(p))}</b>${OWN_COLOURS.map((w,i)=>`<button data-own="${p},${i}" aria-label="${w.name}" aria-pressed="${ownColours()[p]===w.colour}" style="background:${w.colour}"></button>`).join('')}</div>`).join('');
+  $('ownBox').hidden=cur!=='own';$('ownBox').innerHTML=cur!=='own'?'':sideNumbers().map(p=>`<div class="ownr"><b>${safeText(S.n===4?'Team '+(p+1):playerName(p))}</b>${OWN_COLOURS.map((w,i)=>`<button data-own="${p},${i}" aria-label="${w.name}" aria-pressed="${ownColours()[p]===w.colour}" style="background:${w.colour}"></button>`).join('')}</div>`).join('');
   $('shp').checked=shapesOn();peek();
   const tb=h=>Object.entries(THEMES).filter(([,t])=>!!t.holiday===h).map(([id,t])=>`<button data-theme="${id}" aria-pressed="${id===themeId()}"><i style="background:linear-gradient(${id==='classic'?'#14171d,#14171d':t.sky.join(',')})"></i>${t.name}</button>`).join('');$('themes').innerHTML=tb(false);$('hols').innerHTML=tb(true);
   $('shapeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===boardShape()));$('themeS').textContent=`${th.name}, ${boardShape()==='classic'?'classic board':boardShape()}`;
   $('shadeL').hidden=$('shade').hidden=themedTrack();
-  const sb=$('sceneB');sb.setAttribute('aria-pressed',sceneryOn());sb.lastChild.textContent=th.sceneryName||'Scenery';sb.firstChild.style.cssText=`background:linear-gradient(${th.sky.join(',')});color:${lum(th.background)<.19?'#fff':'#12161c'}`;
+  const sb=$('sceneB');sb.setAttribute('aria-pressed',sceneryOn());sb.lastChild.textContent=th.sceneryName||'Scenery';sb.firstChild.style.cssText=`background:linear-gradient(${th.sky.join(',')});color:${brightnessOf(th.background)<.19?'#fff':'#12161c'}`;
   $('shade').value=trackShade();$('shadeS').textContent=trackShade()<30?'very dark':trackShade()<45?'dark gray':trackShade()<62?'gray':trackShade()<80?'light gray':'near white';
-  const hit=BACKGROUNDS.find(l=>l.colour===bg),tick=h=>lum(h)<.19?'#fff':'#12161c';
+  const hit=BACKGROUNDS.find(l=>l.colour===bg),tick=h=>brightnessOf(h)<.19?'#fff':'#12161c';
   $('lookS').textContent=sceneryOn()?(th.sceneryName||'Scenery'):hit?hit.name:'Your color';
   $('looks').querySelectorAll('[data-bg]').forEach(b=>b.setAttribute('aria-pressed',!sceneryOn()&&b.dataset.bg===bg));
   const own=$('mine'),i=own.querySelector('i');own.setAttribute('aria-pressed',!hit&&!sceneryOn());i.style.cssText=hit||sceneryOn()?'background:conic-gradient(#e33,#fb3,#3b5,#2ad,#63d,#e33)':`background:${bg};color:${tick(bg)}`;
   $('mix').hidden=sceneryOn()||!!hit&&!mixing;$('mixN').textContent=hit?`Starting from ${hit.name}. Slide to change it.`:'Your own color. Slide to change it.';
-  if(!sliding)hsl=toHsl(bg);
-  const [h,sa,l]=hsl,g=f=>`linear-gradient(90deg,${f.map(q=>toHex(...q)).join()})`;
+  if(!sliding)hsl=slidersFromColour(bg);
+  const [h,sa,l]=hsl,g=f=>`linear-gradient(90deg,${f.map(q=>colourFromSliders(...q)).join()})`;
   [['mixH',h,g([0,60,120,180,240,300,360].map(x=>[x,Math.max(sa,35),Math.max(l,55)]))],['mixS',sa,g([[h,0,l],[h,50,l],[h,100,l]])],['mixL',l,g([8,54,100].map(x=>[h,sa,x]))]].forEach(([id,x,t])=>{$(id).value=x;$(id).style.setProperty('--g',t)});
 }
 // The Menu: opening it, its little preview board, and the digital-cards choices.
 let hsl=[0,0,0],mixing=false,sliding=false;
 // the little board in the Menu: shows the colours, the track and, when they are on, the peg shapes
-const peek=()=>{const ks=sideNumbers(),at=i=>18+i*11+Math.floor(i/5)*7,row=(y,p,n)=>`<path d="M14 ${y}H326" stroke="var(--edge)" stroke-width="17" stroke-linecap="round"/><path d="M14 ${y}H326" stroke="var(--lane)" stroke-width="15" stroke-linecap="round"/><path d="M14 ${y}H${at(n)}" stroke="var(--p${p})" stroke-width="15" stroke-linecap="round"/>${Array.from({length:25},(_,i)=>`<circle cx="${at(i)}" cy="${y}" r="2.6" fill="var(--hole)"/>`).join('')}<g transform="translate(${at(n)} ${y})">${SHAPE(p,shapesOn()?7.5:8,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2"`)}</g>`;
+const peek=()=>{const ks=sideNumbers(),at=i=>18+i*11+Math.floor(i/5)*7,row=(y,p,n)=>`<path d="M14 ${y}H326" stroke="var(--edge)" stroke-width="17" stroke-linecap="round"/><path d="M14 ${y}H326" stroke="var(--lane)" stroke-width="15" stroke-linecap="round"/><path d="M14 ${y}H${at(n)}" stroke="var(--p${p})" stroke-width="15" stroke-linecap="round"/>${Array.from({length:25},(_,i)=>`<circle cx="${at(i)}" cy="${y}" r="2.6" fill="var(--hole)"/>`).join('')}<g transform="translate(${at(n)} ${y})">${pegShape(p,shapesOn()?7.5:8,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2"`)}</g>`;
   $('peek').setAttribute('viewBox',`0 0 340 ${16+ks.length*18}`);$('peek').innerHTML=ks.map(p=>row(17+p*18,p,[9,5,13][p])).join('')};
 const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guideOn();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('dc').checked=!!S.cards;$('dc').disabled=S.n===4;$('dcs').checked=!!S.cself;$('dcv').checked=!!S.cside;$('dcm').checked=S.cmug!==false;cgMenu();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
 function cgMenu(){const on=cardsOn(),four=S.n===4,P=(sel,v)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===v||b.dataset.seat===v||b.dataset.cnt===v));
@@ -2754,24 +3553,24 @@ const press=k=>{const b=$('keys10').querySelector(`[data-d="${k}"]`);if(!b||b.di
 // ---- panels, steps and sheets ----
 let shape='';
 function frame(){
-  B.dataset.n=S.n;B.dataset.k=sideCount();const sk=S.n+S.pal+shapesOn()+ownColours();if(shape===sk)return;shape=sk;
+  pageBody.dataset.n=S.n;pageBody.dataset.k=sideCount();const sk=S.n+S.pal+shapesOn()+ownColours();if(shape===sk)return;shape=sk;
   const three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5];
   const low=three?4:6;$('grid').innerHTML=Array.from({length:30-low},(_,i)=>`<button data-n="${i+low}">${i+low}</button>`).join('');
   $('pls').innerHTML=sideNumbers().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${PAD_ICON}${three?4:6}+</button></div></section>`).join('');
   const C=sideColourNames();
-  $('names').innerHTML=[...Array(S.n).keys()].map(i=>`<label class="c${sideOf(i)}" for="n${i}">${S.n===4?`${i+1}. ${C[sideOf(i)]} team`:`${S.n===3?i+1+'. ':''}${C[i]} pegs`}<input id="n${i}" data-name="${i}" maxlength="12" autocomplete="off" value="${esc(S.names[i])}"></label>`).join('');
+  $('names').innerHTML=[...Array(S.n).keys()].map(i=>`<label class="c${sideOf(i)}" for="n${i}">${S.n===4?`${i+1}. ${C[sideOf(i)]} team`:`${S.n===3?i+1+'. ':''}${C[i]} pegs`}<input id="n${i}" data-name="${i}" maxlength="12" autocomplete="off" value="${safeText(S.names[i])}"></label>`).join('');
   $('pick').innerHTML=[...Array(S.n).keys()].map(i=>`<button data-deal="${i}" style="background:var(--p${sideOf(i)});color:var(--t${sideOf(i)})"></button>`).join('');
 }
 // long names shrink to fit their button rather than being cut off
 const fit=()=>{for(const b of [$('next'),$('nudgeT'),$('moreT'),$('crib').querySelector('b'),...$('pick').children,...document.querySelectorAll('.nm b:not(.d),.nm b.d span')]){if(!b)continue;b.style.fontSize='';let z=parseFloat(getComputedStyle(b).fontSize);while(b.clientWidth&&z>10&&(b.scrollWidth>b.clientWidth||b.scrollHeight>b.clientHeight+1))b.style.fontSize=(z-=1)+'px'}};
 function draw(){cgDraw();
-  cancelAnimationFrame(cnt);frame();if(!S.log.length)starter={h:'',c:null};
+  cancelAnimationFrame(countUpFrame);frame();if(!S.log.length)starter={h:'',c:null};
   const v=gameNow(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
-  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${esc(possessiveName(v.dealer))}<i> crib</i></b>`;
+  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${safeText(possessiveName(v.dealer))}<i> crib</i></b>`;
     const hs=done?null:winningStreak();
   for(const p of sideNumbers()){
     const w=gamesWon(p,v),go=v.out?(p===v.champ?'Won at 121':'Counting out'):v.score[p]>=GOAL?'Winner':`${GOAL-v.score[p]} to go`;
-    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${SHP(p)}<span>${esc(playerName(i))}</span>${CARDS_ICON}</b>`:`<b>${SHP(p)}${esc(playerName(i))}</b>`).join('');
+    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${shapeIcon(p)}<span>${safeText(playerName(i))}</span>${CARDS_ICON}</b>`:`<b>${shapeIcon(p)}${safeText(playerName(i))}</b>`).join('');
     $('o'+p).textContent=v.score[p];$('s'+p).textContent=go+(hs&&hs.p===p?`\n${hs.c} in a row`:w?`\n${w} won`:'');
     const pl=$('pl'+p);pl.classList.toggle('deal',!pick&&p===sideOf(v.dealer));pl.classList.toggle('rest',!!scoringLock(p,v));pl.classList.toggle('now',!done&&!pick&&guideOn()&&!scoringLock(p,v)&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1);
     pl.querySelectorAll('.keys button').forEach(b=>{b.disabled=done;b.setAttribute('aria-label',b.dataset.n?`${sideName(p)} plus ${b.dataset.n}`:`${sideName(p)}, ${S.n===3?4:6} points or more`)});
@@ -2779,7 +3578,7 @@ function draw(){cgDraw();
   }
   // steps
   const [tt,tp]=done?[v.won===2&&pacerOn()?`${pacerName()} wins`:`${sideName(v.won)} ${S.n===4?'win':'wins'}`,'First to 121. Play again when you’re ready.']:guideOn()||pick?stepText(v):v.out===1?[`${shortName(v.champ)} won at 121`,'Add the rest of this hand, then tap Final totals.']:standing(v);
-  const off=!guideOn()&&!pick;B.classList.toggle('off',off);B.classList.toggle('picking',pick);B.classList.toggle('over',done);$('bar').hidden=$('rulesB').hidden=off;
+  const off=!guideOn()&&!pick;pageBody.classList.toggle('off',off);pageBody.classList.toggle('picking',pick);pageBody.classList.toggle('over',done);$('bar').hidden=$('rulesB').hidden=off;
   $('nowL').hidden=off||done;$('nowL').textContent=pick?'Before you start':v.out===1?`Counting out, step ${v.step} of ${v.end}`:`Now, step ${v.step} of ${v.end}`;$('then').hidden=off||done||pick;$('then').textContent=thenText(v);
   const key=S.games.length+':'+v.hand+':'+v.step;if(nowKey&&key!==nowKey&&!off&&!done){const y=$('say');y.classList.remove('in');void y.offsetWidth;y.classList.add('in')}nowKey=key;
   $('stepT').textContent=tt;$('stepP').textContent=tp;
@@ -2789,13 +3588,13 @@ function draw(){cgDraw();
   if(!pick){$('undoT').textContent=last.h?'Undo hand':last.s||last.o?'Back':`Undo +${last.n+(last.x||0)}`;$('undo').setAttribute('aria-label',last.h?'Undo next hand':last.s||last.o?'Back':`Undo ${shortName(last.p)} +${last.n}`)}
   $('next').textContent=done?'Play again':v.out===1&&!(guideOn()&&v.step<v.end)?'Final totals':guideOn()?doneText(v):'Next hand';
   showDistanceToGo(v);if($('menu').open)peek();
-  fit();raceDraw();if(tableOn()&&!cardsOn())rtRender();
+  fit();drawRaceView();if(tableOn()&&!cardsOn())rtRender();
   // menu
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.n));
   $('segN').textContent=arm[0]==='c'?`This starts a new game. Tap ${arm[1]} players again to confirm.`:['Tap a name to change it.','Enter names in order around the table, going left.','Go around the table to the left. Partners sit across from each other.'][S.n-2];
   const pg=finishedGames();
   $('gamesS').textContent=pg.length?sideNumbers().map(p=>`${shortName(p)}: ${gamesWon(p)}`).join(', '):`none yet with ${S.n}`;
-  $('games').innerHTML=pg.length?`<div id="gameL">${pg.map((x,i)=>{const l=[].concat(x.s).map(Number);return `<button data-g="${S.games.indexOf(x)}"${x.log?'':' disabled'}><span>${i+1}. ${esc(sideName(x.w))}${S.n!==3&&skunkKind(l[0])?', '+skunkKind(l[0]):''}</span><small>121 to ${l.join(' and ')}${x.log?' ›':''}</small></button>`}).reverse().join('')}</div>`:'<p>Finished games will be listed here.</p>';
+  $('games').innerHTML=pg.length?`<div id="gameL">${pg.map((x,i)=>{const l=[].concat(x.s).map(Number);return `<button data-g="${S.games.indexOf(x)}"${x.log?'':' disabled'}><span>${i+1}. ${safeText(sideName(x.w))}${S.n!==3&&skunkKind(l[0])?', '+skunkKind(l[0]):''}</span><small>121 to ${l.join(' and ')}${x.log?' ›':''}</small></button>`}).reverse().join('')}</div>`:'<p>Finished games will be listed here.</p>';
   $('fresh').textContent=arm==='fresh'?'Tap to restart':'Restart game';
   $('wipe').textContent=arm==='wipe'?'Tap to clear':'Clear wins';
   $('fresh').disabled=pick;$('wipe').disabled=!S.games.length;
@@ -2805,7 +3604,7 @@ function draw(){cgDraw();
 function openCard(g,jump){
   const v=gameNow(),now=!g,won=now?v.won:g.w,score=now?v.snap||v.score:null;
   $('winSk').hidden=true;
-  if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skArt(low<61?'wink':'sorry',false,low<61?2:1)}
+  if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skunkPicture(low<61?'wink':'sorry',false,low<61?2:1)}
     const rest=sideNumbers().filter(p=>p!==won),a=p=>{const s=skunkKind(score[p]);return s?`, a ${s}`:''};
     const pw=won===2&&pacerOn();
     $('winT').textContent=pw?`${pacerName()} wins!`:S.n===4?`${shortName(won)} team wins!`:`${playerName(won)} wins!`;
@@ -2813,7 +3612,7 @@ function openCard(g,jump){
   else if(now){$('winT').textContent='Scorecard';$('winP').textContent=S.log.length?`Hand ${v.hand}, so far`:'New game'}
   else if(g.pz){$('winT').textContent='The pacer won';$('winP').textContent=`You finished on ${[].concat(g.s).map(Number).join(' and ')}`}
   else{$('winT').textContent=`${S.n===4?shortName(g.w)+' team':playerName(g.w)} won`;$('winP').textContent=`121 to ${[].concat(g.s).map(Number).join(' and ')}`}
-  $('card').innerHTML=now?scorecard(S.log,S.n,S.first):scorecard(g.log,g.n,g.first||0);
+  $('card').innerHTML=now?scorecardMarkup(S.log,S.n,S.first):scorecardMarkup(g.log,g.n,g.first||0);
   $('winB').hidden=!(now&&won>=0);$('keep').hidden=!(now&&won>=0&&won===v.champ&&!v.out&&!(won===2&&pacerOn())&&!(cardsOn()&&S.cg?S.cg.ph==='done'&&!(S.cg.pend||[]).length:guideOn()&&v.step>=v.end));if(!$('win').open)$('win').showModal();$('win').scrollTop=0;if(jump)$('byHand')?.scrollIntoView()}
 function finish(party=true){const v=gameNow();if(v.won<0||document.querySelector('dialog[open]'))return;openCard();if(party&&!v.out)confetti(v.won)}
 // The game and settings kept on the device: a new game, reading a saved one safely, saving.
@@ -2859,12 +3658,12 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let arm='',armT=0;
 const setArm=id=>{clearTimeout(armT);arm=id;if(id)armT=setTimeout(()=>{arm='';draw()},4000)};
 const change=land=>{hideNudge();save();draw();movePegs(true,()=>{land?.();finish()})};
-const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shake(e.n);puff(p);if(line)skShow(p,line,'','open',true,2800);else skWarn()});
-  const w=gameNow();fly(from,p,e.n);countUp(p,v.score[p],w.score[p]);
+const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shakeBoard(e.n);puffAtPeg(p);if(line)showSkunk(p,line,'','open',true,2800);else warnOfSkunk()});
+  const w=gameNow();flyPoints(from,p,e.n);countUpScore(p,v.score[p],w.score[p]);
   if(sceneryOn()&&theme().monsterPegs&&!effectsOff())for(const i of [0,1]){const m=$('g'+p+i);if(m){m.classList.remove('chomp');void m.getBoundingClientRect();m.classList.add('chomp');setTimeout(()=>m.classList.remove('chomp'),1800)}}
-  if(n>=12&&w.won<0)flash(p,`${shortName(p)} +${n}!`);
-  if(line)alertMsg(p,`${shortName(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
-  const now=lastLeader(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)alertMsg(now,`${shortName(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
+  if(n>=12&&w.won<0)flashWords(p,`${shortName(p)} +${n}!`);
+  if(line)showBanner(p,`${shortName(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
+  const now=lastLeader(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)showBanner(now,`${shortName(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
   $('live').textContent=`${sideName(p)} ${w.score[p]}`};
 const undo=()=>{$('win').close();if(cardsOn()&&S.cg)return cgUndo();S.log.pop();change()};
 const again=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
@@ -2908,7 +3707,7 @@ function cgTake(){const g=S.cg;if(g.ph!=='count')return;const w=whoCounts(),{cr,
   g.ci++;if(g.ci>g.n)g.ph='done';S.log.push({s:1});change()}
 function cgNextHand(){const g=S.cg;if(!g||g.ph!=='done'||gameIsOver())return;if(gameNow().out===1){cgSnap();S.log.push({o:2});return change()}const v=gameNow(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
   if(gameIsOver()){S.cg.msg=`${pacerName()} got there first.`;change();return}
-  S.log.push({s:1});cgDeal();change();if(nx.z)alertMsg(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);skWarn()}
+  S.log.push({s:1});cgDeal();change();if(nx.z)showBanner(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);warnOfSkunk()}
 function cgCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return;const key=p+':'+c,now=Date.now(),up=cgTap[1]===key&&now-cgTap[0]<450;cgTap=up?[0,'']:[now,key];clearTimeout(cgPend);const later=ms=>{cgPk[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())cgRender()},ms+50)};
   const act=g.ph==='crib'?!g.sent[p]:g.ph==='play'&&g.turn===p;
   if(up&&act){
@@ -2918,7 +3717,7 @@ function cgCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return
   if(g.ph==='crib'&&g.sel[p].includes(c)){cgPend=setTimeout(()=>{if(S.cg&&cardsOn()){later(1000);cgRender()}},330);return}
   later(1000);el.classList.add('pk')}
 // Buttons that are made once from the tables when the page opens.
-$('looks').innerHTML=`<button id="sceneB"><i>${TICK_ICON}</i><span>Scenery</span></button>`+BACKGROUNDS.map(({name:n,colour:h})=>`<button data-bg="${h}"><i style="background:${h};color:${lum(h)<.19?'#fff':'#12161c'}">${TICK_ICON}</i>${n}</button>`).join('')+`<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
+$('looks').innerHTML=`<button id="sceneB"><i>${TICK_ICON}</i><span>Scenery</span></button>`+BACKGROUNDS.map(({name:n,colour:h})=>`<button data-bg="${h}"><i style="background:${h};color:${brightnessOf(h)<.19?'#fff':'#12161c'}">${TICK_ICON}</i>${n}</button>`).join('')+`<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
 $('ranks').innerHTML=RANKS.slice(1).map((t,i)=>`<button data-r="${i+1}">${t}</button>`).join('');
 $('suits').innerHTML=SUIT_MARKS.map((p,i)=>`<button data-u="${i}" class="${i%2?'red':''}" aria-label="${SUIT_NAMES[i]}">${p}</button>`).join('');
 $('keys10').innerHTML=[1,2,3,4,5,6,7,8,9,'back',0,'ok'].map(k=>`<button data-d="${k}"${k==='back'?' aria-label="Erase"':k==='ok'?' aria-label="Add points"':''}>${k==='back'?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5H9l-6.5 7L9 19h11.5A1.5 1.5 0 0 0 22 17.5v-11A1.5 1.5 0 0 0 20.5 5z"/><path d="m17 9.5-5 5M12 9.5l5 5"/></svg>`:k==='ok'?TICK_ICON:k}</button>`).join('');
@@ -2951,18 +3750,18 @@ $('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target
 $('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();const l=S.log[S.log.length-1];if(!l)return;hideNudge();$('undo').classList.add('arm');
   $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,5000)};$('winU').onclick=undo;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)cgSnap();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>add(p,n,k))}change()};$('again').onclick=again;$('open').onclick=()=>menu();
 $('next').onclick=()=>{const v=gameNow();if(v.won>=0)return again();const next=guideOn()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missedCount(v);if(next.h&&pacerOn())next.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(next);change();
-  if(next.z){const w=gameNow(),rel=sideNumbers().map(p=>{const d=w.pace-w.score[p];return d?`${Math.abs(d)} ${d>0?'ahead of':'behind'} ${shortName(p)}`:`level with ${shortName(p)}`}).join(', ');if(w.won<0)alertMsg(2,`${pacerName()} moves ${next.z}`,`Now on ${w.pace}: ${rel}`)}
+  if(next.z){const w=gameNow(),rel=sideNumbers().map(p=>{const d=w.pace-w.score[p];return d?`${Math.abs(d)} ${d>0?'ahead of':'behind'} ${shortName(p)}`:`level with ${shortName(p)}`}).join(', ');if(w.won<0)showBanner(2,`${pacerName()} moves ${next.z}`,`Now on ${w.pace}: ${rel}`)}
   if(miss){$('nudgeT').textContent=miss;$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,7000)}
-  if(next.h){const z=winningStreak(),c=comeback();if(z)flash(z.p,`${shortName(z.p)}: ${z.c} hands in a row!`);if(c)alertMsg(c.p,`${shortName(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);skWarn()}};
+  if(next.h){const z=winningStreak(),c=comeback();if(z)flashWords(z.p,`${shortName(z.p)}: ${z.c} hands in a row!`);if(c)showBanner(c.p,`${shortName(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);warnOfSkunk()}};
 $('nudgeB').onclick=e=>{e.stopPropagation();if(nudgeDo){const f=nudgeDo;hideNudge();f()}else undo()};
-$('raceB').onclick=()=>flip($('race').hidden);
-$('board').addEventListener('click',e=>{if(!e.target.closest('button'))flip($('race').hidden)});
+$('raceB').onclick=()=>showRaceView($('race').hidden);
+$('board').addEventListener('click',e=>{if(!e.target.closest('button'))showRaceView($('race').hidden)});
 $('fx').onchange=e=>{S.fx=e.target.checked;save()};
 $('pc').onchange=e=>{S.pacer=e.target.checked;save();draw();drawBoard()};
 $('dc').onchange=e=>{S.cards=e.target.checked;if(S.cards){S.cself=true;$('dcs').checked=true}else S.cg=null;cgU=[];cgMenu();save();look();draw();drawBoard()};
 $('dcs').onchange=e=>{S.cself=e.target.checked;if(S.cg)delete S.cg.chk;cgMenu();save();draw()};
 $('dcv').onchange=e=>{S.cside=e.target.checked;save();draw()};$('dcm').onchange=e=>{S.cmug=e.target.checked;save();draw()};
-let skM=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)skHide();const h=$('skHi');clearTimeout(skM);h.innerHTML=skArt(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skM=setTimeout(()=>{h.hidden=true},2400)};
+let skM=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)hideSkunk();const h=$('skHi');clearTimeout(skM);h.innerHTML=skunkPicture(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skM=setTimeout(()=>{h.hidden=true},2400)};
 $('shp').onchange=e=>{S.shapes=e.target.checked;save();look();draw();drawBoard()};
 const rules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
 $('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openCard()};
@@ -2974,7 +3773,7 @@ look();
 $('shade').oninput=e=>{S.shade=+e.target.value;save();look()};
 $('mine').onclick=()=>{mixing=true;look();$('mix').scrollIntoView({block:'nearest'})};
 $('menu').addEventListener('close',()=>{mixing=false;look()});
-['mixH','mixS','mixL'].forEach((id,i)=>$(id).oninput=e=>{hsl[i]=+e.target.value;S.bg=toHex(...hsl);save();sliding=true;look();sliding=false});
+['mixH','mixS','mixL'].forEach((id,i)=>$(id).oninput=e=>{hsl[i]=+e.target.value;S.bg=colourFromSliders(...hsl);save();sliding=true;look();sliding=false});
 // full screen is the same screen without the browser around it; hidden where the browser or app has none
 const showFull=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})}catch(e){$('full').hidden=true}};
@@ -3046,8 +3845,8 @@ const start=d=>{
     S=newGame();mended=['The saved game could not be shown, so a new one was started.'];look();draw();drawBoard()}
   if(mended.length){
     if(raw!==null)try{localStorage.setItem(KEY+'-unread',raw)}catch(e){}   // what was there is kept beside the game, so nothing is lost
-    save();alertMsg(0,'Saved game put right',mended.join(' '),9000)}
-  const ro=new ResizeObserver(()=>{drawBoard();fit();raceDraw();cgFit()});ro.observe($('board'));
+    save();showBanner(0,'Saved game put right',mended.join(' '),9000)}
+  const ro=new ResizeObserver(()=>{drawBoard();fit();drawRaceView();cgFit()});ro.observe($('board'));
 };
 hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});

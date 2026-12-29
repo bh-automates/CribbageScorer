@@ -13,8 +13,8 @@ const start=d=>{
     S=newGame();mended=['The saved game could not be shown, so a new one was started.'];look();draw();drawBoard()}
   if(mended.length){
     if(raw!==null)try{localStorage.setItem(KEY+'-unread',raw)}catch(e){}   // what was there is kept beside the game, so nothing is lost
-    save();alertMsg(0,'Saved game put right',mended.join(' '),9000)}
-  const ro=new ResizeObserver(()=>{drawBoard();fit();raceDraw();cgFit()});ro.observe($('board'));
+    save();showBanner(0,'Saved game put right',mended.join(' '),9000)}
+  const ro=new ResizeObserver(()=>{drawBoard();fit();drawRaceView();cgFit()});ro.observe($('board'));
 };
 hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});

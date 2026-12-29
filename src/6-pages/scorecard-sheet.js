@@ -3,7 +3,7 @@
 function openCard(g,jump){
   const v=gameNow(),now=!g,won=now?v.won:g.w,score=now?v.snap||v.score:null;
   $('winSk').hidden=true;
-  if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skArt(low<61?'wink':'sorry',false,low<61?2:1)}
+  if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skunkPicture(low<61?'wink':'sorry',false,low<61?2:1)}
     const rest=sideNumbers().filter(p=>p!==won),a=p=>{const s=skunkKind(score[p]);return s?`, a ${s}`:''};
     const pw=won===2&&pacerOn();
     $('winT').textContent=pw?`${pacerName()} wins!`:S.n===4?`${shortName(won)} team wins!`:`${playerName(won)} wins!`;
@@ -11,6 +11,6 @@ function openCard(g,jump){
   else if(now){$('winT').textContent='Scorecard';$('winP').textContent=S.log.length?`Hand ${v.hand}, so far`:'New game'}
   else if(g.pz){$('winT').textContent='The pacer won';$('winP').textContent=`You finished on ${[].concat(g.s).map(Number).join(' and ')}`}
   else{$('winT').textContent=`${S.n===4?shortName(g.w)+' team':playerName(g.w)} won`;$('winP').textContent=`121 to ${[].concat(g.s).map(Number).join(' and ')}`}
-  $('card').innerHTML=now?scorecard(S.log,S.n,S.first):scorecard(g.log,g.n,g.first||0);
+  $('card').innerHTML=now?scorecardMarkup(S.log,S.n,S.first):scorecardMarkup(g.log,g.n,g.first||0);
   $('winB').hidden=!(now&&won>=0);$('keep').hidden=!(now&&won>=0&&won===v.champ&&!v.out&&!(won===2&&pacerOn())&&!(cardsOn()&&S.cg?S.cg.ph==='done'&&!(S.cg.pend||[]).length:guideOn()&&v.step>=v.end));if(!$('win').open)$('win').showModal();$('win').scrollTop=0;if(jump)$('byHand')?.scrollIntoView()}
 function finish(party=true){const v=gameNow();if(v.won<0||document.querySelector('dialog[open]'))return;openCard();if(party&&!v.out)confetti(v.won)}

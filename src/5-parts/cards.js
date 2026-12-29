@@ -1,4 +1,18 @@
 // A playing card: face up, face down, and the small ones in a seat's header.
-const cFace=c=>`<span class="cf${cardSuit(c)%2?' red':''}"><b>${RANKS[cardRank(c)]}</b>${SUIT_MARKS[cardSuit(c)]}${SUIT_MARKS[cardSuit(c)].replace('class="pip"','class="pip gh"')}</span>`,cShow=(c,cls='',w)=>`<span class="cd up ${cls}"${w?` style="--cw:${w}px"`:''} role="img" aria-label="${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}">${cFace(c)}</span>`,cBack=(w,lab)=>`<span class="cd" style="--cw:${w}px" role="img" aria-label="${lab}"></span>`;
-const cMini=(c,st)=>`<span class="mc${cardSuit(c)%2?' red':''}${st?' st':''}" role="img" aria-label="${st?'Starter: ':''}${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}"><b>${RANKS[cardRank(c)]}</b>${SUIT_MARKS[cardSuit(c)]}</span>`;
-const cStart=c=>`<span class="sp${cardSuit(c)%2?' red':''}" role="img" aria-label="Starter: ${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}">${RANKS[cardRank(c)]}<i>${'♠♥♣♦'[cardSuit(c)]}</i></span>`;
+// A card is a number from 0 to 51: cardRank and cardSuit in 4-model say which. Suits 1 and 3 are red.
+
+// what is printed on a card: its rank and its suit mark, and a large faint copy of the mark in the corner
+const cardFace = card =>
+    `<span class="cf${cardSuit(card) % 2 ? ' red' : ''}"><b>${RANKS[cardRank(card)]}</b>${SUIT_MARKS[cardSuit(card)]}${SUIT_MARKS[cardSuit(card)].replace('class="pip"', 'class="pip gh"')}</span>`,
+  // a whole card, face up. width in pixels, when it is not the usual size
+  cardFaceUp = (card, extraClass = '', width) =>
+    `<span class="cd up ${extraClass}"${width ? ` style="--cw:${width}px"` : ''} role="img" aria-label="${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}">${cardFace(card)}</span>`,
+  // a card's back. The label is what a screen reader says
+  cardFaceDown = (width, label) =>
+    `<span class="cd" style="--cw:${width}px" role="img" aria-label="${label}"></span>`;
+// a small card for a seat's header
+const smallCard = (card, isStarter) =>
+  `<span class="mc${cardSuit(card) % 2 ? ' red' : ''}${isStarter ? ' st' : ''}" role="img" aria-label="${isStarter ? 'Starter: ' : ''}${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}"><b>${RANKS[cardRank(card)]}</b>${SUIT_MARKS[cardSuit(card)]}</span>`;
+// the starter, as a rank and a suit symbol
+const starterBadge = card =>
+  `<span class="sp${cardSuit(card) % 2 ? ' red' : ''}" role="img" aria-label="Starter: ${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}">${RANKS[cardRank(card)]}<i>${'♠♥♣♦'[cardSuit(card)]}</i></span>`;
