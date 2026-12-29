@@ -694,6 +694,16 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
             self.ok(f'every theme draws on every board ({len(themes) - 1} themes and the starry night, {len(shapes)} boards, 2 and 3 tracks, upright and sideways: {count} boards)',
                     not bad and len(themes) >= 21 and len(shapes) == 3, bad[:4])
             self.ok('on every one of them, score N is on hole N, for every N from the start holes to 120', not far, far[:4])
+        with self.part('the finish mark'):
+            pg = self.page(game(2))
+            pg.click('#open')
+            marks = {}
+            for theme, _ in themes[:-1]:
+                pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click()")
+                marks[theme] = pg.evaluate("""(()=>{const s=document.getElementById('svg').innerHTML;return s.includes('l15 5-15 6Z')?'flag':s.includes('stroke-dasharray="3.5 3.5"')?'line':''})()""")
+            odd = {t: m for t, m in marks.items() if m != {'golf': 'flag', 'snow': 'flag', 'race': 'line'}.get(t, '')}
+            self.ok('the finish mark is a flag for golf and snow, a finish line for the race, and plain for the rest', not odd and len(marks) >= 20, f'wrong: {odd}')
+            pg.context.close()
         # walk the pegs by real points, one board of each shape: one track a hole at a time, the other in fives
         walk = """(()=>{const out=[],read=%s;const tap=(p,n)=>document.querySelector('#pl'+p+' [data-n="'+n+'"]').click();
 for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(0,1);out.push(read().pegs);return out})()""" % BOARD[:-2]
@@ -923,6 +933,23 @@ def files(failed):
         built = subprocess.run([sys.executable, 'build.py', '--check'], cwd=ROOT, capture_output=True, text=True)
         ok('the published page matches src/', built.returncode == 0, (built.stderr or built.stdout).strip()[-300:])
         n = 3
+        # every row of the theme table must find what it points at: its drawing, its pictures, its pacer
+        read = lambda name: open(os.path.join(ROOT, 'src', name), encoding='utf-8').read()
+        themes, lost = read('3-tables/themes.js'), []
+        rows = re.findall(r'^  (\w+): \{\n(.*?)^  \},', themes, re.S | re.M)
+        drawings = set(re.findall(r'^  (\w+)\(\{W,H', read('5-parts/backdrops.js'), re.M))
+        pictures = set(re.findall(r"(?:^const ART=\{|^ )(\w+):'", read('3-tables/pictures.js'), re.M))
+        pacers = set(re.findall(r"(\w+):\['", read('3-tables/pacers.js')))
+        for theme, row in rows:
+            if theme not in drawings:
+                lost.append(f'{theme} has no drawing in 5-parts/backdrops.js')
+            named = re.findall(r"'(\w+)'", ' '.join(re.findall(r'\b(?:props|u|g|s): \[(.*?)\]', row))) + re.findall(r"focal: '(\w+)'", row)
+            lost += [f'{theme} names the picture {x}, which is not in pictures.js' for x in sorted(set(named) - pictures)]
+            lost += [f'{theme} names the pacer {x}, which is not in pacers.js' for x in re.findall(r"pacer: '(\w+)'", row) if x not in pacers]
+        lost += [f'the drawing {d} belongs to no theme' for d in sorted(drawings - {t for t, _ in rows})]
+        ok(f'every theme has its backdrop drawing, and every picture and pacer a theme names exists ({len(rows)} themes, {len(pictures)} pictures)',
+           not lost and len(rows) >= 20, lost[:5])
+        n = 4
     kb = len(gzip.compress(open(os.path.join(ROOT, 'index.html'), 'rb').read(), 9)) / 1024
     ok(f'the page is {kb:.0f} KB over the wire (limit {MAX_GZIP_KB})', kb <= MAX_GZIP_KB, 'if the growth is wanted, raise MAX_GZIP_KB in tools/check.py')
     named = set(re.findall(r"'([\w.-]+\.(?:html|png|webmanifest))'", open(os.path.join(ROOT, 'sw.js')).read()))

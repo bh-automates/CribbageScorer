@@ -461,40 +461,207 @@ const ART={fire:'<ellipse cy="40" rx="42" ry="8" fill="#f47a20" opacity=".2"/><p
  scarecrow:'<path d="M0 46V-6M-30-4H30" stroke="#8a6d4c" stroke-width="6" stroke-linecap="round"/><path d="M-16-6h32l4 30h-40Z" fill="#c8553d"/><path d="M-30-8h14v10h-14zM16-8h14v10H16z" fill="#c8553d"/><path d="M-10 24v10M10 24v10" stroke="#3d5a8a" stroke-width="8"/><circle cy="-20" r="13" fill="#f0d9a0"/><path d="M-18-28h36l-8-8h-20zM-12-36h24v-8h-24z" fill="#6b4a2c"/><circle cx="-4" cy="-21" r="1.8" fill="#222"/><circle cx="5" cy="-21" r="1.8" fill="#222"/><path d="M-5-14q5 3 10 0" stroke="#222" stroke-width="1.5" fill="none"/>',
  snowpile:'<circle cx="-14" cy="34" r="12" fill="#fff" stroke="#8fa9c0" stroke-width="2"/><circle cx="12" cy="34" r="12" fill="#fff" stroke="#8fa9c0" stroke-width="2"/><circle cx="-1" cy="16" r="12" fill="#fff" stroke="#8fa9c0" stroke-width="2"/>',
  moon:'<path d="M14-40a40 40 0 1 0 26 62A32 32 0 0 1 14-40Z" fill="#f4e9b8"/>'};
-// The themes: colours, pegs, pictures and where they go, and the pacer.
-// themes: a backdrop, a track skin and props; any theme works on any board shape
-const THEMES={classic:{n:'Classic',sc:'Starry night',shape:'classic',bg:'#0b1026',sky:['#070b1d','#1b2450'],lane:'#333d63',edge:'#8e9bd0',hole:'#05070f',puff:'#ffffff'},
- hike:{n:'Mountain hike',shape:'hill',bg:'#bfe2f6',sky:['#8fd0f5','#dff3d0'],lane:'#b98f5c',edge:'#6b4f2c',hole:'#33230f',puff:'#f1dfb5'},
- camp:{n:'Campfire',shape:'loop',bg:'#120d10',sky:['#0d0a12','#2a1a12'],lane:'#5b4a38',edge:'#8a6d4c',hole:'#1d150d',puff:'#f5c542'},
- cabin:{n:'Cabin sunrise',shape:'loop',bg:'#2b2452',sky:['#2b2452','#f0935a'],lane:'#4a3f6b',edge:'#f3b27a',hole:'#17122b',puff:'#ffd27a'},
- race:{n:'Race day',shape:'classic',bg:'#1f2228',sky:['#262a31','#1f2228'],lane:'#3a4049',edge:'#e6e9ed',hole:'#0b0d10',puff:'#e6e9ed',txt:1},
- golf:{n:'Golf course',shape:'classic',bg:'#1f5a33',sky:['#2f7d46','#286b3c'],lane:'#a5dd92',edge:'#1f5229',hole:'#1f5229',puff:'#e9d8a6'},
- snow:{n:'Snow day',shape:'loop',bg:'#c4dff0',sky:['#a9cfe8','#eef6fb'],lane:'#6c8db0',edge:'#3f5f80',hole:'#12263a',puff:'#ffffff'},
- game:{n:'Board game night',shape:'loop',bg:'#3a200d',sky:['#5a3418','#3a200d'],lane:'#24130a',edge:'#c9a063',hole:'#080402',puff:'#f2c14e'},
- regatta:{n:'Regatta',shape:'classic',bg:'#0c3d6b',sky:['#1565a0','#0c3d6b'],lane:'#8fd3ea',edge:'#e8f6fc',hole:'#0d4468',puff:'#e8f6fc'},
- woods:{n:'Walk through the woods',shape:'classic',bg:'#16261c',sky:['#16261c','#24382a'],lane:'#6b573f',edge:'#3a2e20',hole:'#1d150d',puff:'#e8f2a0'},
- bar:{n:'80s bar',shape:'loop',bg:'#140a24',sky:['#1f1236','#0e0818'],lane:'#2f1c4a',edge:'#ff3fa4',hole:'#07040f',puff:'#00e5ff'},
- arena:{n:'Rock arena',shape:'loop',bg:'#1a0b3e',sky:['#1b0b4a','#8a1fa0'],lane:'#1d1d28',edge:'#f5e642',hole:'#05050a',puff:'#f5e642'},
- casino:{n:'Casino night',shape:'loop',bg:'#0a3520',sky:['#11502f','#0a3520'],lane:'#5a0f1a',edge:'#f2c14e',hole:'#1a0508',puff:'#f2c14e'},
- beach:{n:'Beach day',shape:'loop',bg:'#bfe6f5',sky:['#6cc3f0','#d6f1fb'],lane:'#1f8fb0',edge:'#ffffff',hole:'#0d4468',puff:'#ffe07a'},
- lake:{n:'Lake day',shape:'loop',bg:'#1f7fb5',sky:['#49b0dc','#1f7fb5'],lane:'#b98f5c',edge:'#6b4f2c',hole:'#33230f',puff:'#ffffff'},
- arcade:{n:'Arcade',shape:'classic',bg:'#0a0a1e',sky:['#120a2e','#0a0a1e'],lane:'#16162c',edge:'#19e3b1',hole:'#ff8ad8',puff:'#ffd84a',gob:1},
- thanks:{n:'Thanksgiving',hol:1,shape:'loop',bg:'#f8dfa6',sky:['#9fd3ee','#fbe6b0'],lane:'#a8431e',edge:'#fbe9c0',hole:'#2a1208',puff:'#f5a623'},
- xmas:{n:'Christmas',hol:1,shape:'loop',bg:'#10284f',sky:['#10284f','#2a4f85'],lane:'#b3202a',edge:'#ffffff',hole:'#3d0a0e',puff:'#ffffff'},
- easter:{n:'Easter',hol:1,shape:'loop',bg:'#cfeaf5',sky:['#bfe6f5','#eaf7d2'],lane:'#f4b6c8',edge:'#c97a95',hole:'#7a3550',puff:'#ffffff'},
- july:{n:'July 4th',hol:1,shape:'loop',bg:'#0a1030',sky:['#070b26','#1d2a6b'],lane:'#f3f4f6',edge:'#d22c22',hole:'#1d3f8f',puff:'#f5c542'}};
-const TPAL={classic:[['#f2d16b','#8fa8ff','#ff8fa3'],['Gold','Periwinkle','Rose']],hike:[['#2f7d4f','#e07a3f','#3d6fb6'],['Pine','Sunset','Lake']],camp:[['#f4802a','#c94f3d','#f2d98a'],['Flame','Tent','Moon']],cabin:[['#f0935a','#7b5ea7','#ffd27a'],['Sunrise','Dusk','Glow']],race:[['#e10600','#f5d300','#e6e9ed'],['Red','Yellow','Silver']],golf:[['#f2f2ea','#e23b33','#f5d04a'],['Ball','Flag','Sand']],snow:[['#d7263d','#1b6ca8','#2e8b57'],['Scarf','Ice','Pine']],game:[['#b3202a','#1f7a5c','#e2b04a'],['Burgundy','Felt','Brass']],regatta:[['#e63946','#f1faee','#ffb703'],['Red sail','White sail','Buoy']],woods:[['#d9822b','#7fb069','#e6d5a8'],['Fox','Fern','Birch']],bar:[['#ff3fa4','#27d3f5','#f7e733'],['Pink neon','Blue neon','Yellow neon']],arena:[['#b517ff','#ff2e63','#08d9d6'],['Purple','Magenta','Cyan']],casino:[['#d7263d','#f5f5f5','#e2b04a'],['Red chip','Ivory chip','Gold chip']],beach:[['#ff6b6b','#1fa3b8','#ffd23f'],['Coral','Sea','Sun']],lake:[['#e4572e','#17a398','#f3c623'],['Boat','Teal','Sun']],arcade:[['#ffe600','#ff4fd8','#35e0ff'],['Yellow','Pink','Cyan']],thanks:[['#d2691e','#8d2f23','#e8b84a'],['Pumpkin','Cranberry','Corn']],xmas:[['#c1121f','#1b7f4b','#f1d27a'],['Red','Green','Gold']],easter:[['#f48fb1','#7ec8e3','#fff176'],['Pink','Sky','Yellow']],july:[['#d62839','#f4f4f4','#2a6fdb'],['Red','White','Blue']]};
-const PROPS={classic:['moon'],hike:['sign','pine','tent'],camp:['fire','tent','pine'],cabin:['cabin','pine','pine'],race:['flag','cone','cone'],golf:['green','bunker','bunker'],snow:['snowman','igloo','sled'],game:['glass','cards','die'],regatta:['boat','buoy','buoy'],woods:['oak','mushroom','pine'],thanks:['turkey','pumpkin','roundbale'],xmas:['xtree','gift','snowman'],easter:['basket','egg','tulip'],july:['burst','usflag','usflag'],beach:['umbrella','castle','ball'],lake:['speedboat','tube','pontoon'],bar:['jukebox','pooltable','stool'],arena:['guitar','stack','stack'],casino:['roulette','chips','slot'],arcade:['cabinet','joystick','coin']};
-// what goes where: hz is where the ground starts (as a share of the height); u are one-of-a-kind, g repeat on the ground, s float in the sky.
-// With no hz the theme is indoors or seen from above, so things can sit anywhere. Objects may hide behind the track.
-const SC={arcade:{g:['cabinet','coin','joystick','heart','gobbler','coin']},classic:{s:['moon']},hike:{hz:.8,hzL:.56,u:['tent','sign'],g:['pine','rock','bush','pine'],s:['cloud','cloud']},camp:{hz:.8,hzL:.54,focal:'fire',u:['tent'],g:['pine','rock','pine','bush','pine'],s:['moon']},
- cabin:{hz:.82,hzL:.58,focal:'cabin',g:['pine','bush','pine','rock','pine'],s:['cloud']},race:{g:['cone','tires','cone','flag']},golf:{g:['green','bunker','pond','green','bush','bunker']},
- snow:{hz:.74,hzL:.5,u:['igloo','snowman'],g:['pine','sled','snowpile','pine','snowman'],s:['cloud','cloud']},game:{g:['glass','cards','die','chips']},regatta:{g:['boat','buoy','boat','boat','buoy']},
- woods:{g:['oak','pine','mushroom','bush','rock','pine']},thanks:{hz:.74,hzL:.5,u:['turkey','scarecrow'],g:['atree','pumpkin','roundbale','cornstalk','atree','pumpkin'],s:['cloud']},
- xmas:{hz:.78,hzL:.54,focal:'xtree',u:['house','snowman'],g:['gift','cane','pine','gift','cane'],s:['moon']},easter:{hz:.72,hzL:.52,u:['basket'],g:['egg','tulip','bush','tulip','egg'],s:['cloud','cloud']},
- july:{hz:.8,hzL:.62,u:['usflag','usflag'],g:['pine','bush','pine','bush']},beach:{hz:.66,hzL:.5,u:['umbrella','castle'],g:['ball','towel','palm','umbrella','castle'],s:['cloud','cloud']},lake:{g:['speedboat','tube','pontoon','buoy','boat','dock']},bar:{hz:.76,u:['stool'],g:['stool','mug','eight','stool'],s:['dartboard','barsign','neon','dartboard']},arena:{g:['guitar','stack','bolt','vinyl','boombox','amp']},casino:{g:['chips','die','cards','slot','roulette','glass']}};
-// the pacer: with two players, a third lane that nobody plays; it moves 9 to 14 holes at the end of every hand
-const PACER={beach:'ball',lake:'speedboat',arcade:'gobbler',bar:'eight',arena:'jukebox',casino:'joker',thanks:'turkey',xmas:'reindeer',easter:'rabbit',july:'cracker',classic:'tortoise',hike:'goat',camp:'firefly',cabin:'canoe',race:'car',golf:'cart',snow:'yeti',game:'meeple',regatta:'boat',woods:'bear'};
+// The themes. One row is one theme: add a row here and a drawing of the same name in 5-parts/backdrops.js, and the
+// Menu shows it. Rows marked hol are listed under Holidays. The first row is what an unknown theme falls back to.
+//
+//   n, sc      the name in the Menu, and the name of its scenery when that differs
+//   shape      the board it starts on: classic, loop or hill (any theme works on any board)
+//   bg, sky    the page colour, and the two colours the backdrop fades between
+//   lane, edge, hole, puff   the track, its rim, the holes, and the puff when a peg lands
+//   pegs, pegNames           the three peg colours of "Match the theme", and what each is called
+//   props      the pictures set in the middle of the loop board (names from pictures.js)
+//   place      where pictures are scattered: hz is where the ground starts, as a share of the height (hzL on the loop
+//              board); u are one of a kind, g repeat on the ground, s float in the sky; focal is the one in the middle.
+//              With no hz the theme is indoors or seen from above, so things can sit anywhere, even behind the track
+//   pacer      the token that runs the third track when the pacer is on (a name from pacers.js)
+//   finish     the mark at the end of the track: flag, line, or none
+//   txt, gob   the board shows how far there is to go; the pegs are little monsters
+const THEMES = {
+  classic: {
+    n: 'Classic', sc: 'Starry night', shape: 'classic',
+    bg: '#0b1026', sky: ['#070b1d', '#1b2450'],
+    lane: '#333d63', edge: '#8e9bd0', hole: '#05070f', puff: '#ffffff',
+    pegs: ['#f2d16b', '#8fa8ff', '#ff8fa3'], pegNames: ['Gold', 'Periwinkle', 'Rose'],
+    props: ['moon'],
+    place: { s: ['moon'] },
+    pacer: 'tortoise'
+  },
+  hike: {
+    n: 'Mountain hike', shape: 'hill',
+    bg: '#bfe2f6', sky: ['#8fd0f5', '#dff3d0'],
+    lane: '#b98f5c', edge: '#6b4f2c', hole: '#33230f', puff: '#f1dfb5',
+    pegs: ['#2f7d4f', '#e07a3f', '#3d6fb6'], pegNames: ['Pine', 'Sunset', 'Lake'],
+    props: ['sign', 'pine', 'tent'],
+    place: { hz: 0.8, hzL: 0.56, u: ['tent', 'sign'], g: ['pine', 'rock', 'bush', 'pine'], s: ['cloud', 'cloud'] },
+    pacer: 'goat'
+  },
+  camp: {
+    n: 'Campfire', shape: 'loop',
+    bg: '#120d10', sky: ['#0d0a12', '#2a1a12'],
+    lane: '#5b4a38', edge: '#8a6d4c', hole: '#1d150d', puff: '#f5c542',
+    pegs: ['#f4802a', '#c94f3d', '#f2d98a'], pegNames: ['Flame', 'Tent', 'Moon'],
+    props: ['fire', 'tent', 'pine'],
+    place: { hz: 0.8, hzL: 0.54, focal: 'fire', u: ['tent'], g: ['pine', 'rock', 'pine', 'bush', 'pine'], s: ['moon'] },
+    pacer: 'firefly'
+  },
+  cabin: {
+    n: 'Cabin sunrise', shape: 'loop',
+    bg: '#2b2452', sky: ['#2b2452', '#f0935a'],
+    lane: '#4a3f6b', edge: '#f3b27a', hole: '#17122b', puff: '#ffd27a',
+    pegs: ['#f0935a', '#7b5ea7', '#ffd27a'], pegNames: ['Sunrise', 'Dusk', 'Glow'],
+    props: ['cabin', 'pine', 'pine'],
+    place: { hz: 0.82, hzL: 0.58, focal: 'cabin', g: ['pine', 'bush', 'pine', 'rock', 'pine'], s: ['cloud'] },
+    pacer: 'canoe'
+  },
+  race: {
+    n: 'Race day', shape: 'classic',
+    bg: '#1f2228', sky: ['#262a31', '#1f2228'],
+    lane: '#3a4049', edge: '#e6e9ed', hole: '#0b0d10', puff: '#e6e9ed',
+    pegs: ['#e10600', '#f5d300', '#e6e9ed'], pegNames: ['Red', 'Yellow', 'Silver'],
+    props: ['flag', 'cone', 'cone'],
+    place: { g: ['cone', 'tires', 'cone', 'flag'] },
+    pacer: 'car',
+    finish: 'line', txt: 1
+  },
+  golf: {
+    n: 'Golf course', shape: 'classic',
+    bg: '#1f5a33', sky: ['#2f7d46', '#286b3c'],
+    lane: '#a5dd92', edge: '#1f5229', hole: '#1f5229', puff: '#e9d8a6',
+    pegs: ['#f2f2ea', '#e23b33', '#f5d04a'], pegNames: ['Ball', 'Flag', 'Sand'],
+    props: ['green', 'bunker', 'bunker'],
+    place: { g: ['green', 'bunker', 'pond', 'green', 'bush', 'bunker'] },
+    pacer: 'cart',
+    finish: 'flag'
+  },
+  snow: {
+    n: 'Snow day', shape: 'loop',
+    bg: '#c4dff0', sky: ['#a9cfe8', '#eef6fb'],
+    lane: '#6c8db0', edge: '#3f5f80', hole: '#12263a', puff: '#ffffff',
+    pegs: ['#d7263d', '#1b6ca8', '#2e8b57'], pegNames: ['Scarf', 'Ice', 'Pine'],
+    props: ['snowman', 'igloo', 'sled'],
+    place: { hz: 0.74, hzL: 0.5, u: ['igloo', 'snowman'], g: ['pine', 'sled', 'snowpile', 'pine', 'snowman'], s: ['cloud', 'cloud'] },
+    pacer: 'yeti',
+    finish: 'flag'
+  },
+  game: {
+    n: 'Board game night', shape: 'loop',
+    bg: '#3a200d', sky: ['#5a3418', '#3a200d'],
+    lane: '#24130a', edge: '#c9a063', hole: '#080402', puff: '#f2c14e',
+    pegs: ['#b3202a', '#1f7a5c', '#e2b04a'], pegNames: ['Burgundy', 'Felt', 'Brass'],
+    props: ['glass', 'cards', 'die'],
+    place: { g: ['glass', 'cards', 'die', 'chips'] },
+    pacer: 'meeple'
+  },
+  regatta: {
+    n: 'Regatta', shape: 'classic',
+    bg: '#0c3d6b', sky: ['#1565a0', '#0c3d6b'],
+    lane: '#8fd3ea', edge: '#e8f6fc', hole: '#0d4468', puff: '#e8f6fc',
+    pegs: ['#e63946', '#f1faee', '#ffb703'], pegNames: ['Red sail', 'White sail', 'Buoy'],
+    props: ['boat', 'buoy', 'buoy'],
+    place: { g: ['boat', 'buoy', 'boat', 'boat', 'buoy'] },
+    pacer: 'boat'
+  },
+  woods: {
+    n: 'Walk through the woods', shape: 'classic',
+    bg: '#16261c', sky: ['#16261c', '#24382a'],
+    lane: '#6b573f', edge: '#3a2e20', hole: '#1d150d', puff: '#e8f2a0',
+    pegs: ['#d9822b', '#7fb069', '#e6d5a8'], pegNames: ['Fox', 'Fern', 'Birch'],
+    props: ['oak', 'mushroom', 'pine'],
+    place: { g: ['oak', 'pine', 'mushroom', 'bush', 'rock', 'pine'] },
+    pacer: 'bear'
+  },
+  bar: {
+    n: '80s bar', shape: 'loop',
+    bg: '#140a24', sky: ['#1f1236', '#0e0818'],
+    lane: '#2f1c4a', edge: '#ff3fa4', hole: '#07040f', puff: '#00e5ff',
+    pegs: ['#ff3fa4', '#27d3f5', '#f7e733'], pegNames: ['Pink neon', 'Blue neon', 'Yellow neon'],
+    props: ['jukebox', 'pooltable', 'stool'],
+    place: { hz: 0.76, u: ['stool'], g: ['stool', 'mug', 'eight', 'stool'], s: ['dartboard', 'barsign', 'neon', 'dartboard'] },
+    pacer: 'eight'
+  },
+  arena: {
+    n: 'Rock arena', shape: 'loop',
+    bg: '#1a0b3e', sky: ['#1b0b4a', '#8a1fa0'],
+    lane: '#1d1d28', edge: '#f5e642', hole: '#05050a', puff: '#f5e642',
+    pegs: ['#b517ff', '#ff2e63', '#08d9d6'], pegNames: ['Purple', 'Magenta', 'Cyan'],
+    props: ['guitar', 'stack', 'stack'],
+    place: { g: ['guitar', 'stack', 'bolt', 'vinyl', 'boombox', 'amp'] },
+    pacer: 'jukebox'
+  },
+  casino: {
+    n: 'Casino night', shape: 'loop',
+    bg: '#0a3520', sky: ['#11502f', '#0a3520'],
+    lane: '#5a0f1a', edge: '#f2c14e', hole: '#1a0508', puff: '#f2c14e',
+    pegs: ['#d7263d', '#f5f5f5', '#e2b04a'], pegNames: ['Red chip', 'Ivory chip', 'Gold chip'],
+    props: ['roulette', 'chips', 'slot'],
+    place: { g: ['chips', 'die', 'cards', 'slot', 'roulette', 'glass'] },
+    pacer: 'joker'
+  },
+  beach: {
+    n: 'Beach day', shape: 'loop',
+    bg: '#bfe6f5', sky: ['#6cc3f0', '#d6f1fb'],
+    lane: '#1f8fb0', edge: '#ffffff', hole: '#0d4468', puff: '#ffe07a',
+    pegs: ['#ff6b6b', '#1fa3b8', '#ffd23f'], pegNames: ['Coral', 'Sea', 'Sun'],
+    props: ['umbrella', 'castle', 'ball'],
+    place: { hz: 0.66, hzL: 0.5, u: ['umbrella', 'castle'], g: ['ball', 'towel', 'palm', 'umbrella', 'castle'], s: ['cloud', 'cloud'] },
+    pacer: 'ball'
+  },
+  lake: {
+    n: 'Lake day', shape: 'loop',
+    bg: '#1f7fb5', sky: ['#49b0dc', '#1f7fb5'],
+    lane: '#b98f5c', edge: '#6b4f2c', hole: '#33230f', puff: '#ffffff',
+    pegs: ['#e4572e', '#17a398', '#f3c623'], pegNames: ['Boat', 'Teal', 'Sun'],
+    props: ['speedboat', 'tube', 'pontoon'],
+    place: { g: ['speedboat', 'tube', 'pontoon', 'buoy', 'boat', 'dock'] },
+    pacer: 'speedboat'
+  },
+  arcade: {
+    n: 'Arcade', shape: 'classic',
+    bg: '#0a0a1e', sky: ['#120a2e', '#0a0a1e'],
+    lane: '#16162c', edge: '#19e3b1', hole: '#ff8ad8', puff: '#ffd84a',
+    pegs: ['#ffe600', '#ff4fd8', '#35e0ff'], pegNames: ['Yellow', 'Pink', 'Cyan'],
+    props: ['cabinet', 'joystick', 'coin'],
+    place: { g: ['cabinet', 'coin', 'joystick', 'heart', 'gobbler', 'coin'] },
+    pacer: 'gobbler',
+    gob: 1
+  },
+  thanks: {
+    n: 'Thanksgiving', hol: 1, shape: 'loop',
+    bg: '#f8dfa6', sky: ['#9fd3ee', '#fbe6b0'],
+    lane: '#a8431e', edge: '#fbe9c0', hole: '#2a1208', puff: '#f5a623',
+    pegs: ['#d2691e', '#8d2f23', '#e8b84a'], pegNames: ['Pumpkin', 'Cranberry', 'Corn'],
+    props: ['turkey', 'pumpkin', 'roundbale'],
+    place: { hz: 0.74, hzL: 0.5, u: ['turkey', 'scarecrow'], g: ['atree', 'pumpkin', 'roundbale', 'cornstalk', 'atree', 'pumpkin'], s: ['cloud'] },
+    pacer: 'turkey'
+  },
+  xmas: {
+    n: 'Christmas', hol: 1, shape: 'loop',
+    bg: '#10284f', sky: ['#10284f', '#2a4f85'],
+    lane: '#b3202a', edge: '#ffffff', hole: '#3d0a0e', puff: '#ffffff',
+    pegs: ['#c1121f', '#1b7f4b', '#f1d27a'], pegNames: ['Red', 'Green', 'Gold'],
+    props: ['xtree', 'gift', 'snowman'],
+    place: { hz: 0.78, hzL: 0.54, focal: 'xtree', u: ['house', 'snowman'], g: ['gift', 'cane', 'pine', 'gift', 'cane'], s: ['moon'] },
+    pacer: 'reindeer'
+  },
+  easter: {
+    n: 'Easter', hol: 1, shape: 'loop',
+    bg: '#cfeaf5', sky: ['#bfe6f5', '#eaf7d2'],
+    lane: '#f4b6c8', edge: '#c97a95', hole: '#7a3550', puff: '#ffffff',
+    pegs: ['#f48fb1', '#7ec8e3', '#fff176'], pegNames: ['Pink', 'Sky', 'Yellow'],
+    props: ['basket', 'egg', 'tulip'],
+    place: { hz: 0.72, hzL: 0.52, u: ['basket'], g: ['egg', 'tulip', 'bush', 'tulip', 'egg'], s: ['cloud', 'cloud'] },
+    pacer: 'rabbit'
+  },
+  july: {
+    n: 'July 4th', hol: 1, shape: 'loop',
+    bg: '#0a1030', sky: ['#070b26', '#1d2a6b'],
+    lane: '#f3f4f6', edge: '#d22c22', hole: '#1d3f8f', puff: '#f5c542',
+    pegs: ['#d62839', '#f4f4f4', '#2a6fdb'], pegNames: ['Red', 'White', 'Blue'],
+    props: ['burst', 'usflag', 'usflag'],
+    place: { hz: 0.8, hzL: 0.62, u: ['usflag', 'usflag'], g: ['pine', 'bush', 'pine', 'bush'] },
+    pacer: 'cracker'
+  },
+};
 // Digital cards: what a card is worth, whose turn it is, who counts next.
 const cR=c=>c%13+1,cU=c=>c/13|0,cV=c=>Math.min(10,cR(c)),cTxt=c=>RK[cR(c)]+'♠♥♣♦'[cU(c)],cSort=a=>a.sort((x,y)=>cR(x)-cR(y)||x-y);
 const cgNm=p=>S.n===4?name(p):brief(p),cgTm=p=>brief(p)+(S.n===4?' team':''),cgNeed=()=>S.n===2?2:1,cgOver=()=>view().won>=0;
@@ -595,13 +762,13 @@ const hot3=()=>{const t=story(S.log,S.n,S.first),z=t.run(t.rows.length-2);return
 const plainBg=()=>/^#[0-9a-f]{6}$/i.test(S.bg)?S.bg.toLowerCase():LOOKS[0][1],bgOf=()=>S.scene&&Object.hasOwn(THEMES,S.theme||'classic')?THEMES[S.theme||'classic'].bg:plainBg();
 // board shade runs from 20 (near black) to 92 (near white); until someone moves it, it suits the background
 const shade=()=>Number.isFinite(S.shade)?Math.min(92,Math.max(20,S.shade)):lum(bgOf())<.19?35:72;
-const tpal=()=>{const t=TPAL[themeId()]||TPAL.classic;return {n:'Match the theme',c:t[0],w:t[1]}};
+const tpal=()=>{const t=theme();return {n:'Match the theme',c:t.pegs,w:t.pegNames}};
 const own3=()=>Array.isArray(S.own)&&S.own.length===3&&S.own.every(h=>SWATCH.some(w=>w[1]===h))?S.own:PALS.classic.c;
 const pal=()=>S.pal==='theme'?tpal():S.pal==='own'?{n:'Your own',c:own3(),w:own3().map(h=>SWATCH.find(w=>w[1]===h)[0])}:Object.hasOwn(PALS,S.pal)?PALS[S.pal]:PALS.classic;
 const safe=()=>typeof S.shapes==='boolean'?S.shapes:!!pal().sh,COLN=()=>pal().w;  // safe(): a shape for each player as well as a colour
 const themeId=()=>Object.hasOwn(THEMES,S.theme)?S.theme:'classic',theme=()=>THEMES[themeId()],scene=()=>!!S.scene,cardsOn=()=>!!S.cards,tSide=()=>S.cards?!!S.cside:S.rside!==false,tIn=()=>!!(S.cards?S.cin:S.rin)&&shapeOf()==='loop',tblOn=()=>cardsOn()||!tSide()||tIn(),shapeOf=()=>['classic','loop','hill'].includes(S.shape)?S.shape:'classic',skin=()=>scene()||themeId()!=='classic';
-const HZ=()=>{const c=SC[themeId()]||{};return shapeOf()==='loop'&&c.hzL||c.hz},SPREAD=()=>scene()&&shapeOf()==='loop'&&!!(SC[themeId()]||{}).hzL;
-const pacerOn=()=>!!S.pacer&&S.n===2,pacer=()=>PACE[themeId()==='classic'&&scene()?'rocket':PACER[themeId()]],pName=()=>'The '+pacer()[0],LN=()=>pacerOn()?[0,1,2]:K();
+const HZ=()=>{const c=theme().place;return shapeOf()==='loop'&&c.hzL||c.hz},SPREAD=()=>scene()&&shapeOf()==='loop'&&!!theme().place.hzL;
+const pacerOn=()=>!!S.pacer&&S.n===2,pacer=()=>PACE[themeId()==='classic'&&scene()?'rocket':theme().pacer],pName=()=>'The '+pacer()[0],LN=()=>pacerOn()?[0,1,2]:K();
 const calm=()=>S.fx===false||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const skunkOn=()=>S.skunk!==false;
 const guided=()=>S.guide!==false;
@@ -616,6 +783,44 @@ const grey=l=>{const c=l/100,a=.11*Math.min(c,1-c),h=x=>Math.round(x*255).toStri
 // Finding a thing on the page by its name, and making text safe to show.
 const $=i=>document.getElementById(i),B=document.body;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// The backdrop behind the track, one drawing per theme. The name is the theme's name in 3-tables/themes.js.
+// Each is handed the size of the board and the shared brushes: q gives the next number of a fixed scatter (so a theme
+// looks the same every time), n a place along a length, dots a field of dots, ridge a line of hills, pines a wood.
+const BACKDROPS={
+  classic({W,H,q,n,dots,ridge,pines}){let o='';o+=dots(Math.round(W*H/1300),'#fff',1.2)+ridge(H*.96,H*.12,6,'#0c1230');;return o},
+  hike({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=`<circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.09}" fill="#ffe07a"/><circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.14}" fill="#ffe07a" opacity=".3"/>`+ridge(H*(g-.2),H*.32,3,'#8fb0cc')+ridge(H*g,H*.2,5,'#6dbb63')+`<rect y="${H*(g+.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W*.1} ${H}Q${W*.4} ${H*(g+.3)} ${W*.55} ${H*(g+.12)}T${W*.8} ${H*(g+.02)}" stroke="#d9c08a" stroke-width="${Math.max(6,H*.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;return o},
+  camp({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=dots(Math.round(W*H/2400),'#ffe9c4',1.1,g-.06)+ridge(H*g,H*.16,7,'#1a1622')+ridge(H*(g+.02),H*.07,13,'#0f1a12')+`<rect y="${H*g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.3}" ry="${H*(1-g)*.34}" fill="#2a3524"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.16}" ry="${H*(1-g)*.2}" fill="#f47a20" opacity=".13"/>`;return o},
+  cabin({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ(),w=g-.17,sx=W*.68;o+=`<circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.12}" fill="#ffe29a"/>`+ridge(H*w,H*.2,4,'#4b3a78')+ridge(H*w,H*.1,7,'#3a2c60')+
+      `<rect y="${H*w}" width="${W}" height="${H*.2}" fill="#2f78b8"/><rect y="${H*w}" width="${W}" height="${H*.025}" fill="#7fc0e8" opacity=".7"/>`+Array.from({length:6},(_,i)=>`<path d="M${(sx-18-i*4+q()*10).toFixed(0)} ${(H*(w+.035+i*.022)).toFixed(0)}h${(30+i*6+q()*10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`).join('')+Array.from({length:Math.round(W/40)},()=>`<path d="M${n(W)} ${n(H*.13,H*(w+.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`).join('')+
+      `<path d="M0 ${H*g}Q${W*.3} ${H*(g-.035)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#2f6a3f"/><path d="M0 ${H*(g+.12)}Q${W*.4} ${H*(g+.06)} ${W} ${H*(g+.14)}V${H}H0Z" fill="#285a36"/>`;return o},
+  race({W,H,q,n,dots,ridge,pines}){let o='';o+=`<path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>`+dots(Math.round(W*H/2200),'#0b0d10',2.4);;return o},
+  golf({W,H,q,n,dots,ridge,pines}){let o='';o+=Array.from({length:Math.ceil(W/44)},(_,i)=>i%2?'':`<rect x="${i*44}" width="44" height="${H}" fill="#fff" opacity=".05"/>`).join('')+dots(Math.round(W*H/5200),'#215c33',16);;return o},
+  snow({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=ridge(H*(g+.02),H*.14,4,'#cfe2f1')+`<ellipse cx="${W*.22}" cy="${H*(g+.3)}" rx="${W*.55}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.8}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.38}" fill="#f6fbff"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1800),'#fff',1.9);return o},
+  game({W,H,q,n,dots,ridge,pines}){let o='';o+=Array.from({length:Math.round(H/11)},(_,i)=>{const y=i*11+q()*6;return `<path d="M0 ${y.toFixed(0)}C${W*.3} ${(y+q()*14-7).toFixed(0)} ${W*.6} ${(y+q()*14-7).toFixed(0)} ${W} ${(y+q()*8-4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1+q()*1.6).toFixed(1)}" fill="none" opacity=".45"/>`}).join('')+`<ellipse cx="${W*.5}" cy="${H*.45}" rx="${W*.5}" ry="${H*.5}" fill="#f2b05e" opacity=".08"/>`;;return o},
+  regatta({W,H,q,n,dots,ridge,pines}){let o='';o+=`<circle cx="${W*.86}" cy="${H*.1}" r="${Math.min(W,H)*.09}" fill="#ffd98a" opacity=".85"/>`+Array.from({length:Math.round(W*H/2600)},()=>`<path d="M${n(W)} ${n(H)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`).join('');;return o},
+  woods({W,H,q,n,dots,ridge,pines}){let o='';o+=`<path d="M${W*.55} 0L${W*.2} ${H}H${W*.38}L${W*.62} 0ZM${W*.75} 0L${W*.55} ${H}H${W*.7}L${W*.82} 0Z" fill="#f4f0b0" opacity=".06"/>`+pines(Math.round(W*H/3800),'#1b3325',1.2)+pines(Math.round(W*H/6000),'#28492f',1)+dots(Math.round(W/40),'#e8f2a0',1.5);;return o},
+  thanks({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ(),lf=['#c8401e','#e8730c','#f5a623','#a8501e','#d9a01c'];
+    o+=`<circle cx="${W*.84}" cy="${H*.16}" r="${Math.min(W,H)*.09}" fill="#fff6d0"/>`+Array.from({length:Math.ceil(W/(Math.min(W,H)*.15))+1},(_,i)=>{const u=Math.min(W,H),x=i*u*.15+q()*u*.04,r0=u*(.065+q()*.055);return `<rect x="${(x-2).toFixed(0)}" y="${(H*g-r0).toFixed(0)}" width="4" height="${r0.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(H*g-r0*1.4).toFixed(0)}" r="${r0.toFixed(0)}" fill="${lf[i%5]}"/>`}).join('')+
+      `<rect y="${H*g}" width="${W}" height="${H}" fill="#d8b44a"/><rect y="${H*g}" width="${W}" height="${H*.05}" fill="#b9d46a"/>`+Array.from({length:7},(_,i)=>`<path d="M0 ${(H*(g+.09+i*i*.012+i*.03)).toFixed(0)}H${W}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`).join('')+
+      Array.from({length:26},()=>{const x=+n(W),y=+n(H*.98),c=lf[Math.floor(q()*5)],z=((.7+q()*.7)*Math.min(W,H)/240).toFixed(2);return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${c}" stroke="${c}" stroke-width="1" transform="translate(${x} ${y}) rotate(${n(360)}) scale(${z})"/>`}).join('');return o},
+  xmas({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=ridge(H*(g+.02),H*.16,5,'#1d3a68')+`<ellipse cx="${W*.25}" cy="${H*(g+.3)}" rx="${W*.6}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.82}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.36}" fill="#eef5fb"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1500),'#fff',1.6)+Array.from({length:Math.round(W/26)},(_,i)=>`<circle cx="${13+i*26}" cy="${7+Math.sin(i*1.3)*3}" r="3.4" fill="${['#e23b3b','#f5c542','#4aa3e0','#5fbf6b'][i%4]}"/>`).join('');return o},
+  easter({W,H,q,n,dots,ridge,pines}){let o='';o+=[['#f4b6c8',0],['#f5d76e',1],['#8fd07a',2],['#7cc6e8',3]].map(([c,i])=>`<path d="M${W*.12+i*7} ${H*(HZ()+.04)}A${W*.38-i*7} ${W*.38-i*7} 0 0 1 ${W*.88-i*7} ${H*(HZ()+.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`).join('')+`<circle cx="${W*.1}" cy="${H*.14}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/><ellipse cx="${W*.5}" cy="${H*(HZ()+.55)}" rx="${W*.8}" ry="${H*.6}" fill="#8fd07a"/><ellipse cx="${W*.1}" cy="${H*(HZ()+.48)}" rx="${W*.5}" ry="${H*.45}" fill="#a2db8c"/><rect y="${H*(HZ()+.3)}" width="${W}" height="${H}" fill="#8fd07a"/>`+dots(Math.round(W*H/6000),'#f4b6c8',2.8)+dots(Math.round(W*H/7000),'#fff',2.4)+dots(Math.round(W*H/8000),'#f5d76e',2.6);;return o},
+  july({W,H,q,n,dots,ridge,pines}){let o='';const cs=['#e23b3b','#f3f4f6','#4aa3e0','#f5c542'],burst=(cx,cy,R,c,c2)=>`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R*1.1).toFixed(1)}" fill="${c}" opacity=".1"/>`+Array.from({length:14},(_,i)=>{const a=i*Math.PI/7,k=i%2?1:.72;return `<path d="M${(cx+R*.28*Math.cos(a)).toFixed(1)} ${(cy+R*.28*Math.sin(a)).toFixed(1)}L${(cx+R*k*Math.cos(a)).toFixed(1)} ${(cy+R*k*Math.sin(a)).toFixed(1)}" stroke="${i%2?c:c2}" stroke-width="2.6" stroke-linecap="round"/>`}).join(''),R=Math.min(W,H)*.15,nb=W<500?5:7;
+    o+=dots(Math.round(W*H/2400),'#fff',1.1,.7)+Array.from({length:nb},(_,i)=>burst(W*(i+.5)/nb+(q()-.5)*W*.06,H*(.1+q()*(HZ()-.32)),R*(.7+q()*.6),cs[i%4],cs[(i+1)%4])).join('')+(()=>{const g=HZ(),w=g-.13;return ridge(H*w,H*.06,12,'#0a1a2a')+`<rect y="${H*w}" width="${W}" height="${H*.15}" fill="#10265a"/>`+Array.from({length:nb*3},(_,i)=>`<path d="M${n(W)} ${(H*(w+.015+q()*.1)).toFixed(0)}h${n(26,10)}" stroke="${cs[i%4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`).join('')+`<path d="M0 ${H*g}Q${W*.3} ${H*(g-.03)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#12301f"/>`})();return o},
+  beach({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=`<circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.1}" fill="#ffe07a"/><circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.16}" fill="#ffe07a" opacity=".3"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.24}" fill="#2f9fd0"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.04}" fill="#1f86b8"/>`+Array.from({length:Math.round(W/34)},()=>`<path d="M${n(W)} ${n(H*.13,H*(g-.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`).join('')+`<path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`+dots(Math.round(W*H/6000),'#e3c98a',1.6);return o},
+  lake({W,H,q,n,dots,ridge,pines}){let o='';o+=`<circle cx="${W*.12}" cy="${H*.1}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/>`+ridge(H*.13,H*.1,16,'#2f7a4a')+`<rect y="${H*.13}" width="${W}" height="${H*.87}" fill="url(#sk)"/><rect y="${H*.13}" width="${W}" height="4" fill="#e9d8a6" opacity=".7"/>`+Array.from({length:Math.round(W*H/3200)},()=>`<path d="M${n(W)} ${n(H*.8,H*.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`).join('');;return o},
+  bar({W,H,q,n,dots,ridge,pines}){let o='';const bw=44,bh=20,fy=H*.76,tube=(d,c)=>`<path d="${d}" stroke="${c}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    o+=`<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({length:Math.ceil(fy/bh)+1},(_,j)=>`<path d="M0 ${j*bh}H${W}"/>`+Array.from({length:Math.ceil(W/bw)+1},(_,i)=>`<path d="M${i*bw+(j%2)*bw/2} ${j*bh}v${bh}"/>`).join('')).join('')}</g>`+
+      tube(`M${W*.04} ${H*.08}H${W*.96}`,'#ff3fa4')+tube(`M${W*.04} ${fy-6}H${W*.96}`,'#00e5ff')+
+      `<rect y="${fy}" width="${W}" height="${H-fy}" fill="#120a22"/><g fill="#3a2460">${Array.from({length:Math.ceil((H-fy)/16)+1},(_,j)=>Array.from({length:Math.ceil(W/32)+1},(_,i)=>`<rect x="${i*32+(j%2)*16}" y="${(fy+j*16).toFixed(0)}" width="16" height="16"/>`).join('')).join('')}</g>`;return o},
+  arena({W,H,q,n,dots,ridge,pines}){let o='';const cs=['#ff3fa4','#00e5ff','#f5e642','#ffffff','#7dff5a'],L=Math.max(5,Math.min(9,Math.round(W/70))),spk=(x,w)=>{const h=H*.62,y=H-h-6;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#0b0b12" stroke="#cfd4dc" stroke-width="2"/>`+[0,1,2].map(i=>`<circle cx="${x+w/2}" cy="${y+h*(i+.5)/3}" r="${Math.min(w*.36,h/7)}" fill="#23232e" stroke="#cfd4dc" stroke-width="2.5"/><circle cx="${x+w/2}" cy="${y+h*(i+.5)/3}" r="${Math.min(w*.12,h/20)}" fill="#8a8f99"/>`).join('')};
+    o+=Array.from({length:L},(_,i)=>{const x=W*(i+.5)/L,c=cs[i%5],t=W*((i*3)%L+.5)/L;return `<path d="M${x} 12L${t-W*.07} ${H}H${t+W*.07}Z" fill="${c}" opacity=".3"/>`}).join('')+`<ellipse cx="${W/2}" cy="${H}" rx="${W*.6}" ry="${H*.3}" fill="#ff3fa4" opacity=".35"/>`+dots(Math.round(W*H/3200),'#fff',1.2,.5)+
+      `<path d="M0 10H${W}" stroke="#3a3a46" stroke-width="9"/><path d="M0 10H${W}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="10 8"/>`+Array.from({length:L},(_,i)=>{const x=W*(i+.5)/L,c=cs[i%5];return `<circle cx="${x}" cy="13" r="13" fill="${c}" opacity=".35"/><circle cx="${x}" cy="13" r="6.500" fill="${c}"/><circle cx="${x}" cy="13" r="2.5" fill="#fff"/>`}).join('')+
+      spk(4,Math.min(W*.1,46))+spk(W-4-Math.min(W*.1,46),Math.min(W*.1,46))+
+      `<g fill="#07051a">${Array.from({length:Math.ceil(W/15)+1},(_,i)=>{const x=i*15,y=H-7-q()*9;return `<circle cx="${x}" cy="${y.toFixed(0)}" r="7.500"/>${q()>.5?`<path d="M${x-4} ${y.toFixed(0)}l-5-15M${x+4} ${y.toFixed(0)}l5-15" stroke="#07051a" stroke-width="3.5" stroke-linecap="round"/>`:''}`}).join('')}<rect y="${H-5}" width="${W}" height="5"/></g>`;return o},
+  casino({W,H,q,n,dots,ridge,pines}){let o='';o+=`<g fill="#0d3f26">${Array.from({length:Math.round(W*H/2200)},()=>{const x=+n(W),y=+n(H);return `<path d="M${x} ${y-7}l6 7-6 7-6-7Z"/>`}).join('')}</g><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#3b2314" stroke-width="8"/><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#ffe07a" stroke-width="5" stroke-dasharray="0 16" stroke-linecap="round"/><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#e23b3b" stroke-width="5" stroke-dasharray="0 16" stroke-dashoffset="8" stroke-linecap="round"/>`;;return o},
+  arcade({W,H,q,n,dots,ridge,pines}){let o='';o+=dots(Math.round(W*H/1800),'#fff',1.3,.5)+`<g stroke="#ff3fa4" stroke-width="1.5" opacity=".4">${Array.from({length:15},(_,i)=>`<path d="M${W/2+(i-7)*W*.03} ${H*.52}L${W/2+(i-7)*W*.22} ${H}"/>`).join('')}${Array.from({length:8},(_,i)=>`<path d="M0 ${(H*.52+H*.48*Math.pow((i+1)/8,1.8)).toFixed(1)}H${W}"/>`).join('')}</g><path d="M0 ${H*.52}H${W}" stroke="#19e3b1" stroke-width="2" opacity=".7"/>`;;return o},
+};
 // The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill.
 // ---- board ----
 let G=null,shown=[],raf=0,after=null,lift={},way=null;  // way: keep the board the same way round unless the space really changes
@@ -676,7 +881,7 @@ function buildT(box,W,H){
   if(kind==='loop'){
     d=Math.max(4,Math.min(Math.min(W,H)*(k===3?.024:.031),k===3?11:14));const lane=d*1.6,tag=(k-1)*d+lane/2,pad=tag+5,R=Math.max(tag+lane,Math.min(W,H)*.2);
     tr=track(loopP(pad,pad,W-pad,H-pad,R,Math.max(lane*2.8,36)));
-    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().txt,wall=scene()&&((SC[themeId()]||{}).s||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
+    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().txt,wall=scene()&&(theme().place.s||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
     const hz=scene()&&HZ(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
     spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(SPREAD())spots=[];
   }else{
@@ -801,7 +1006,7 @@ const flip=on=>{$('race').hidden=!on;$('raceB').setAttribute('aria-pressed',on);
 // What is behind the track: the backdrop, the pictures placed on it, the finish mark.
 function scatter(W,H,small,gaps,inner,spots){
   // The same number of things on every screen size, each one placed only where it does not sit on top of another (a little overlap is allowed on the ground, for depth).
-  const c=SC[themeId()]||{},hz=HZ(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.s||[],u=c.u||[],g=c.g||[];
+  const c=theme().place,hz=HZ(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.s||[],u=c.u||[],g=c.g||[];
   const free=(x,y,rr,t)=>put.every(e=>Math.hypot(e[0]-x,e[1]-y)>(e[2]+rr)*t),add=(k,x,y,z,f)=>{o.push([k,x,y,z,f]);put.push([x,y,z*.42])};
   const place=(k,z,gen,t)=>{for(let a=0;a<18;a++){const e=gen();if(e&&free(e[0],e[1],z*.42,t)){add(k,e[0],e[1],z,e[2]);return}}};
   const done=()=>o.sort((a,b)=>a[4]-b[4]).map(e=>art(e[0],e[1],e[2],e[3])).join('');
@@ -818,7 +1023,7 @@ function scatter(W,H,small,gaps,inner,spots){
     for(let i=0;i<(c.focal?7:8);i++){const isU=i<nu,k=isU?u[i]:g[(i-nu)%g.length],d=isU?.85+q()*.15:q()*.7,z=zb*(.5+d*.5);
       place(k,z,()=>{const fx=isU?(i?.7+q()*.2:.1+q()*.2):.04+q()*.92;if(z>zb*.7&&Math.abs(fx-.5)<.1)return null;const f=g0+(g1-g0)*(.12+(isU?d:q()*.7)*.88);return [inner.x0+iw*fx,f-z*.46,f]},.92)}
     return done()}
-  if(hz){for(let i=0;i<8;i++){const isU=i<u.length,k=isU?u[i]:g[(i-u.length)%g.length];if(small&&isU&&PROPS[themeId()].includes(k))continue;
+  if(hz){for(let i=0;i<8;i++){const isU=i<u.length,k=isU?u[i]:g[(i-u.length)%g.length];if(small&&isU&&theme().props.includes(k))continue;
       const d0=isU?.25+q()*.3:q(),z=m*(.17+d0*.15)*(isU?1.25:1);place(k,z,()=>{const d=isU?d0:q(),f=Math.min(H+6,H*(hz+(1-hz)*(.15+d*.85)));return [W*(isU?.15+q()*.7:q()),f-z*.46,f]},.86)}
     return done()}
   for(let i=0;i<(inner?6:10)&&g.length;i++){const z=m*(.15+q()*.1);place(g[i%g.length],z,()=>{const x=inner?inner.x0+q()*(inner.x1-inner.x0):q()*W,y=inner?inner.y0+z*.4+q()*(inner.y1-inner.y0-z*.8):H*(.1+q()*.84);return [x,y,y+z/2]},1.1)}
@@ -831,46 +1036,14 @@ function backdrop(W,H){
   const ridge=(y,amp,c,col)=>{let D=`M0 ${H}V${y.toFixed(0)}`;for(let i=1;i<=c;i++)D+=`L${(W*(i-.5)/c).toFixed(0)} ${(y-amp*(.45+q()*.55)).toFixed(0)}L${(W*i/c).toFixed(0)} ${(y-amp*q()*.3).toFixed(0)}`;return `<path d="${D}V${H}Z" fill="${col}"/>`};
   const pines=(c,col,sc)=>Array.from({length:c},()=>[+n(W),+n(H*.8,H*.25),sc*(.7+q()*.7)]).sort((a,b)=>a[1]-b[1]).map(([x,y,z])=>`<path d="M${x} ${y-22*z}l${7*z} ${13*z}h${-3*z}l${5*z} ${9*z}H${x-9*z}l${5*z} ${-9*z}h${-3*z}Z" fill="${col}"/>`).join('');
   let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/>`;
-  if(id==='classic')o+=dots(Math.round(W*H/1300),'#fff',1.2)+ridge(H*.96,H*.12,6,'#0c1230');
-  if(id==='hike'){const g=HZ();o+=`<circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.09}" fill="#ffe07a"/><circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.14}" fill="#ffe07a" opacity=".3"/>`+ridge(H*(g-.2),H*.32,3,'#8fb0cc')+ridge(H*g,H*.2,5,'#6dbb63')+`<rect y="${H*(g+.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W*.1} ${H}Q${W*.4} ${H*(g+.3)} ${W*.55} ${H*(g+.12)}T${W*.8} ${H*(g+.02)}" stroke="#d9c08a" stroke-width="${Math.max(6,H*.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`}
-  if(id==='camp'){const g=HZ();o+=dots(Math.round(W*H/2400),'#ffe9c4',1.1,g-.06)+ridge(H*g,H*.16,7,'#1a1622')+ridge(H*(g+.02),H*.07,13,'#0f1a12')+`<rect y="${H*g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.3}" ry="${H*(1-g)*.34}" fill="#2a3524"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.16}" ry="${H*(1-g)*.2}" fill="#f47a20" opacity=".13"/>`}
-  if(id==='cabin'){const g=HZ(),w=g-.17,sx=W*.68;o+=`<circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.12}" fill="#ffe29a"/>`+ridge(H*w,H*.2,4,'#4b3a78')+ridge(H*w,H*.1,7,'#3a2c60')+
-      `<rect y="${H*w}" width="${W}" height="${H*.2}" fill="#2f78b8"/><rect y="${H*w}" width="${W}" height="${H*.025}" fill="#7fc0e8" opacity=".7"/>`+Array.from({length:6},(_,i)=>`<path d="M${(sx-18-i*4+q()*10).toFixed(0)} ${(H*(w+.035+i*.022)).toFixed(0)}h${(30+i*6+q()*10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`).join('')+Array.from({length:Math.round(W/40)},()=>`<path d="M${n(W)} ${n(H*.13,H*(w+.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`).join('')+
-      `<path d="M0 ${H*g}Q${W*.3} ${H*(g-.035)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#2f6a3f"/><path d="M0 ${H*(g+.12)}Q${W*.4} ${H*(g+.06)} ${W} ${H*(g+.14)}V${H}H0Z" fill="#285a36"/>`}
-  if(id==='race')o+=`<path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>`+dots(Math.round(W*H/2200),'#0b0d10',2.4);
-  if(id==='golf')o+=Array.from({length:Math.ceil(W/44)},(_,i)=>i%2?'':`<rect x="${i*44}" width="44" height="${H}" fill="#fff" opacity=".05"/>`).join('')+dots(Math.round(W*H/5200),'#215c33',16);
-  if(id==='snow'){const g=HZ();o+=ridge(H*(g+.02),H*.14,4,'#cfe2f1')+`<ellipse cx="${W*.22}" cy="${H*(g+.3)}" rx="${W*.55}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.8}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.38}" fill="#f6fbff"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1800),'#fff',1.9)}
-  if(id==='game')o+=Array.from({length:Math.round(H/11)},(_,i)=>{const y=i*11+q()*6;return `<path d="M0 ${y.toFixed(0)}C${W*.3} ${(y+q()*14-7).toFixed(0)} ${W*.6} ${(y+q()*14-7).toFixed(0)} ${W} ${(y+q()*8-4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1+q()*1.6).toFixed(1)}" fill="none" opacity=".45"/>`}).join('')+`<ellipse cx="${W*.5}" cy="${H*.45}" rx="${W*.5}" ry="${H*.5}" fill="#f2b05e" opacity=".08"/>`;
-  if(id==='regatta')o+=`<circle cx="${W*.86}" cy="${H*.1}" r="${Math.min(W,H)*.09}" fill="#ffd98a" opacity=".85"/>`+Array.from({length:Math.round(W*H/2600)},()=>`<path d="M${n(W)} ${n(H)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`).join('');
-  if(id==='woods')o+=`<path d="M${W*.55} 0L${W*.2} ${H}H${W*.38}L${W*.62} 0ZM${W*.75} 0L${W*.55} ${H}H${W*.7}L${W*.82} 0Z" fill="#f4f0b0" opacity=".06"/>`+pines(Math.round(W*H/3800),'#1b3325',1.2)+pines(Math.round(W*H/6000),'#28492f',1)+dots(Math.round(W/40),'#e8f2a0',1.5);
-  if(id==='thanks'){const g=HZ(),lf=['#c8401e','#e8730c','#f5a623','#a8501e','#d9a01c'];
-    o+=`<circle cx="${W*.84}" cy="${H*.16}" r="${Math.min(W,H)*.09}" fill="#fff6d0"/>`+Array.from({length:Math.ceil(W/(Math.min(W,H)*.15))+1},(_,i)=>{const u=Math.min(W,H),x=i*u*.15+q()*u*.04,r0=u*(.065+q()*.055);return `<rect x="${(x-2).toFixed(0)}" y="${(H*g-r0).toFixed(0)}" width="4" height="${r0.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(H*g-r0*1.4).toFixed(0)}" r="${r0.toFixed(0)}" fill="${lf[i%5]}"/>`}).join('')+
-      `<rect y="${H*g}" width="${W}" height="${H}" fill="#d8b44a"/><rect y="${H*g}" width="${W}" height="${H*.05}" fill="#b9d46a"/>`+Array.from({length:7},(_,i)=>`<path d="M0 ${(H*(g+.09+i*i*.012+i*.03)).toFixed(0)}H${W}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`).join('')+
-      Array.from({length:26},()=>{const x=+n(W),y=+n(H*.98),c=lf[Math.floor(q()*5)],z=((.7+q()*.7)*Math.min(W,H)/240).toFixed(2);return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${c}" stroke="${c}" stroke-width="1" transform="translate(${x} ${y}) rotate(${n(360)}) scale(${z})"/>`}).join('')}
-  if(id==='xmas'){const g=HZ();o+=ridge(H*(g+.02),H*.16,5,'#1d3a68')+`<ellipse cx="${W*.25}" cy="${H*(g+.3)}" rx="${W*.6}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.82}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.36}" fill="#eef5fb"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1500),'#fff',1.6)+Array.from({length:Math.round(W/26)},(_,i)=>`<circle cx="${13+i*26}" cy="${7+Math.sin(i*1.3)*3}" r="3.4" fill="${['#e23b3b','#f5c542','#4aa3e0','#5fbf6b'][i%4]}"/>`).join('')}
-  if(id==='easter')o+=[['#f4b6c8',0],['#f5d76e',1],['#8fd07a',2],['#7cc6e8',3]].map(([c,i])=>`<path d="M${W*.12+i*7} ${H*(HZ()+.04)}A${W*.38-i*7} ${W*.38-i*7} 0 0 1 ${W*.88-i*7} ${H*(HZ()+.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`).join('')+`<circle cx="${W*.1}" cy="${H*.14}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/><ellipse cx="${W*.5}" cy="${H*(HZ()+.55)}" rx="${W*.8}" ry="${H*.6}" fill="#8fd07a"/><ellipse cx="${W*.1}" cy="${H*(HZ()+.48)}" rx="${W*.5}" ry="${H*.45}" fill="#a2db8c"/><rect y="${H*(HZ()+.3)}" width="${W}" height="${H}" fill="#8fd07a"/>`+dots(Math.round(W*H/6000),'#f4b6c8',2.8)+dots(Math.round(W*H/7000),'#fff',2.4)+dots(Math.round(W*H/8000),'#f5d76e',2.6);
-  if(id==='july'){const cs=['#e23b3b','#f3f4f6','#4aa3e0','#f5c542'],burst=(cx,cy,R,c,c2)=>`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R*1.1).toFixed(1)}" fill="${c}" opacity=".1"/>`+Array.from({length:14},(_,i)=>{const a=i*Math.PI/7,k=i%2?1:.72;return `<path d="M${(cx+R*.28*Math.cos(a)).toFixed(1)} ${(cy+R*.28*Math.sin(a)).toFixed(1)}L${(cx+R*k*Math.cos(a)).toFixed(1)} ${(cy+R*k*Math.sin(a)).toFixed(1)}" stroke="${i%2?c:c2}" stroke-width="2.6" stroke-linecap="round"/>`}).join(''),R=Math.min(W,H)*.15,nb=W<500?5:7;
-    o+=dots(Math.round(W*H/2400),'#fff',1.1,.7)+Array.from({length:nb},(_,i)=>burst(W*(i+.5)/nb+(q()-.5)*W*.06,H*(.1+q()*(HZ()-.32)),R*(.7+q()*.6),cs[i%4],cs[(i+1)%4])).join('')+(()=>{const g=HZ(),w=g-.13;return ridge(H*w,H*.06,12,'#0a1a2a')+`<rect y="${H*w}" width="${W}" height="${H*.15}" fill="#10265a"/>`+Array.from({length:nb*3},(_,i)=>`<path d="M${n(W)} ${(H*(w+.015+q()*.1)).toFixed(0)}h${n(26,10)}" stroke="${cs[i%4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`).join('')+`<path d="M0 ${H*g}Q${W*.3} ${H*(g-.03)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#12301f"/>`})()}
-  if(id==='beach'){const g=HZ();o+=`<circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.1}" fill="#ffe07a"/><circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.16}" fill="#ffe07a" opacity=".3"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.24}" fill="#2f9fd0"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.04}" fill="#1f86b8"/>`+Array.from({length:Math.round(W/34)},()=>`<path d="M${n(W)} ${n(H*.13,H*(g-.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`).join('')+`<path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`+dots(Math.round(W*H/6000),'#e3c98a',1.6)}
-  if(id==='lake')o+=`<circle cx="${W*.12}" cy="${H*.1}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/>`+ridge(H*.13,H*.1,16,'#2f7a4a')+`<rect y="${H*.13}" width="${W}" height="${H*.87}" fill="url(#sk)"/><rect y="${H*.13}" width="${W}" height="4" fill="#e9d8a6" opacity=".7"/>`+Array.from({length:Math.round(W*H/3200)},()=>`<path d="M${n(W)} ${n(H*.8,H*.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`).join('');
-  if(id==='bar'){const bw=44,bh=20,fy=H*.76,tube=(d,c)=>`<path d="${d}" stroke="${c}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    o+=`<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({length:Math.ceil(fy/bh)+1},(_,j)=>`<path d="M0 ${j*bh}H${W}"/>`+Array.from({length:Math.ceil(W/bw)+1},(_,i)=>`<path d="M${i*bw+(j%2)*bw/2} ${j*bh}v${bh}"/>`).join('')).join('')}</g>`+
-      tube(`M${W*.04} ${H*.08}H${W*.96}`,'#ff3fa4')+tube(`M${W*.04} ${fy-6}H${W*.96}`,'#00e5ff')+
-      `<rect y="${fy}" width="${W}" height="${H-fy}" fill="#120a22"/><g fill="#3a2460">${Array.from({length:Math.ceil((H-fy)/16)+1},(_,j)=>Array.from({length:Math.ceil(W/32)+1},(_,i)=>`<rect x="${i*32+(j%2)*16}" y="${(fy+j*16).toFixed(0)}" width="16" height="16"/>`).join('')).join('')}</g>`}
-  if(id==='arena'){const cs=['#ff3fa4','#00e5ff','#f5e642','#ffffff','#7dff5a'],L=Math.max(5,Math.min(9,Math.round(W/70))),spk=(x,w)=>{const h=H*.62,y=H-h-6;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#0b0b12" stroke="#cfd4dc" stroke-width="2"/>`+[0,1,2].map(i=>`<circle cx="${x+w/2}" cy="${y+h*(i+.5)/3}" r="${Math.min(w*.36,h/7)}" fill="#23232e" stroke="#cfd4dc" stroke-width="2.5"/><circle cx="${x+w/2}" cy="${y+h*(i+.5)/3}" r="${Math.min(w*.12,h/20)}" fill="#8a8f99"/>`).join('')};
-    o+=Array.from({length:L},(_,i)=>{const x=W*(i+.5)/L,c=cs[i%5],t=W*((i*3)%L+.5)/L;return `<path d="M${x} 12L${t-W*.07} ${H}H${t+W*.07}Z" fill="${c}" opacity=".3"/>`}).join('')+`<ellipse cx="${W/2}" cy="${H}" rx="${W*.6}" ry="${H*.3}" fill="#ff3fa4" opacity=".35"/>`+dots(Math.round(W*H/3200),'#fff',1.2,.5)+
-      `<path d="M0 10H${W}" stroke="#3a3a46" stroke-width="9"/><path d="M0 10H${W}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="10 8"/>`+Array.from({length:L},(_,i)=>{const x=W*(i+.5)/L,c=cs[i%5];return `<circle cx="${x}" cy="13" r="13" fill="${c}" opacity=".35"/><circle cx="${x}" cy="13" r="6.500" fill="${c}"/><circle cx="${x}" cy="13" r="2.5" fill="#fff"/>`}).join('')+
-      spk(4,Math.min(W*.1,46))+spk(W-4-Math.min(W*.1,46),Math.min(W*.1,46))+
-      `<g fill="#07051a">${Array.from({length:Math.ceil(W/15)+1},(_,i)=>{const x=i*15,y=H-7-q()*9;return `<circle cx="${x}" cy="${y.toFixed(0)}" r="7.500"/>${q()>.5?`<path d="M${x-4} ${y.toFixed(0)}l-5-15M${x+4} ${y.toFixed(0)}l5-15" stroke="#07051a" stroke-width="3.5" stroke-linecap="round"/>`:''}`}).join('')}<rect y="${H-5}" width="${W}" height="5"/></g>`}
-  if(id==='casino')o+=`<g fill="#0d3f26">${Array.from({length:Math.round(W*H/2200)},()=>{const x=+n(W),y=+n(H);return `<path d="M${x} ${y-7}l6 7-6 7-6-7Z"/>`}).join('')}</g><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#3b2314" stroke-width="8"/><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#ffe07a" stroke-width="5" stroke-dasharray="0 16" stroke-linecap="round"/><rect x="5" y="5" width="${W-10}" height="${H-10}" rx="12" fill="none" stroke="#e23b3b" stroke-width="5" stroke-dasharray="0 16" stroke-dashoffset="8" stroke-linecap="round"/>`;
-  if(id==='arcade')o+=dots(Math.round(W*H/1800),'#fff',1.3,.5)+`<g stroke="#ff3fa4" stroke-width="1.5" opacity=".4">${Array.from({length:15},(_,i)=>`<path d="M${W/2+(i-7)*W*.03} ${H*.52}L${W/2+(i-7)*W*.22} ${H}"/>`).join('')}${Array.from({length:8},(_,i)=>`<path d="M0 ${(H*.52+H*.48*Math.pow((i+1)/8,1.8)).toFixed(1)}H${W}"/>`).join('')}</g><path d="M0 ${H*.52}H${W}" stroke="#19e3b1" stroke-width="2" opacity=".7"/>`;
+  const draw=BACKDROPS[id];if(draw)o+=draw({W,H,q,n,dots,ridge,pines});   // each theme's own drawing is in backdrops.js
   return o}
 const art=(k,x,y,z)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z/100).toFixed(3)})">${ART[k]}</g>`;
 // spots: where there is free space for props on this board shape; the first is the biggest
-const scenery=(W,H,spots,txt,gaps,inner)=>{if(!scene())return '';const ps=PROPS[themeId()];return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().txt?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
-const endMark=(fin,u,w)=>{if(!scene())return '';const id=themeId(),F=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
-  if(id==='golf'||id==='snow')return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1]-24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
-  if(id==='race')return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
+const scenery=(W,H,spots,txt,gaps,inner)=>{if(!scene())return '';const ps=theme().props;return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().txt?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
+const endMark=(fin,u,w)=>{if(!scene())return '';const mark=theme().finish,F=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
+  if(mark==='flag')return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1]-24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
+  if(mark==='line')return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
   return ''};
 // The scorecard: the race, points by hand, where the points came from.
 function scorecard(log,n,first){
@@ -1353,7 +1526,7 @@ $('cgPad').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('cgP
   cgPadV=k==='b'?cgPadV.slice(0,-1):(cgPadV+k).slice(0,2);if(+cgPadV>29)cgPadV='29';$('cgPadN').textContent=cgPadV||'0'});
 // The version, installing as an app, and checking for an update.
 // ---- install as an app (only on the hosted page, where the manifest and offline worker live) ----
-const BUILD='2026-12-28 h';
+const BUILD='2026-12-28 i';
 {const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
   // the page is one file, so the newest version is whatever the site serves now; the game and settings live in this browser and are untouched by a reload

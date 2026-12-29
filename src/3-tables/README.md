@@ -1,8 +1,8 @@
 # 3 Tables: every colour, word, picture and limit that decides something
 
 - **Reads:** Nothing. These are the lists the rest of the app looks things up in.
-- **Writes:** Named tables. Adding a theme, a colour set or a background is adding a row here.
-- **Checked by:** "every theme draws on every board" and the whole `boards` group in `tools/check.py`.
+- **Writes:** Named tables. Adding a colour set or a background is adding a row here. Adding a theme is a row in `themes.js` and a drawing of the same name in `5-parts/backdrops.js`: the Menu then shows it.
+- **Checked by:** The `boards` group in `tools/check.py`, and "every theme has its backdrop drawing, and every picture and pacer a theme names exists" in the `files` group.
 
 Nothing here draws and nothing here reads the saved game. In workbook terms: the mapping and colour tables.
 
@@ -15,4 +15,4 @@ Nothing here draws and nothing here reads the saved game. In workbook terms: the
 | `limits.js` | The numbers the game is played to. |
 | `pacers.js` | The pacer tokens: name, background and picture. |
 | `pictures.js` | Every picture a theme can place on the board. |
-| `themes.js` | The themes: colours, pegs, pictures and where they go, and the pacer. |
+| `themes.js` | The themes, one row each: colours, pegs, pictures and where they go, pacer, finish mark. |

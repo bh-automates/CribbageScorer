@@ -58,7 +58,7 @@ function buildT(box,W,H){
   if(kind==='loop'){
     d=Math.max(4,Math.min(Math.min(W,H)*(k===3?.024:.031),k===3?11:14));const lane=d*1.6,tag=(k-1)*d+lane/2,pad=tag+5,R=Math.max(tag+lane,Math.min(W,H)*.2);
     tr=track(loopP(pad,pad,W-pad,H-pad,R,Math.max(lane*2.8,36)));
-    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().txt,wall=scene()&&((SC[themeId()]||{}).s||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
+    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().txt,wall=scene()&&(theme().place.s||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
     const hz=scene()&&HZ(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
     spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(SPREAD())spots=[];
   }else{

@@ -10,6 +10,7 @@ A part saves nothing. In workbook terms: graph setup, one chart each.
 | --- | --- |
 | `0-colours.js` | Colour sums: mixing, brightness, and the greys of the track. |
 | `0-helpers.js` | Finding a thing on the page by its name, and making text safe to show. |
+| `backdrops.js` | The backdrop behind the track, one drawing per theme, under the theme's name. |
 | `board.js` | The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill. |
 | `cards.js` | A playing card: face up, face down, and the small ones in a seat's header. |
 | `celebrations.js` | Banners, flying points, puffs, the counting-up score, the shake, confetti. |

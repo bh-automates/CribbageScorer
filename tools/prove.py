@@ -18,7 +18,7 @@ import os, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = 'index.html'
 
-# group, what goes wrong, find, put instead, the check that must fail (the start of its name)
+# group, what goes wrong, find, put instead, the check that must fail (the start of its name), and the file if not the built page
 BREAKS = [
     ('opens', 'three players get two score panels',
      "const sides=()=>S.n===3?3:2", "const sides=()=>2", 'the page opens for 3 players'),
@@ -131,9 +131,11 @@ BREAKS = [
     ('boards', 'on the hill, tapping +1 lands a hole further',
      "const x=pos(n)/tr.L*N,i=Math.floor(x)", "const x=pos(n+1)/tr.L*N,i=Math.floor(x)", 'tapping +1 a hundred and twenty-one times on the hill board'),
     ('boards', 'one theme names a picture that does not exist',
-     "game:['glass','cards','die']", "game:['glass','cards','dice']", 'every theme draws on every board'),
+     "props: ['glass', 'cards', 'die'],", "props: ['glass', 'cards', 'dice'],", 'every theme draws on every board'),
     ('boards', 'one theme is missing its colours',
-     "arcade:{n:'Arcade',shape:'classic',bg:'#0a0a1e',sky:['#120a2e','#0a0a1e'],", "arcade:{n:'Arcade',shape:'classic',bg:'#0a0a1e',", 'every theme draws on every board'),
+     "bg: '#0a0a1e', sky: ['#120a2e', '#0a0a1e'],", "bg: '#0a0a1e',", 'every theme draws on every board'),
+    ('boards', 'the finish flag is drawn for every theme',
+     "if(mark==='flag')return", "if(mark!=='line')return", 'the finish mark is a flag for golf and snow'),
 
     ('cards', 'every player is dealt the same cards',
      "hands=[...Array(n)].map(()=>cSort(d.splice(0,per)))", "hands=[...Array(n)].map(()=>cSort(d.slice(0,per)))", '2 players: a deal is 52 different cards'),
@@ -178,6 +180,12 @@ BREAKS = [
 
     ('files', 'the page is changed by hand and src/ is not',
      "<title>Cribbage board</title>", "<title>Cribbage</title>", 'the published page matches src/'),
+    ('files', 'a theme is added without its backdrop drawing',
+     "  hike: {\n", "  hike: {\n    n: 'A copy',\n  },\n  hiking: {\n", 'every theme has its backdrop drawing', 'src/3-tables/themes.js'),
+    ('files', 'a theme scatters a picture that is not in the picture table',
+     "g: ['pine', 'rock', 'bush', 'pine']", "g: ['pine', 'rock', 'shrub', 'pine']", 'every theme has its backdrop drawing', 'src/3-tables/themes.js'),
+    ('files', 'a theme names a pacer that is not in the pacer table',
+     "pacer: 'goat'", "pacer: 'yak'", 'every theme has its backdrop drawing', 'src/3-tables/themes.js'),
     ('files', 'the page asks a service that is not on the list',
      "  try{look();draw();build()}", "  fetch('https://example.com/hello').catch(()=>{});try{look();draw();build()}", 'the page only asks the services in ALLOWED'),
     ('files', 'the page grows by a third',
@@ -188,7 +196,7 @@ BREAKS = [
 
 
 def one(b):
-    group, what, find, put, must = b
+    group, what, find, put, must, where = (*b, PAGE)[:6]          # a break is made in the built page unless it names a file in src/
     with tempfile.TemporaryDirectory() as copy:
         for f in os.listdir(ROOT):
             if os.path.isfile(os.path.join(ROOT, f)):
@@ -197,12 +205,12 @@ def one(b):
         if find is None:
             os.remove(os.path.join(copy, put))
         else:
-            page = open(os.path.join(copy, PAGE), encoding='utf-8').read()
+            page = open(os.path.join(copy, where), encoding='utf-8').read()
             for a, b in (find if isinstance(find, list) else [(find, put)]):          # most breaks change one place, a few need two
                 if page.count(a) != 1:
-                    return 'STALE', what, f'the text to change is in {PAGE} {page.count(a)} times, not once: {a[:70]!r}'
+                    return 'STALE', what, f'the text to change is in {where} {page.count(a)} times, not once: {a[:70]!r}'
                 page = page.replace(a, b)
-            open(os.path.join(copy, PAGE), 'w', encoding='utf-8').write(page)
+            open(os.path.join(copy, where), 'w', encoding='utf-8').write(page)
         run = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'check.py'), group], env={**os.environ, 'CHECK_ROOT': copy}, capture_output=True, text=True)
         fails = [line[7:] for line in run.stdout.splitlines() if line.startswith('  FAIL ')]
         hit = [f for f in fails if f.startswith(must)]

@@ -16,3 +16,10 @@ The files are numbered because these are the only lines that do something when t
 | `7-card-taps.js` | What each tap does on the card table. |
 | `8-install.js` | The version, installing as an app, and checking for an update. |
 | `9-start.js` | Start-up: read what is saved, draw, and tell the player if something had to be put right. Stays last. |
+
+## The saved game
+
+One object under the key `cribbage-board-v1`: the settings, `names`, the current game's `log`, finished `games`, and `cg`
+(the card table). The `log` is the game, one entry per tap: `{p, n}` is points for a side, `{s:1}` the next step,
+`{h:1}` the next hand, `{o}` counting out after a win. Scores are never stored. They are worked out from the log by
+`4-model/score.js`. `1-saved-game.js` checks each part when a save is read and puts right what it cannot read.
