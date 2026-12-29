@@ -1,6 +1,6 @@
 // The version, installing as an app, and checking for an update.
 // ---- install as an app (only on the hosted page, where the manifest and offline worker live) ----
-const BUILD='2026-12-28 n';
+const BUILD='2026-12-28 o';
 {const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
   // the page is one file, so the newest version is whatever the site serves now; the game and settings live in this browser and are untouched by a reload

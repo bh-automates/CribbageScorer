@@ -950,6 +950,13 @@ def files(failed):
         ok(f'every theme has its backdrop drawing, and every picture and pacer a theme names exists ({len(rows)} themes, {len(pictures)} pictures)',
            not lost and len(rows) >= 20, lost[:5])
         n = 4
+    # "Check for update" on a phone fetches this page and looks for the version written exactly like this. A phone that
+    # cannot find it says it has the latest version, for good
+    page = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    ok('an older version on a phone can read the version of this page, so "Check for update" finds it',
+       re.match(r'\d{4}-\d\d-\d\d \w+$', (re.findall(r"const BUILD='([^']+)'", page) or [''])[0]) is not None,
+       "7-shell/8-install.js must hold const BUILD='…' with no spaces, above the line that looks for it")
+    n += 1
     kb = len(gzip.compress(open(os.path.join(ROOT, 'index.html'), 'rb').read(), 9)) / 1024
     ok(f'the page is {kb:.0f} KB over the wire (limit {MAX_GZIP_KB})', kb <= MAX_GZIP_KB, 'if the growth is wanted, raise MAX_GZIP_KB in tools/check.py')
     named = set(re.findall(r"'([\w.-]+\.(?:html|png|webmanifest))'", open(os.path.join(ROOT, 'sw.js')).read()))

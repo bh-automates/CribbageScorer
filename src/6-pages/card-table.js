@@ -358,6 +358,6 @@ const showCardTable = () => {
     cardUndoList = [];
     save();
   }
-  if (!S.cg && S.log.length && gameNow().won < 0) cgDeal();
+  if (!S.cg && S.log.length && gameNow().won < 0) dealHand();
   drawCardTable();
 };

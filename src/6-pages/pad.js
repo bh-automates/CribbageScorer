@@ -51,7 +51,7 @@ const pressPadKey = key => {
   if (key === 'ok') {
     const points = +typedDigits;
     $('more').close();
-    return add(padSide, points);
+    return addPoints(padSide, points);
   }
   typedDigits = key === 'back' ? typedDigits.slice(0, -1) : typedDigits + key;
   drawPad();

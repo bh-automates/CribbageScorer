@@ -3676,7 +3676,7 @@ const showCardTable = () => {
     cardUndoList = [];
     save();
   }
-  if (!S.cg && S.log.length && gameNow().won < 0) cgDeal();
+  if (!S.cg && S.log.length && gameNow().won < 0) dealHand();
   drawCardTable();
 };
 const guideWords = now => {
@@ -4081,7 +4081,7 @@ const pressPadKey = key => {
   if (key === 'ok') {
     const points = +typedDigits;
     $('more').close();
-    return add(padSide, points);
+    return addPoints(padSide, points);
   }
   typedDigits = key === 'back' ? typedDigits.slice(0, -1) : typedDigits + key;
   drawPad();
@@ -4489,108 +4489,188 @@ const openWinSheet = (party = true) => {
   openScorecard();
   if (party && !now.out) confetti(now.won);
 };
-const KEY='cribbage-board-v1';   // where the game is kept on a device
-const newGame=()=>({n:2,v:5,pal:'theme',theme:'game',shape:'loop',scene:true,cself:true,bg:'#14171d',names:['Player 1','Player 2','Player 3','Player 4'],games:[],log:[],first:0});
-let S=newGame();
-const valid=d=>!!d&&typeof d==='object'&&Array.isArray(d.names)&&d.names.length>=2&&Array.isArray(d.log)&&Array.isArray(d.games);
-let mended=[];
-const soundTap=(e,tracks)=>!!e&&typeof e==='object'&&(e.s===1||e.h===1||e.o===1||e.o===2||
-  (Number.isInteger(e.p)&&e.p>=0&&e.p<tracks&&Number.isFinite(e.n)&&e.n>=0&&(e.x===undefined||Number.isFinite(e.x))));
-const soundTaps=(log,tracks)=>Array.isArray(log)&&log.every(e=>soundTap(e,tracks));
-const soundGame=g=>!!g&&typeof g==='object'&&[0,1,2].includes(g.w)&&[undefined,2,3,4].includes(g.n)&&[].concat(g.s).every(Number.isFinite);
-const soundCards=(g,players)=>{
-  const cardList=a=>Array.isArray(a)&&a.every(c=>Number.isInteger(c)&&c>=0&&c<52),perSeat=a=>Array.isArray(a)&&a.length===players;
-  if(!g||typeof g!=='object'||g.n!==players||!['crib','cut','play','count','done'].includes(g.ph))return false;
-  if(!perSeat(g.hands)||!g.hands.every(cardList)||!cardList(g.crib)||!cardList(g.deck))return false;
-  if(!perSeat(g.sel)||!g.sel.every(cardList)||!perSeat(g.sent)||!perSeat(g.pass)||!Array.isArray(g.keep)||!g.keep.every(cardList))return false;
-  if(!Array.isArray(g.seq)||!g.seq.every(x=>!!x&&Number.isInteger(x.p)&&Number.isInteger(x.c)))return false;
-  if(![g.st,g.turn,g.last,g.ci].every(Number.isInteger)||!Number.isFinite(g.cnt)||typeof g.msg!=='string')return false;
-  if(g.ph!=='crib'&&!perSeat(g.keep))return false;                    // once the crib is filled, every hand's four cards are kept for the count
-  if(['play','count','done'].includes(g.ph)&&g.st<0)return false;     // and once the deck is cut there is a starter
-  return true};
-const adopt=d=>{S=d;mended=[];if(S.cself===undefined)S.cself=true;if(!S.v){S.v=5;if(S.bg==='#12503a')S.bg='#14171d'}  // the old default colour becomes the new one, a colour someone picked stays
-  if(typeof S.pal!=='string')S.pal='classic';                         // a save from before colour sets keeps the classic pegs it had
-  if(![2,3,4].includes(S.n))S.n=2;for(let i=0;i<4;i++)if(typeof S.names[i]!=='string')S.names[i]='Player '+(i+1);S.first=((S.first|0)%S.n+S.n)%S.n;
-  const tracks=S.n===3?3:2,firstBad=S.log.findIndex(e=>!soundTap(e,tracks));
-  if(firstBad>=0){S.log=S.log.slice(0,firstBad);mended.push('The game went back to the last tap that could be read.')}
-  const games=S.games.filter(soundGame);if(games.length<S.games.length){S.games=games;mended.push('A finished game that could not be read was left out.')}
-  for(const g of S.games)if(g.log!==undefined&&!soundTaps(g.log,g.n===3?3:2))delete g.log;
-  if(S.cards&&S.cg&&!soundCards(S.cg,S.n)){   // the cards cannot be trusted: go back to the start of this hand, and it is dealt again
-    const lastHand=S.log.map(e=>!!e.h).lastIndexOf(true);S.log=lastHand<0?[{s:1},{s:1}]:[...S.log.slice(0,lastHand+1),{s:1}];S.cg=null;mended.push('The cards could not be read, so this hand is dealt again.')}
-  else if(!S.cards&&S.cg)S.cg=null};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let armedButton='',armT=0;
-const armButton=id=>{clearTimeout(armT);armedButton=id;if(id)armT=setTimeout(()=>{armedButton='';drawScreen()},4000)};
-const change=land=>{hideMessage();save();drawScreen();movePegs(true,()=>{land?.();openWinSheet()})};
-const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shakeBoard(e.n);puffAtPeg(p);if(line)showSkunk(p,line,'','open',true,2800);else warnOfSkunk()});
+const SAVE_KEY = 'cribbage-board-v1'; // never change it: every saved game is under this name
+const newGame = () => ({
+  n: 2,
+  v: 5,
+  pal: 'theme',
+  theme: 'game',
+  shape: 'loop',
+  scene: true,
+  cself: true,
+  bg: '#14171d',
+  names: ['Player 1', 'Player 2', 'Player 3', 'Player 4'],
+  games: [],
+  log: [],
+  first: 0
+});
+let S = newGame();
+const save = () => {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+  } catch (error) {
+  }
+};
+let repairs = [];
+const isObject = thing => !!thing && typeof thing === 'object';
+const tracksFor = players => (players === 3 ? 3 : 2);
+const looksLikeASave = saved =>
+  isObject(saved) &&
+  Array.isArray(saved.names) &&
+  saved.names.length >= 2 &&
+  Array.isArray(saved.log) &&
+  Array.isArray(saved.games);
+const tapIsSound = (tap, tracks) => {
+  if (!isObject(tap)) return false;
+  if (tap.s === 1 || tap.h === 1 || tap.o === 1 || tap.o === 2) return true;
+  const isASide = Number.isInteger(tap.p) && tap.p >= 0 && tap.p < tracks;
+  const hasPoints = Number.isFinite(tap.n) && tap.n >= 0;
+  return isASide && hasPoints && (tap.x === undefined || Number.isFinite(tap.x));
+};
+const tapsAreSound = (log, tracks) => Array.isArray(log) && log.every(tap => tapIsSound(tap, tracks));
+const finishedGameIsSound = game =>
+  isObject(game) &&
+  [0, 1, 2].includes(game.w) &&
+  [undefined, 2, 3, 4].includes(game.n) &&
+  [].concat(game.s).every(Number.isFinite);
+const cardTableIsSound = (table, players) => {
+  const isCardList = list =>
+    Array.isArray(list) && list.every(card => Number.isInteger(card) && card >= 0 && card < 52);
+  const onePerSeat = list => Array.isArray(list) && list.length === players;
+  const stages = ['crib', 'cut', 'play', 'count', 'done'];
+  if (!isObject(table) || table.n !== players || !stages.includes(table.ph)) return false;
+  if (!onePerSeat(table.hands) || !table.hands.every(isCardList)) return false;
+  if (!onePerSeat(table.sel) || !table.sel.every(isCardList)) return false;
+  if (!Array.isArray(table.keep) || !table.keep.every(isCardList)) return false;
+  if (!isCardList(table.crib) || !isCardList(table.deck)) return false;
+  if (!onePerSeat(table.sent) || !onePerSeat(table.pass)) return false;
+  const isPlayed = played => !!played && Number.isInteger(played.p) && Number.isInteger(played.c);
+  if (!Array.isArray(table.seq) || !table.seq.every(isPlayed)) return false;
+  if (![table.st, table.turn, table.last, table.ci].every(Number.isInteger)) return false;
+  if (!Number.isFinite(table.cnt) || typeof table.msg !== 'string') return false;
+  if (table.ph !== 'crib' && !onePerSeat(table.keep)) return false;
+  if (table.ph !== 'crib' && table.ph !== 'cut' && table.st < 0) return false;
+  return true;
+};
+const repairSettings = () => {
+  if (S.cself === undefined) S.cself = true;
+  if (!S.v) {
+    S.v = 5;
+    if (S.bg === '#12503a') S.bg = '#14171d'; // the old default colour becomes the new one, a colour someone picked stays
+  }
+  if (typeof S.pal !== 'string') S.pal = 'classic'; // from before colour sets: keep the classic pegs it had
+  if (![2, 3, 4].includes(S.n)) S.n = 2;
+  for (let seat = 0; seat < 4; seat++)
+    if (typeof S.names[seat] !== 'string') S.names[seat] = 'Player ' + (seat + 1);
+  S.first = (((S.first | 0) % S.n) + S.n) % S.n; // a whole number, brought back to a seat at the table
+};
+const repairTaps = () => {
+  const firstBad = S.log.findIndex(tap => !tapIsSound(tap, tracksFor(S.n)));
+  if (firstBad < 0) return;
+  S.log = S.log.slice(0, firstBad);
+  repairs.push('The game went back to the last tap that could be read.');
+};
+const repairFinishedGames = () => {
+  const sound = S.games.filter(finishedGameIsSound);
+  if (sound.length < S.games.length) {
+    S.games = sound;
+    repairs.push('A finished game that could not be read was left out.');
+  }
+  for (const game of S.games)
+    if (game.log !== undefined && !tapsAreSound(game.log, tracksFor(game.n))) delete game.log;
+};
+const repairCardTable = () => {
+  if (!S.cg) return;
+  if (!S.cards) {
+    S.cg = null;
+    return;
+  }
+  if (cardTableIsSound(S.cg, S.n)) return;
+  const lastHand = S.log.map(tap => !!tap.h).lastIndexOf(true);
+  S.log = lastHand < 0 ? [{ s: 1 }, { s: 1 }] : [...S.log.slice(0, lastHand + 1), { s: 1 }];
+  S.cg = null;
+  repairs.push('The cards could not be read, so this hand is dealt again.');
+};
+const useSavedGame = saved => {
+  S = saved;
+  repairs = [];
+  repairSettings();
+  repairTaps();
+  repairFinishedGames();
+  repairCardTable();
+};
+let armedButton='',armTimer=0;
+const armButton=id=>{clearTimeout(armTimer);armedButton=id;if(id)armTimer=setTimeout(()=>{armedButton='';drawScreen()},4000)};
+const gameChanged=land=>{hideMessage();save();drawScreen();movePegs(true,()=>{land?.();openWinSheet()})};
+const addPoints=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);gameChanged(()=>{shakeBoard(e.n);puffAtPeg(p);if(line)showSkunk(p,line,'','open',true,2800);else warnOfSkunk()});
   const w=gameNow();flyPoints(from,p,e.n);countUpScore(p,v.score[p],w.score[p]);
   if(sceneryOn()&&theme().monsterPegs&&!effectsOff())for(const i of [0,1]){const m=$('g'+p+i);if(m){m.classList.remove('chomp');void m.getBoundingClientRect();m.classList.add('chomp');setTimeout(()=>m.classList.remove('chomp'),1800)}}
   if(n>=12&&w.won<0)flashWords(p,`${shortName(p)} +${n}!`);
   if(line)showBanner(p,`${shortName(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
   const now=lastLeader(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)showBanner(now,`${shortName(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
   $('live').textContent=`${sideName(p)} ${w.score[p]}`};
-const undo=()=>{$('win').close();if(cardsOn()&&S.cg)return cgUndo();S.log.pop();change()};
-const again=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
+const takeBackLastTap=()=>{$('win').close();if(cardsOn()&&S.cg)return undoCardMove();S.log.pop();gameChanged()};
+const playAgain=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
   const pw=v.won===2&&pacerOn();S.games.push(pw?{w:2,pz:1,n:2,s:[...fin],first:S.first,log:S.log}:{w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
-  S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];change()};
-const seats=c=>{if(c===S.n)return;if(S.log.length&&armedButton!=='c'+c){armButton('c'+c);return drawScreen()}armButton('');S.n=c;S.first=0;S.log=[];change()};
-let cardUndoList=[],peekingUntil={},cgTap=[0,''],seatRotation=[0,0,0],seatShowsNumbers={},cgPend=0,panelPlace=null,seatShowsCards={},boardPlace=[0,0,0,0],toolsOpen=false,extraHeightFor='',extraSeatHeight=0,redrawingTaller=false,cgDown=null,cgPadP=0,cgPadV='';
-function cgDeal(){
+  S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];gameChanged()};
+const changePlayers=c=>{if(c===S.n)return;if(S.log.length&&armedButton!=='c'+c){armButton('c'+c);return drawScreen()}armButton('');S.n=c;S.first=0;S.log=[];gameChanged()};
+let cardUndoList=[],peekingUntil={},lastCardTap=[0,''],seatRotation=[0,0,0],seatShowsNumbers={},waitingTap=0,panelPlace=null,seatShowsCards={},boardPlace=[0,0,0,0],toolsOpen=false,extraHeightFor='',extraSeatHeight=0,redrawingTaller=false,showPress=null,cgPadP=0,claimDigits='';
+function dealHand(){
   const d=[...Array(52).keys()],r=new Uint32Array(52);crypto.getRandomValues(r);for(let i=51;i>0;i--){const j=r[i]%(i+1);[d[i],d[j]]=[d[j],d[i]]}
   const n=S.n,per=n===2?6:5,hands=[...Array(n)].map(()=>sortCards(d.splice(0,per)));
   S.cg={n,ph:'crib',hands,keep:[],crib:n===3?d.splice(0,1):[],deck:d,st:-1,sel:hands.map(()=>[]),sent:hands.map(()=>false),seq:[],cnt:0,turn:-1,pass:hands.map(()=>false),last:-1,rs:false,ci:0,msg:`Each pick ${cribCardsEach()===2?'2 cards':'1 card'} for the crib.`};
-  cardUndoList=[];peekingUntil={};cgTap=[0,''];seatShowsCards={};save()}
-const cgSnap=()=>{cardUndoList.push(JSON.stringify({c:S.cg,n:S.log.length}));if(cardUndoList.length>80)cardUndoList.shift()};
-function cgUndo(){const u=cardUndoList.pop();if(!u)return;const o=JSON.parse(u);S.cg=o.c;S.log.length=Math.min(S.log.length,o.n);peekingUntil={};change()}
-const cgScore=(p,n,k)=>{const sd=sideOf(p);if(gameIsOver()){(S.cg.pend=S.cg.pend||[]).push([sd,n,k]);return}add(sd,n,k,$('ss'+p))};
-function cgEndSeq(why){const g=S.cg;if(g.cnt<31&&g.last>=0){g.msg+=` ${why}: 1 for ${seatName(g.last)}.`;cgScore(g.last,1,'play')}
+  cardUndoList=[];peekingUntil={};lastCardTap=[0,''];seatShowsCards={};save()}
+const rememberForUndo=()=>{cardUndoList.push(JSON.stringify({c:S.cg,n:S.log.length}));if(cardUndoList.length>80)cardUndoList.shift()};
+function undoCardMove(){const u=cardUndoList.pop();if(!u)return;const o=JSON.parse(u);S.cg=o.c;S.log.length=Math.min(S.log.length,o.n);peekingUntil={};gameChanged()}
+const scoreForSeat=(p,n,k)=>{const sd=sideOf(p);if(gameIsOver()){(S.cg.pend=S.cg.pend||[]).push([sd,n,k]);return}addPoints(sd,n,k,$('ss'+p))};
+function endPile(why){const g=S.cg;if(g.cnt<31&&g.last>=0){g.msg+=` ${why}: 1 for ${seatName(g.last)}.`;scoreForSeat(g.last,1,'play')}
   g.rs=true;g.pass=g.pass.map(()=>false);g.turn=nextToPlay(g.last);
   if(g.turn<0){g.ph='count';g.ci=0;g.turn=-1;g.msg+=' Now count the hands.';S.log.push({s:1})}return true}
-function cgPlay(p,c){const g=S.cg;if(g.rs){g.seq=[];g.cnt=0;g.rs=false}
+function playCard(p,c){const g=S.cg;if(g.rs){g.seq=[];g.cnt=0;g.rs=false}
   if(g.cnt+cardValue(c)>31)return 'no';
-  cgSnap();if(S.cside)seatShowsCards[p]=0;g.hands[p]=g.hands[p].filter(x=>x!==c);g.seq.push({p,c});g.cnt+=cardValue(c);g.last=p;
+  rememberForUndo();if(S.cside)seatShowsCards[p]=0;g.hands[p]=g.hands[p].filter(x=>x!==c);g.seq.push({p,c});g.cnt+=cardValue(c);g.last=p;
   const pts=peggingPoints(g.seq,g.cnt),n=pts.reduce((a,x)=>a+x[0],0);g.msg=`${seatName(p)} played ${cardText(c)} for ${g.cnt}.`+(n?` ${pts.map(x=>x[1]).join(' and ').replace(/^./,m=>m.toUpperCase())}: ${n} for ${seatName(p)}.`:'');
-  if(n)cgScore(p,n,'play');
+  if(n)scoreForSeat(p,n,'play');
   if(g.cnt===31){g.rs=true;g.pass=g.pass.map(()=>false);g.turn=nextToPlay(p);if(g.turn<0){g.ph='count';g.ci=0;g.msg+=' Now count the hands.';S.log.push({s:1})}}
-  else{g.turn=nextToPlay(p);if(g.turn<0)cgEndSeq(g.hands.some(h=>h.length)?'Go':'Last card')}
-  change()}
-function cgGo(p){const g=S.cg;if(g.turn!==p||g.rs||canPlayACard(p))return;cgSnap();if(S.cside)seatShowsCards[p]=0;g.pass[p]=true;g.msg=`${seatName(p)} says go.`;g.turn=nextToPlay(p);if(g.turn<0)cgEndSeq('Go');change()}
-function cgSend(p){const g=S.cg;if(g.sent[p]||g.sel[p].length!==cribCardsEach())return;cgSnap();seatShowsCards[p]=0;g.hands[p]=g.hands[p].filter(c=>!g.sel[p].includes(c));g.crib.push(...g.sel[p]);g.sel[p]=[];g.sent[p]=true;
-  if(g.sent.every(Boolean)){g.ph='cut';g.keep=g.hands.map(h=>[...h]);g.msg=`${seatName((gameNow().dealer+1)%g.n)} cuts: tap the deck.`;S.log.push({s:1})}else g.msg=`${seatName(p)} has filled the crib.`;change()}
-function cgCut(){const g=S.cg,D=gameNow().dealer;if(g.ph!=='cut')return;cgSnap();g.st=g.deck.pop();g.ph='play';g.turn=(D+1)%g.n;g.seq=[];g.cnt=0;g.rs=false;g.last=-1;g.msg=`Starter is ${cardText(g.st)}. ${seatName(g.turn)} plays first.`;
-  if(cardRank(g.st)===11){g.msg=`Starter is ${cardText(g.st)}: 2 for ${seatName(D)}. ${seatName(g.turn)} plays first.`;cgScore(D,2)}
-  S.log.push({s:1});change()}
-function cgOpen(q){const g=S.cg,k=g.chk;if(g.ph!=='count'||!k||k.open)return;const w=whoCounts(),n=handBeingCounted().n;cgSnap();k.open=true;
+  else{g.turn=nextToPlay(p);if(g.turn<0)endPile(g.hands.some(h=>h.length)?'Go':'Last card')}
+  gameChanged()}
+function sayGo(p){const g=S.cg;if(g.turn!==p||g.rs||canPlayACard(p))return;rememberForUndo();if(S.cside)seatShowsCards[p]=0;g.pass[p]=true;g.msg=`${seatName(p)} says go.`;g.turn=nextToPlay(p);if(g.turn<0)endPile('Go');gameChanged()}
+function fillCrib(p){const g=S.cg;if(g.sent[p]||g.sel[p].length!==cribCardsEach())return;rememberForUndo();seatShowsCards[p]=0;g.hands[p]=g.hands[p].filter(c=>!g.sel[p].includes(c));g.crib.push(...g.sel[p]);g.sel[p]=[];g.sent[p]=true;
+  if(g.sent.every(Boolean)){g.ph='cut';g.keep=g.hands.map(h=>[...h]);g.msg=`${seatName((gameNow().dealer+1)%g.n)} cuts: tap the deck.`;S.log.push({s:1})}else g.msg=`${seatName(p)} has filled the crib.`;gameChanged()}
+function turnStarter(){const g=S.cg,D=gameNow().dealer;if(g.ph!=='cut')return;rememberForUndo();g.st=g.deck.pop();g.ph='play';g.turn=(D+1)%g.n;g.seq=[];g.cnt=0;g.rs=false;g.last=-1;g.msg=`Starter is ${cardText(g.st)}. ${seatName(g.turn)} plays first.`;
+  if(cardRank(g.st)===11){g.msg=`Starter is ${cardText(g.st)}: 2 for ${seatName(D)}. ${seatName(g.turn)} plays first.`;scoreForSeat(D,2)}
+  S.log.push({s:1});gameChanged()}
+function checkClaim(q){const g=S.cg,k=g.chk;if(g.ph!=='count'||!k||k.open)return;const w=whoCounts(),n=handBeingCounted().n;rememberForUndo();k.open=true;
   if(q===undefined)g.msg=k.x===n?`Right: ${n}.`:k.x<n?`${seatName(w)} said ${k.x}. The app finds ${n}, so ${seatName(w)} takes ${n}.`:`${seatName(w)} said ${k.x}, but the app only finds ${n}.`;
-  else{k.mug=q;const miss=n-k.x;if(miss>0){g.msg=`Muggins! ${seatName(w)} missed ${miss}, so ${seatName(q)} takes ${miss}.`;cgScore(q,miss)}else g.msg=k.x===n?`No muggins: ${n} is right.`:`No muggins: ${seatName(w)} said ${k.x}, but the app only finds ${n}.`}
-  change()}
-function cgTake(){const g=S.cg;if(g.ph!=='count')return;const w=whoCounts(),{cr,n:full}=handBeingCounted(),n=pointsToTake(full);cgSnap();delete g.chk;g.msg=n?`${seatName(w)} takes ${n} for the ${cr?'crib':'hand'}.`:`Nothing in ${possessiveName(w)} ${cr?'crib':'hand'}.`;
-  if(n)cgScore(w,n,cr?'crib':'hands');
-  g.ci++;if(g.ci>g.n)g.ph='done';S.log.push({s:1});change()}
-function cgNextHand(){const g=S.cg;if(!g||g.ph!=='done'||gameIsOver())return;if(gameNow().out===1){cgSnap();S.log.push({o:2});return change()}const v=gameNow(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
-  if(gameIsOver()){S.cg.msg=`${pacerName()} got there first.`;change();return}
-  S.log.push({s:1});cgDeal();change();if(nx.z)showBanner(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);warnOfSkunk()}
-function cgCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return;const key=p+':'+c,now=Date.now(),up=cgTap[1]===key&&now-cgTap[0]<450;cgTap=up?[0,'']:[now,key];clearTimeout(cgPend);const later=ms=>{peekingUntil[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())drawCardTable()},ms+50)};
+  else{k.mug=q;const miss=n-k.x;if(miss>0){g.msg=`Muggins! ${seatName(w)} missed ${miss}, so ${seatName(q)} takes ${miss}.`;scoreForSeat(q,miss)}else g.msg=k.x===n?`No muggins: ${n} is right.`:`No muggins: ${seatName(w)} said ${k.x}, but the app only finds ${n}.`}
+  gameChanged()}
+function takeCount(){const g=S.cg;if(g.ph!=='count')return;const w=whoCounts(),{cr,n:full}=handBeingCounted(),n=pointsToTake(full);rememberForUndo();delete g.chk;g.msg=n?`${seatName(w)} takes ${n} for the ${cr?'crib':'hand'}.`:`Nothing in ${possessiveName(w)} ${cr?'crib':'hand'}.`;
+  if(n)scoreForSeat(w,n,cr?'crib':'hands');
+  g.ci++;if(g.ci>g.n)g.ph='done';S.log.push({s:1});gameChanged()}
+function nextCardHand(){const g=S.cg;if(!g||g.ph!=='done'||gameIsOver())return;if(gameNow().out===1){rememberForUndo();S.log.push({o:2});return gameChanged()}const v=gameNow(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
+  if(gameIsOver()){S.cg.msg=`${pacerName()} got there first.`;gameChanged();return}
+  S.log.push({s:1});dealHand();gameChanged();if(nx.z)showBanner(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);warnOfSkunk()}
+function tapCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return;const key=p+':'+c,now=Date.now(),up=lastCardTap[1]===key&&now-lastCardTap[0]<450;lastCardTap=up?[0,'']:[now,key];clearTimeout(waitingTap);const later=ms=>{peekingUntil[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())drawCardTable()},ms+50)};
   const act=g.ph==='crib'?!g.sent[p]:g.ph==='play'&&g.turn===p;
   if(up&&act){
     if(g.ph==='crib'){const s=g.sel[p],i=s.indexOf(c);if(i>=0){s.splice(i,1);delete peekingUntil[key]}else{if(s.length>=cribCardsEach())s.shift();s.push(c);later(1000)}save();drawCardTable();return}
-    if(cgPlay(p,c)==='no'){S.cg.msg=`${cardText(c)} would pass 31.`;drawCardTable();const e=document.querySelector(`[data-card="${key}"]`);e?.classList.add('no')}return}
+    if(playCard(p,c)==='no'){S.cg.msg=`${cardText(c)} would pass 31.`;drawCardTable();const e=document.querySelector(`[data-card="${key}"]`);e?.classList.add('no')}return}
   if(g.ph==='count'||g.ph==='done')return;
-  if(g.ph==='crib'&&g.sel[p].includes(c)){cgPend=setTimeout(()=>{if(S.cg&&cardsOn()){later(1000);drawCardTable()}},330);return}
+  if(g.ph==='crib'&&g.sel[p].includes(c)){waitingTap=setTimeout(()=>{if(S.cg&&cardsOn()){later(1000);drawCardTable()}},330);return}
   later(1000);el.classList.add('pk')}
 $('looks').innerHTML=`<button id="sceneB"><i>${TICK_ICON}</i><span>Scenery</span></button>`+BACKGROUNDS.map(({name:n,colour:h})=>`<button data-bg="${h}"><i style="background:${h};color:${brightnessOf(h)<.19?'#fff':'#12161c'}">${TICK_ICON}</i>${n}</button>`).join('')+`<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
 $('ranks').innerHTML=RANKS.slice(1).map((t,i)=>`<button data-r="${i+1}">${t}</button>`).join('');
 $('suits').innerHTML=SUIT_MARKS.map((p,i)=>`<button data-u="${i}" class="${i%2?'red':''}" aria-label="${SUIT_NAMES[i]}">${p}</button>`).join('');
 $('keys10').innerHTML=[1,2,3,4,5,6,7,8,9,'back',0,'ok'].map(k=>`<button data-d="${k}"${k==='back'?' aria-label="Erase"':k==='ok'?' aria-label="Add points"':''}>${k==='back'?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5H9l-6.5 7L9 19h11.5A1.5 1.5 0 0 0 22 17.5v-11A1.5 1.5 0 0 0 20.5 5z"/><path d="m17 9.5-5 5M12 9.5l5 5"/></svg>`:k==='ok'?TICK_ICON:k}</button>`).join('');
-$('cadd').onclick=()=>{const n=handPoints(fiveCards,handOrCrib==='crib').reduce((a,x)=>a+x[0],0);$('more').close();add(padSide,n,handOrCrib==='crib'?'crib':'hands')};
+$('cadd').onclick=()=>{const n=handPoints(fiveCards,handOrCrib==='crib').reduce((a,x)=>a+x[0],0);$('more').close();addPoints(padSide,n,handOrCrib==='crib'?'crib':'hands')};
 document.addEventListener('keydown',e=>{if(!$('more').open||padFace()!=='keys'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='Enter'?(typedDigits&&!e.target.closest('#faces,[data-x]')?'ok':''):e.key==='Backspace'?'back':/^[0-9]$/.test(e.key)?e.key:'';if(k){e.preventDefault();pressPadKey(k)}});
 document.addEventListener('click',e=>{
   if(e.target.tagName==='DIALOG'){e.target.close();return}
   const rw=e.target.closest('.hb [data-row]');if(rw){const d=$('hd'+rw.dataset.row),o=d.hidden;d.hidden=!o;d.parentNode.querySelector(`.hn[data-row="${rw.dataset.row}"]`).setAttribute('aria-expanded',o);return}
   const b=e.target.closest('button');if(!b)return;const t=b.dataset;
   if('x' in t)b.closest('dialog').close();
-  else if(t.c){seats(+t.c);drawMenuBoard();$('pc').disabled=S.n!==2;$('dc').disabled=S.n===4;drawMenuChoices()}
-  else if(t.deal){S.first=+t.deal;S.log.push({s:1});change()}
+  else if(t.c){changePlayers(+t.c);drawMenuBoard();$('pc').disabled=S.n!==2;$('dc').disabled=S.n===4;drawMenuChoices()}
+  else if(t.deal){S.first=+t.deal;S.log.push({s:1});gameChanged()}
   else if(t.who){if(e.target.closest('.sc')&&S.log.length)openScorecard(null,true);else openMenu(+t.who)}
   else if(b.id==='sceneB'){S.scene=true;save();applyLook();drawBoard()}
   else if(t.bg){const was=sceneryOn();S.bg=t.bg;S.scene=false;save();applyLook();if(was)drawBoard()}
@@ -4603,16 +4683,16 @@ document.addEventListener('click',e=>{
   else if(t.f){S.pad=t.f;save();drawPad()}
   else if(t.slot)chooseSlot(+t.slot);else if(t.r)enterRank(+t.r);else if(t.u)enterSuit(+t.u);else if(t.h){handOrCrib=t.h;drawPad()}
   else if(t.d)pressPadKey(t.d);
-  else if(t.n){if(t.p&&askIfLocked(+t.p,()=>add(+t.p,+t.n,'',b)))return;if(t.p)padSide=+t.p;$('more').close();add(padSide,+t.n,'',b)}
+  else if(t.n){if(t.p&&askIfLocked(+t.p,()=>addPoints(+t.p,+t.n,'',b)))return;if(t.p)padSide=+t.p;$('more').close();addPoints(padSide,+t.n,'',b)}
 });
 $('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target.value;save();drawScreen();movePegs(false,afterMove)});
-$('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();const l=S.log[S.log.length-1];if(!l)return;hideMessage();$('undo').classList.add('arm');
-  $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,5000)};$('winU').onclick=undo;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)cgSnap();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>add(p,n,k))}change()};$('again').onclick=again;$('open').onclick=()=>openMenu();
-$('next').onclick=()=>{const v=gameNow();if(v.won>=0)return again();const next=guideOn()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missedCount(v);if(next.h&&pacerOn())next.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(next);change();
+$('undo').onclick=()=>{if($('undo').classList.contains('arm'))return takeBackLastTap();const l=S.log[S.log.length-1];if(!l)return;hideMessage();$('undo').classList.add('arm');
+  $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,5000)};$('winU').onclick=takeBackLastTap;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)rememberForUndo();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>addPoints(p,n,k))}gameChanged()};$('again').onclick=playAgain;$('open').onclick=()=>openMenu();
+$('next').onclick=()=>{const v=gameNow();if(v.won>=0)return playAgain();const next=guideOn()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missedCount(v);if(next.h&&pacerOn())next.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(next);gameChanged();
   if(next.z){const w=gameNow(),rel=sideNumbers().map(p=>{const d=w.pace-w.score[p];return d?`${Math.abs(d)} ${d>0?'ahead of':'behind'} ${shortName(p)}`:`level with ${shortName(p)}`}).join(', ');if(w.won<0)showBanner(2,`${pacerName()} moves ${next.z}`,`Now on ${w.pace}: ${rel}`)}
   if(miss){$('nudgeT').textContent=miss;$('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,7000)}
   if(next.h){const z=winningStreak(),c=comeback();if(z)flashWords(z.p,`${shortName(z.p)}: ${z.c} hands in a row!`);if(c)showBanner(c.p,`${shortName(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);warnOfSkunk()}};
-$('nudgeB').onclick=e=>{e.stopPropagation();if(messageAction){const f=messageAction;hideMessage();f()}else undo()};
+$('nudgeB').onclick=e=>{e.stopPropagation();if(messageAction){const f=messageAction;hideMessage();f()}else takeBackLastTap()};
 $('raceB').onclick=()=>showRaceView($('race').hidden);
 $('board').addEventListener('click',e=>{if(!e.target.closest('button'))showRaceView($('race').hidden)});
 $('fx').onchange=e=>{S.fx=e.target.checked;save()};
@@ -4620,55 +4700,55 @@ $('pc').onchange=e=>{S.pacer=e.target.checked;save();drawScreen();drawBoard()};
 $('dc').onchange=e=>{S.cards=e.target.checked;if(S.cards){S.cself=true;$('dcs').checked=true}else S.cg=null;cardUndoList=[];drawMenuChoices();save();applyLook();drawScreen();drawBoard()};
 $('dcs').onchange=e=>{S.cself=e.target.checked;if(S.cg)delete S.cg.chk;drawMenuChoices();save();drawScreen()};
 $('dcv').onchange=e=>{S.cside=e.target.checked;save();drawScreen()};$('dcm').onchange=e=>{S.cmug=e.target.checked;save();drawScreen()};
-let skM=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)hideSkunk();const h=$('skHi');clearTimeout(skM);h.innerHTML=skunkPicture(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skM=setTimeout(()=>{h.hidden=true},2400)};
+let skunkHelloTimer=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)hideSkunk();const h=$('skHi');clearTimeout(skunkHelloTimer);h.innerHTML=skunkPicture(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skunkHelloTimer=setTimeout(()=>{h.hidden=true},2400)};
 $('shp').onchange=e=>{S.shapes=e.target.checked;save();applyLook();drawScreen();drawBoard()};
-const rules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
-$('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openScorecard()};
+const openRules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
+$('rulesB').onclick=openRules;$('howto').onclick=openRules;$('cardB').onclick=()=>{$('menu').close();openScorecard()};
 $('gd').onchange=e=>{S.guide=e.target.checked;save();drawScreen()};
-const twice=(id,fn)=>$(id).onclick=()=>{if(armedButton===id){armButton('');fn()}else armButton(id);drawScreen()};
-twice('fresh',()=>{S.log=[];$('menu').close();change()});
-twice('wipe',()=>{S.games=S.games.filter(g=>(g.n||2)!==S.n);save()});
+const needsTwoTaps=(id,fn)=>$(id).onclick=()=>{if(armedButton===id){armButton('');fn()}else armButton(id);drawScreen()};
+needsTwoTaps('fresh',()=>{S.log=[];$('menu').close();gameChanged()});
+needsTwoTaps('wipe',()=>{S.games=S.games.filter(g=>(g.n||2)!==S.n);save()});
 applyLook();
 $('shade').oninput=e=>{S.shade=+e.target.value;save();applyLook()};
 $('mine').onclick=()=>{mixingColour=true;applyLook();$('mix').scrollIntoView({block:'nearest'})};
 $('menu').addEventListener('close',()=>{mixingColour=false;applyLook()});
 ['mixH','mixS','mixL'].forEach((id,i)=>$(id).oninput=e=>{sliderColour[i]=+e.target.value;S.bg=colourFromSliders(...sliderColour);save();slidingNow=true;applyLook();slidingNow=false});
-const showFull=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
+const drawFullScreenButton=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})}catch(e){$('full').hidden=true}};
-document.addEventListener('fullscreenchange',showFull);showFull();
+document.addEventListener('fullscreenchange',drawFullScreenButton);drawFullScreenButton();
 const heldSideways=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
-const place=()=>{const L=heldSideways.matches;if(drawnBoard)drawScreen();
+const placeHeaderButtons=()=>{const L=heldSideways.matches;if(drawnBoard)drawScreen();
   if(L){$('top').append($('status'),$('tools'));$('tools').prepend($('undo'),$('rulesB'))}
   else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}boardIsWide=null};
-heldSideways.addEventListener('change',place);place();
+heldSideways.addEventListener('change',placeHeaderButtons);placeHeaderButtons();
 $('menu').addEventListener('click',e=>{const ab=e.target.closest('[data-area]');if(ab){if(ab.disabled)return;S[S.cards?'cin':'rin']=ab.dataset.area==='in';save();drawScreen();return drawMenuChoices()}
   const fb=e.target.closest('[data-face]');if(fb){S.cnight=fb.dataset.face==='night';save();drawScreen();return drawMenuChoices()}
   const b=e.target.closest('[data-mode],[data-seat],[data-cnt]');if(!b||b.disabled)return;const t=b.dataset,set=(id,v)=>{const c=$(id);if(c.checked!==v){c.checked=v;c.onchange({target:c})}};
   if(t.mode)set('dc',t.mode==='dig');else if(t.seat){if(S.cards)set('dcv',t.seat==='side');else{S.rside=t.seat==='side';save();drawScreen()}}else set('dcs',t.cnt==='self');drawMenuChoices()});
 ['fx','pc','sk'].forEach(id=>$(id).addEventListener('change',()=>setTimeout(drawMenuChoices,0)));
 $('menu').addEventListener('click',e=>{if(e.target.closest('[data-shape],[data-theme]'))setTimeout(drawMenuChoices,0)});
-const cgClick=e=>{if(e.target.closest('[data-real]'))return;e.stopPropagation();if(e.target.closest('.sh strong')&&S.log.length)return openScorecard(null,true);const c=e.target.closest('[data-card]');if(c){const [p,k]=c.dataset.card.split(':');return cgCard(+p,+k,c)}
+const tapOnTable=e=>{if(e.target.closest('[data-real]'))return;e.stopPropagation();if(e.target.closest('.sh strong')&&S.log.length)return openScorecard(null,true);const c=e.target.closest('[data-card]');if(c){const [p,k]=c.dataset.card.split(':');return tapCard(+p,+k,c)}
   const b=e.target.closest('[data-cg]');if(!b||b.disabled)return;const [a,x]=b.dataset.cg.split(':'),g=S.cg;
   if(a==='tools'){toolsOpen=!toolsOpen;return cardsOn()?drawCardTable():drawRealCardsTable()}if(toolsOpen){toolsOpen=false;if(a!=='undo')cardsOn()?drawCardTable():drawRealCardsTable()}
   if(a==='rundo')return $('undo').click();if(a==='rnext')return $('next').click();if(a==='rrules')return $('rulesB').click();if(a==='race')return $('raceB').click();
-  if(a==='menu')return openMenu();if(a==='full')return $('full').click();if(a==='undo')return cgUndo();if(a==='card')return openScorecard();if(a==='again')return again();
-  if(a==='deal'){S.first=+x;S.log=[{s:1},{s:1}];cgDeal();return change()}
+  if(a==='menu')return openMenu();if(a==='full')return $('full').click();if(a==='undo')return undoCardMove();if(a==='card')return openScorecard();if(a==='again')return playAgain();
+  if(a==='deal'){S.first=+x;S.log=[{s:1},{s:1}];dealHand();return gameChanged()}
   if(!g||gameIsOver())return;
-  if(a==='send')cgSend(+x);else if(a==='go')cgGo(+x);else if(a==='cut')cgCut();else if(a==='chk')cgOpen();else if(a==='mug')cgOpen(+x);else if(a==='take')cgTake();else if(a==='next')cgNextHand();
-  else if(a==='pad'){cgPadP=+x;cgPadV='';$('cgPadT').textContent=`${playerName(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${seatRotation[+x]}deg)`;d.showModal()}};
-$('tbl').addEventListener('click',cgClick);$('cgMid').addEventListener('click',cgClick);$('cgTools').addEventListener('click',cgClick);
+  if(a==='send')fillCrib(+x);else if(a==='go')sayGo(+x);else if(a==='cut')turnStarter();else if(a==='chk')checkClaim();else if(a==='mug')checkClaim(+x);else if(a==='take')takeCount();else if(a==='next')nextCardHand();
+  else if(a==='pad'){cgPadP=+x;claimDigits='';$('cgPadT').textContent=`${playerName(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${seatRotation[+x]}deg)`;d.showModal()}};
+$('tbl').addEventListener('click',tapOnTable);$('cgMid').addEventListener('click',tapOnTable);$('cgTools').addEventListener('click',tapOnTable);
 document.addEventListener('click',e=>{if(toolsOpen&&!e.target.closest('#cgTools')){toolsOpen=false;if(cardsOn())drawCardTable();else if(tableOn())drawRealCardsTable()}},true);
-$('tbl').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(!h||h.disabled)return;e.preventDefault();const p=+h.dataset.hold;clearTimeout(cgDown?.T);
+$('tbl').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(!h||h.disabled)return;e.preventDefault();const p=+h.dataset.hold;clearTimeout(showPress?.T);
   if(seatShowsCards[p]){seatShowsCards[p]=0;return drawCardTable()}
   seatShowsNumbers={[p]:1};$('seat'+p).classList.add('nums');
-  const bz=ms=>{try{navigator.vibrate?.(ms)}catch(e){}},need=S.cg&&S.cg.ph==='crib'?1:3,step=k=>setTimeout(()=>{if(k<need){bz(20);cgDown.T=step(k+1)}else{bz(60);seatShowsCards[p]=1;seatShowsNumbers={};cgDown=null;drawCardTable()}},1000);cgDown={p,T:step(1)}});
-const cgRelease=()=>{if(!cgDown&&!Object.keys(seatShowsNumbers).length)return;clearTimeout(cgDown?.T);cgDown=null;seatShowsNumbers={};document.querySelectorAll('.seat.nums').forEach(e=>e.classList.remove('nums'))};
-addEventListener('pointerup',cgRelease);addEventListener('pointercancel',cgRelease);$('tbl').addEventListener('contextmenu',e=>e.preventDefault());
+  const bz=ms=>{try{navigator.vibrate?.(ms)}catch(e){}},need=S.cg&&S.cg.ph==='crib'?1:3,step=k=>setTimeout(()=>{if(k<need){bz(20);showPress.T=step(k+1)}else{bz(60);seatShowsCards[p]=1;seatShowsNumbers={};showPress=null;drawCardTable()}},1000);showPress={p,T:step(1)}});
+const releaseShow=()=>{if(!showPress&&!Object.keys(seatShowsNumbers).length)return;clearTimeout(showPress?.T);showPress=null;seatShowsNumbers={};document.querySelectorAll('.seat.nums').forEach(e=>e.classList.remove('nums'))};
+addEventListener('pointerup',releaseShow);addEventListener('pointercancel',releaseShow);$('tbl').addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{if(cardsOn())drawCardTable();else if(tableOn())drawRealCardsTable()});document.addEventListener('fullscreenchange',()=>{if(cardsOn())drawCardTable();else if(tableOn())drawRealCardsTable()});
 $('cgPad').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('cgPad'))return $('cgPad').close();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
-  if(k==='ok'){$('cgPad').close();const g=S.cg;if(!g||g.ph!=='count')return;cgSnap();g.chk={x:+cgPadV||0};g.msg=`${shortName(whoCounts())} says ${g.chk.x}.`;if(S.cmug===false){cardUndoList.pop();return cgOpen()}save();return drawCardTable()}
-  cgPadV=k==='b'?cgPadV.slice(0,-1):(cgPadV+k).slice(0,2);if(+cgPadV>29)cgPadV='29';$('cgPadN').textContent=cgPadV||'0'});
-const BUILD='2026-12-28 n';
+  if(k==='ok'){$('cgPad').close();const g=S.cg;if(!g||g.ph!=='count')return;rememberForUndo();g.chk={x:+claimDigits||0};g.msg=`${shortName(whoCounts())} says ${g.chk.x}.`;if(S.cmug===false){cardUndoList.pop();return checkClaim()}save();return drawCardTable()}
+  claimDigits=k==='b'?claimDigits.slice(0,-1):(claimDigits+k).slice(0,2);if(+claimDigits>29)claimDigits='29';$('cgPadN').textContent=claimDigits||'0'});
+const BUILD='2026-12-28 o';
 {const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
   if(live){$('upd').hidden=$('ver').hidden=false;$('ver').textContent='Version '+BUILD;
@@ -4681,25 +4761,25 @@ const BUILD='2026-12-28 n';
   addEventListener('appinstalled',()=>{ask=null;b.hidden=true;say('Installed. Look for Cribbage on your home screen.')});
   b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();const r=await e.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')b.hidden=true;else ask=e}
     else say(ios?'On iPhone or iPad: open this page in Safari, tap the Share button, then “Add to Home Screen”.':'Open your browser’s menu and choose “Install app” or “Add to Home screen”.')}}
-const hot=window.claude?.hot;
-const start=d=>{
+const preview=window.claude?.hot;
+const startApp=d=>{
   let raw=null;
-  if(valid(d?.S))adopt(d.S);
+  if(looksLikeASave(d?.S))useSavedGame(d.S);
   else{
-    try{raw=localStorage.getItem(KEY)}catch(e){}
+    try{raw=localStorage.getItem(SAVE_KEY)}catch(e){}
     if(raw!==null){let x=null;try{x=JSON.parse(raw)}catch(e){}
-      if(valid(x))adopt(x);else mended.push('The saved game could not be read, so a new one was started.')}
+      if(looksLikeASave(x))useSavedGame(x);else repairs.push('The saved game could not be read, so a new one was started.')}
   }
   try{applyLook();drawScreen();drawBoard()}
   catch(e){   // the last resort: something in the save still cannot be drawn, so start a new game rather than show a broken page
-    S=newGame();mended=['The saved game could not be shown, so a new one was started.'];applyLook();drawScreen();drawBoard()}
-  if(mended.length){
-    if(raw!==null)try{localStorage.setItem(KEY+'-unread',raw)}catch(e){}   // what was there is kept beside the game, so nothing is lost
-    save();showBanner(0,'Saved game put right',mended.join(' '),9000)}
+    S=newGame();repairs=['The saved game could not be shown, so a new one was started.'];applyLook();drawScreen();drawBoard()}
+  if(repairs.length){
+    if(raw!==null)try{localStorage.setItem(SAVE_KEY+'-unread',raw)}catch(e){}   // what was there is kept beside the game, so nothing is lost
+    save();showBanner(0,'Saved game put right',repairs.join(' '),9000)}
   const ro=new ResizeObserver(()=>{drawBoard();fitWords();drawRaceView();fitPlayPanel()});ro.observe($('board'));
 };
-hot?.snapshot?.(()=>({S}));
-hot?.ready?hot.ready(start):start(hot?.data??{});
+preview?.snapshot?.(()=>({S}));
+preview?.ready?preview.ready(startApp):startApp(preview?.data??{});
 }
 </script>
 </body></html>
