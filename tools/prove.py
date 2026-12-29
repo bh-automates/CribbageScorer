@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Proves the checks work: breaks a copy of the app in one place at a time and shows that the right check fails.
+
+    python3 tools/prove.py            every break (about 6 minutes)
+    python3 tools/prove.py cards      only the breaks for the groups named
+
+The app itself is never touched. Each break is made in a throw-away copy, and tools/check.py is pointed at that copy.
+A check that still passes on a broken app is not checking anything, so "MISSED" here means the check needs work.
+"STALE" means the line a break changes is no longer in index.html: the code has moved on and the break needs updating.
+
+Add a break in the same push as a new check: what goes wrong in plain words, the text to find, what to put
+there, and the start of the name of the check that must fail.
+"""
+import concurrent.futures
+import os, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGE = 'index.html'
+
+# group, what goes wrong, find, put instead, the check that must fail (the start of its name)
+BREAKS = [
+    ('opens', 'three players get two score panels',
+     "const sides=()=>S.n===3?3:2", "const sides=()=>2", 'the page opens for 3 players'),
+    ('opens', 'a seat of the card table is drawn 60 dots above the screen',
+     "else if(n===2){seats=[[0,0,H-T,W,T,0],[1,0,0,W,T,180]]", "else if(n===2){seats=[[0,0,H-T,W,T,0],[1,0,-60,W,T,180]]", 'nothing is off the screen for 2 players'),
+    ('opens', 'the panels are not rebuilt when the number of players changes',
+     "const sk=S.n+S.pal+safe()+own3()", "const sk=S.pal+safe()+own3()", 'a first visit opens, and changing the number of players'),
+
+    ('buttons', 'points go to the other player',
+     "const e={p,n:v.out?n:", "const e={p:sides()-1-p,n:v.out?n:", '2 players: the score buttons move the right peg'),
+    ('buttons', 'the back peg never jumps over the front one',
+     "v.pegs[e.p][v.k[e.p]%2]=v.score[e.p]", "v.pegs[e.p][0]=v.score[e.p]", '2 players: the score buttons move the right peg'),
+    ('buttons', 'the 10 keys add one point too many',
+     "if(k==='ok'){const n=+typed;", "if(k==='ok'){const n=+typed+1;", '2 players: the 6+ pad adds the number'),
+    ('buttons', 'the list of numbers for three players starts at 6, though their buttons stop at 3',
+     "const low=three?4:6;", "const low=6;", '3 players: the 4+ pad adds the number'),
+    ('buttons', 'around the table, every seat scores for the first player',
+     '<button data-real data-p="${sd}" data-n="${n}"', '<button data-real data-p="0" data-n="${n}"', 'around the table, each seat has its own buttons'),
+    ('buttons', 'the guide lets points in while the cards are being dealt',
+     "if(s===1||s===2)return ['No points in this step',doneText(v)];", "", 'with the guide on, a button that cannot score'),
+
+    ('counter', 'a fifteen counts 3',
+     "===15)out.push([2,g.sort", "===15)out.push([3,g.sort", 'the hand counter finds 29'),
+    ('counter', 'three and four of a kind count as one pair each card',
+     "out.push([x*(x-1),", "out.push([x*2,", 'the hand counter finds 28'),
+    ('counter', 'a run that can be made twice is counted once',
+     "if(j-i>2)out.push([(j-i)*w,", "if(j-i>2)out.push([(j-i),", 'the hand counter finds 24'),
+    ('counter', 'a four-card flush counts in the crib',
+     "else if(!crib)out.push([4,'Flush'])", "else out.push([4,'Flush'])", 'the hand counter finds 0 in AH 3H 7H 9H with KS as a crib'),
+    ('counter', 'any Jack scores, whatever the starter',
+     "c.r===11&&c.u===st.u))out.push([1,", "c.r===11))out.push([1,", 'the hand counter finds 0 in 2S 4H 6C JD with QS'),
+    ('counter', 'a hand with no points is given one',
+     "return out}\nconst gap5", "if(!out.length&&have.length===5)out.push([1,'A point']);return out}\nconst gap5", 'the hand counter finds 0 in 2S 4H 6C 8D'),
+    ('counter', '"Add" gives the points to the other player',
+     "$('more').close();add(who,n,mode==='crib'?'crib':'hands')", "$('more').close();add(1-who,n,mode==='crib'?'crib':'hands')", '"Add" in the hand counter'),
+
+    ('undo', 'Undo acts on the first tap',
+     "$('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();", "$('undo').onclick=()=>{return undo();", 'one tap on Undo only asks'),
+    ('undo', 'Undo takes back two things',
+     "return cgUndo();S.log.pop();change()}", "return cgUndo();S.log.pop();S.log.pop();change()}", '"Yes, undo" puts the game back exactly'),
+    ('undo', 'the Undo question stays up for 50 seconds',
+     "$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,5000)}", "$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,50000)}", 'an Undo that is not confirmed lapses'),
+    ('undo', 'Restart game and Clear wins act on the first tap',
+     "$(id).onclick=()=>{if(arm===id){setArm('');fn()}else setArm(id);draw()}", "$(id).onclick=()=>{setArm('');fn();draw()}", 'starting over, clearing the wins'),
+    ('undo', 'changing the players in the middle of a game does not ask',
+     "if(S.log.length&&arm!=='c'+c){setArm('c'+c);return draw()}", "", 'starting over, clearing the wins'),
+
+    ('game', 'nobody wins at 121',
+     "if(v.champ<0&&v.score[e.p]>=GOAL){v.champ=e.p", "if(v.champ<0&&v.score[e.p]>GOAL){v.champ=e.p", 'a whole game to 121 for 2 players'),
+    ('game', 'the deal never passes to the next player',
+     "v.dealer=(S.first+v.hand-1)%S.n;", "v.dealer=S.first%S.n;", 'a whole game to 121 for 3 players'),
+    ('game', 'a score of 4 is added as 5',
+     "v.score[e.p]=Math.min(GOAL,v.score[e.p]+e.n);", "v.score[e.p]=Math.min(GOAL,v.score[e.p]+e.n+(e.n===4?1:0));", 'a whole game to 121 for 2 players'),
+    ('game', 'with four players, the dealer\'s partner counts in the wrong turn',
+     "v.counter=v.step>4&&v.step<v.end?(v.dealer+v.step-4)%S.n", "v.counter=v.step>4&&v.step<v.end?(v.dealer+v.step-3)%S.n", 'a whole game to 121 for 4 players'),
+    ('game', 'the peg\'s hop from hole to hole is broken, which only shows when animations run',
+     "stops=[from];for(let h=was+1;h<=n;h++)if(L(h)>from+.5)stops.push(L(h));", "stops=[from];for(let h=was+1;h<=n;h++)if(L(h)>from+.5)stopz.push(L(h));", 'a whole game to 121 for 4 players, with the animations running'),
+    ('game', 'the win sheet gives the winner\'s score for the loser',
+     "`121 to ${score[rest[0]]}${a(rest[0])}`", "`121 to ${score[won]}${a(rest[0])}`", '2 players: the win sheet names the winner'),
+    ('game', 'the scorecard drops the last hand',
+     "const t=story(log,n,first),nm=p=>", "const t=story(log.slice(0,-3),n,first),nm=p=>", '2 players: the win sheet names the winner'),
+    ('game', 'after a game the winner deals first, not the loser',
+     "S.first=pw?1-S.first:S.n===2?1-v.won:0;", "S.first=pw?1-S.first:S.n===2?v.won:0;", '2 players: "Play again" keeps the finished game'),
+
+    ('reopen', 'nothing is saved on the device',
+     "localStorage.setItem(KEY,JSON.stringify(S))", "localStorage.setItem(KEY+'x',JSON.stringify(S))", 'a reopened game carries on where it was'),
+    ('reopen', 'the theme is forgotten when the page reopens',
+     "const adopt=d=>{S=d;", "const adopt=d=>{S=d;S.theme='game';", 'a reopened game carries on where it was'),
+    ('cards', 'the cards on the table are lost when the page reopens',
+     "const adopt=d=>{S=d;", "const adopt=d=>{S=d;delete S.cg;", 'a card game that is closed and reopened carries on'),
+
+    ('boards', 'on the classic board the pegs sit one hole further than the score',
+     "+off((n-1)%30)}});", "+off(n%30)}});", 'on every one of them, score N is on hole N'),
+    ('boards', 'on the loop and the hill the pegs sit one hole further than the score',
+     "const x=pos(n)/tr.L*N,i=Math.floor(x)", "const x=pos(n+1)/tr.L*N,i=Math.floor(x)", 'on every one of them, score N is on hole N'),
+    ('boards', 'on the classic board, tapping +1 lands a hole further',
+     "+off((n-1)%30)}});", "+off(n%30)}});", 'tapping +1 a hundred and twenty-one times on the classic board'),
+    ('boards', 'on the hill, tapping +1 lands a hole further',
+     "const x=pos(n)/tr.L*N,i=Math.floor(x)", "const x=pos(n+1)/tr.L*N,i=Math.floor(x)", 'tapping +1 a hundred and twenty-one times on the hill board'),
+    ('boards', 'one theme names a picture that does not exist',
+     "game:['glass','cards','die']", "game:['glass','cards','dice']", 'every theme draws on every board'),
+    ('boards', 'one theme is missing its colours',
+     "arcade:{n:'Arcade',shape:'classic',bg:'#0a0a1e',sky:['#120a2e','#0a0a1e'],", "arcade:{n:'Arcade',shape:'classic',bg:'#0a0a1e',", 'every theme draws on every board'),
+
+    ('cards', 'every player is dealt the same cards',
+     "hands=[...Array(n)].map(()=>cSort(d.splice(0,per)))", "hands=[...Array(n)].map(()=>cSort(d.slice(0,per)))", '2 players: a deal is 52 different cards'),
+    ('cards', 'the deck is never shuffled',
+     "r=new Uint32Array(52);crypto.getRandomValues(r);", "r=new Uint32Array(52);", '3 players: a deal is 52 different cards'),
+    ('cards', 'the starter is not taken out of the deck',
+     "g.st=g.deck.pop();", "g.st=g.deck[g.deck.length-1];", 'after the crib and the cut it is still one deck'),
+    ('cards', 'pegging: a fifteen counts 3',
+     "if(cnt===15)out.push([2,'fifteen'])", "if(cnt===15)out.push([3,'fifteen'])", 'pegging: a fifteen scores 2'),
+    ('cards', 'pegging: a run counts one short',
+     "out.push([m,'a run of '+m]);break", "out.push([m-1,'a run of '+m]);break", 'pegging: a run of three scores 3'),
+    ('cards', 'pegging: thirty-one counts 1',
+     "if(cnt===31)out.push([2,'thirty-one'])", "if(cnt===31)out.push([1,'thirty-one'])", 'pegging: thirty-one scores 2'),
+    ('cards', 'pegging: after thirty-one the same player leads again',
+     "if(g.cnt===31){g.rs=true;g.pass=g.pass.map(()=>false);g.turn=cgNextTurn(p);", "if(g.cnt===31){g.rs=true;g.pass=g.pass.map(()=>false);g.turn=p;", 'pegging: after thirty-one the count starts again'),
+    ('cards', 'pegging: a pair counts 4',
+     "if(k>1)out.push([k*(k-1),", "if(k>1)out.push([k*k,", 'pegging: a pair scores 2'),
+    ('cards', 'pegging: a card that passes 31 is let through',
+     "if(g.cnt+cV(c)>31)return 'no';", "if(g.cnt+cV(c)>41)return 'no';", 'pegging: a card that would pass 31 is refused'),
+    ('cards', 'pegging: a go counts 2',
+     "cgScore(g.last,1,'play')}", "cgScore(g.last,why==='Go'?2:1,'play')}", 'pegging: a go gives 1'),
+    ('cards', 'pegging: the last card counts 2',
+     "cgScore(g.last,1,'play')}", "cgScore(g.last,why==='Last card'?2:1,'play')}", 'pegging: the last card scores 1'),
+    ('cards', 'in digital cards, Undo puts the card back but leaves the points',
+     "S.cg=o.c;S.log.length=Math.min(S.log.length,o.n);", "S.cg=o.c;", 'in digital cards Undo is behind'),
+    ('cards', 'the app shows its count before the player has given one',
+     "known=T&&(!S.cself||(g.chk&&g.chk.open));", "known=T;", 'digital cards start as "you count, app checks"'),
+    ('cards', 'the app shows its count as soon as the claim is entered',
+     "known=T&&(!S.cself||(g.chk&&g.chk.open));", "known=T&&(!S.cself||g.chk);", 'in "you count, app checks" the claim shows first'),
+    ('cards', 'a count that is too high is paid in full',
+     "{cr,n:full}=cgTally(),n=cgTakeN(full);", "{cr,n:full}=cgTally(),n=g.chk?g.chk.x:full;", 'a count that is too high is put right'),
+    ('cards', 'muggins points go to the player who miscounted',
+     "so ${cgNm(q)} takes ${miss}.`;cgScore(q,miss)}", "so ${cgNm(q)} takes ${miss}.`;cgScore(w,miss)}", 'muggins: the points a player missed'),
+    ('cards', 'points during play are not marked as play',
+     "if(n)cgScore(p,n,'play');", "if(n)cgScore(p,n);", 'every point of the hand is kept in order'),
+    ('cards', 'a Jack starter gives the dealer 1',
+     "plays first.`;cgScore(D,2)}", "plays first.`;cgScore(D,1)}", 'a Jack turned as the starter'),
+    ('cards', '"App counts for you" hides the count too',
+     "known=T&&(!S.cself||(g.chk&&g.chk.open));", "known=T&&g.chk&&g.chk.open;", '"App counts for you" shows the count'),
+    ('cards', 'turning digital cards on picks "App counts for you"',
+     "if(S.cards){S.cself=true;$('dcs').checked=true}", "if(S.cards){S.cself=false;$('dcs').checked=false}", 'turning digital cards on in the Menu'),
+
+    ('files', 'the page asks a service that is not on the list',
+     "look();draw();build();const ro=", "fetch('https://example.com/hello').catch(()=>{});look();draw();build();const ro=", 'the page only asks the services in ALLOWED'),
+    ('files', 'the page grows by a third',
+     "</script>", "</script><!--" + os.urandom(30000).hex() + "-->", 'the page is '),
+    ('files', 'an icon the install card names is deleted',
+     None, 'icon-192.png', 'every file the page, the offline helper'),
+]
+
+
+def one(b):
+    group, what, find, put, must = b
+    with tempfile.TemporaryDirectory() as copy:
+        for f in os.listdir(ROOT):
+            if os.path.isfile(os.path.join(ROOT, f)):
+                shutil.copy(os.path.join(ROOT, f), copy)
+        if find is None:
+            os.remove(os.path.join(copy, put))
+        else:
+            page = open(os.path.join(copy, PAGE), encoding='utf-8').read()
+            if page.count(find) != 1:
+                return 'STALE', what, f'the text to change is in {PAGE} {page.count(find)} times, not once: {find[:70]!r}'
+            open(os.path.join(copy, PAGE), 'w', encoding='utf-8').write(page.replace(find, put))
+        run = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'check.py'), group], env={**os.environ, 'CHECK_ROOT': copy}, capture_output=True, text=True)
+        fails = [line[7:] for line in run.stdout.splitlines() if line.startswith('  FAIL ')]
+        hit = [f for f in fails if f.startswith(must)]
+        if hit:
+            return 'ok', what, f'failed: {hit[0]}' + (f' (and {len(fails) - 1} more)' if len(fails) > 1 else '')
+        return 'MISSED', what, f'"{must}…" did not fail. Failed instead: {fails or "nothing"}' + (run.stderr.strip()[-300:] and f' | {run.stderr.strip()[-300:]}')
+
+
+def main():
+    asked = sys.argv[1:]
+    todo = [b for b in BREAKS if not asked or b[0] in asked]
+    print(f'Breaking a copy of the app in {len(todo)} places, one at a time\n')
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(one, todo))
+    for (group, *_), (state, what, detail) in zip(todo, results):
+        print(f'  {state:6} {group:8} {what}\n                  {detail}')
+    bad = [r for r in results if r[0] != 'ok']
+    print(f'\n{len(results) - len(bad)} of {len(results)} breaks were caught')
+    if bad:
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
