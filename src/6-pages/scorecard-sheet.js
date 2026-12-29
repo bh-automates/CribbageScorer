@@ -1,6 +1,6 @@
 // The sheet that opens when a game ends, or from the Menu: who won, and the scorecard.
 // the scorecard: opens when a game ends, from the Menu during one, and for past games
-function openCard(g,jump){
+function openScorecard(g,jump){
   const v=gameNow(),now=!g,won=now?v.won:g.w,score=now?v.snap||v.score:null;
   $('winSk').hidden=true;
   if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skunkPicture(low<61?'wink':'sorry',false,low<61?2:1)}
@@ -13,4 +13,4 @@ function openCard(g,jump){
   else{$('winT').textContent=`${S.n===4?shortName(g.w)+' team':playerName(g.w)} won`;$('winP').textContent=`121 to ${[].concat(g.s).map(Number).join(' and ')}`}
   $('card').innerHTML=now?scorecardMarkup(S.log,S.n,S.first):scorecardMarkup(g.log,g.n,g.first||0);
   $('winB').hidden=!(now&&won>=0);$('keep').hidden=!(now&&won>=0&&won===v.champ&&!v.out&&!(won===2&&pacerOn())&&!(cardsOn()&&S.cg?S.cg.ph==='done'&&!(S.cg.pend||[]).length:guideOn()&&v.step>=v.end));if(!$('win').open)$('win').showModal();$('win').scrollTop=0;if(jump)$('byHand')?.scrollIntoView()}
-function finish(party=true){const v=gameNow();if(v.won<0||document.querySelector('dialog[open]'))return;openCard();if(party&&!v.out)confetti(v.won)}
+function openWinSheet(party=true){const v=gameNow();if(v.won<0||document.querySelector('dialog[open]'))return;openScorecard();if(party&&!v.out)confetti(v.won)}

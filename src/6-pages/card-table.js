@@ -1,72 +1,363 @@
-// The card table: where each seat sits, the cards, and the middle of the board. Digital cards, and real cards around the table.
-// seats around the phone: sideways, players sit at the ends (and the long edge for a third); upright, at top and bottom (and the left side)
-function cgLayout(){const A=$('app'),W=A.clientWidth,H=A.clientHeight,n=S.n,L=W>H,b=$('board'),max=n===2?6:5;let T=Math.round(Math.max(120,Math.min(176,Math.min(W,H)*.21)));if(n===4&&!sideBySide())T=Math.round(Math.max(98,Math.min(170,Math.min(W,H)*.19)));
-  let seats,bx,col=false,hb=false,SH=T,cwc=0;cgDock=null;
-  const real=!cardsOn();
-  const ns=real?sideCount():n;
-  if(sideBySide()&&L){hb=true;seats=[...Array(ns).keys()].map(p=>[p,p*W/ns,H-T,W/ns,T,0]);bx=[0,0,W,H-T]}
-  else if(sideBySide()){col=true;const four=n===4&&!real;cwc=four?Math.floor(Math.min(46,(W/n-18-5)/2)):Math.floor(Math.min(46,(W/ns-18-10)/3));{const k=W+'x'+H+'x'+n;if(cgSHk!==k){cgSHk=k;cgSHx=0}}SH=real?Math.round(34+2*46+6+24):Math.round(four?32+3*cwc*1.4+10+74+30:32+2*cwc*1.4+5+38+30)+cgSHx;seats=[...Array(ns).keys()].map(p=>[p,p*W/ns,H-SH,W/ns,SH,0]);bx=[0,0,W,H-SH]}
-  else if(n===4){seats=[[0,T,H-T,W-2*T,T,0],[1,0,0,T,H,90],[2,T,0,W-2*T,T,180],[3,W-T,0,T,H,-90]];if(!L)seats=[[0,0,H-T,W,T,0],[1,0,T,T,H-2*T,90],[2,0,0,W,T,180],[3,W-T,T,T,H-2*T,-90]];bx=[T,T,W-2*T,H-2*T]}
-  else if(L&&n===2){seats=[[0,0,0,T,H,90],[1,W-T,0,T,H,-90]];bx=[T,0,W-2*T,H]}
-  else if(L){seats=[[0,T,H-T,W-2*T,T,0],[1,0,0,T,H,90],[2,W-T,0,T,H,-90]];bx=[T,0,W-2*T,H-T]}
-  else if(n===2){seats=[[0,0,H-T,W,T,0],[1,0,0,W,T,180]];bx=[0,T,W,H-2*T]}
-  else{seats=[[0,0,H-T,W,T,0],[1,0,T,T,H-2*T,90],[2,0,0,W,T,180]];bx=[T,T,W-T,H-2*T]}
-  // the free space is shared by the board and the play panel: side by side when it is wide, stacked when it is tall
-  if(!playAreaInLoop()||Math.min(bx[2],bx[3])<240){const [x,y,w,h]=bx;if(w>h*1.15){const pw=Math.round(Math.max(206,Math.min(340,w*.36)));bx=[x,y,w-pw,h];cgDock=[x+w-pw,y,pw,h]}else{const ph=real?Math.round(Math.max(196,Math.min(250,h*.45))):Math.round(Math.max(150,Math.min(210,h*.36)));bx=[x,y,w,h-ph];cgDock=[x,y+h-ph,w,ph]}}
-  cgBx=bx;const css=`position:absolute;left:${bx[0]}px;top:${bx[1]}px;width:${bx[2]}px;height:${bx[3]}px`;if(b.style.cssText!==css)b.style.cssText=css;
-  return seats.map(([p,x,y,w,h,rot])=>{const side=Math.abs(rot)===90,len=side?h:w,cw=col?cwc:Math.floor(Math.max(20,Math.min(T*.38,(len-18-(hb?0:112)-(max-1)*5)/max)));cgRot[p]=rot;
-    return {p,cw,col,hb,css:`left:${side?x+T/2-len/2:x}px;top:${side?y+h/2-T/2:y}px;width:${len}px;height:${col?SH:T}px;transform:rotate(${rot}deg);--cw:${cw}px;--c:var(--p${sideOf(p)});--t:var(--t${sideOf(p)})`}})}
-function cgFit(){const m=$('cgMid'),pan=$('cgPan');if(m.hidden||!tableOn()){pan.hidden=true;return}const real=!cardsOn();const b=$('board'),bl=b.offsetLeft,bt=b.offsetTop;let cx,cy,aw,ah,top=1.7,stk;
-  if(cgDock){const [x,y,w,h]=cgDock;pan.hidden=false;pan.style.cssText=`left:${x+5}px;top:${y+5}px;width:${w-10}px;height:${h-10}px`;cx=x+w/2+3;cy=y+h/2;aw=w-36;ah=h-24;stk=ah>aw*.8;m.classList.add('dock');m.style.maxWidth=stk?Math.round(aw/1.05)+'px':'none';m.style.width=real?Math.max(236,Math.min(380,aw))+'px':'';m.classList.toggle('nar',real&&Math.min(380,aw)<300)}
-  else{pan.hidden=true;const I=drawnBoard&&drawnBoard.inner&&Math.abs(drawnBoard.width-b.clientWidth)<2?drawnBoard.inner:null;aw=(I?I.x1-I.x0:b.clientWidth*.6)-30;ah=(I?I.y1-I.y0:b.clientHeight*.55)-26;cx=bl+b.clientWidth/2;cy=bt+b.clientHeight/2;top=1.6;stk=ah>aw*.8;m.classList.remove('dock');m.style.maxWidth=stk?Math.round(aw/1.12)+'px':'none';m.style.width=real?Math.max(236,Math.min(340,aw))+'px':'';m.classList.toggle('nar',real&&Math.min(340,aw)<300)}
-  m.classList.toggle('stack',stk);m.style.left=cx+'px';m.style.top=cy+'px';m.style.transform='translate(-50%,-50%)';const sc=Math.min(top,aw/m.offsetWidth,ah/m.offsetHeight);m.style.transform=`translate(-50%,-50%) scale(${sc.toFixed(3)})`}
-function cgRender(){
-  const g=S.cg,v=gameNow(),over=v.won>=0,D=v.dealer,now=Date.now(),lay=cgLayout(),w=g&&(g.ph==='count')?whoCounts():-1,T=g&&g.ph==='count'?handBeingCounted():null,known=T&&(!S.cself||(g.chk&&g.chk.open));
-  const mugOn=S.cmug!==false,anyTurn=!over&&g&&(g.ph==='play'||(g.ph==='crib'&&!g.sent.every(Boolean)));
-  $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{
-    let cards='',tag='',btn='',turn=false,info='';const dl=g&&p===D,lk=!over&&seatMustWait(p);if(lk&&cgLatch[p])cgLatch[p]=0;
-    if(!g&&!over)cards=`<button class="dealme" data-cg="deal:${p}">I deal first</button>`;
-    if(g){const ph=g.ph,cnt=ph==='count'||ph==='done',crb=cnt&&g.ci>=g.n&&p===D,list=cnt?(crb?sortCards([...g.crib]):sortCards([...g.keep[p]])):g.hands[p],seen=cnt;
-      turn=!over&&!lk&&(ph==='crib'?!g.sent[p]:ph==='play'?g.turn===p:ph==='count'&&p===w);
-      tag=over?'':lk?'wait':ph==='crib'?(g.sent[p]?'crib filled':`double tap to pick ${cribCardsEach()}`):ph==='play'?(g.turn===p?'your turn':''):ph==='count'&&p===w?(crb?'your crib':'your count'):crb?'crib':'';
-      cards=list.map(c=>{const key=p+':'+c,up=seen;return `<button class="cd${up?' up':''}${cgPk[key]>now?' pk':''}${g.sel[p].includes(c)?' sel':''}" data-card="${key}" aria-label="${up?RANKS[cardRank(c)]+' of '+SUIT_NAMES[cardSuit(c)]:'Face-down card'}">${cardFace(c)}<i class="ck">${ph==='crib'?cardText(c):RANKS[cardRank(c)]}</i></button>`}).join('')+(cnt&&g.st>=0?`<button class="cd up st" tabindex="-1" aria-label="Starter: ${RANKS[cardRank(g.st)]} of ${SUIT_NAMES[cardSuit(g.st)]}">${cardFace(g.st)}</button>`:'');
-      // around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in its own header
-      if(!S.cside&&!over){if(ph==='play'){const q=g.seq.slice(-3).reverse();info=`<span class="hi"><span class="hn">${g.rs?0:g.cnt}</span>${q.map((x,i)=>`<span class="${i||g.rs?'old':''}">${smallCard(x.c)}</span>`).join('')}${starterBadge(g.st)}</span>`;tag=''}
-        else if(ph==='count'&&p!==w){const T2=handBeingCounted();const ask=g.chk&&!g.chk.open;info=`<span class="hi">${ask?'':`<small>${safeText(seatName(w))}${T2.cr?' crib':''}</small>`}${T2.cs.map(c=>smallCard(c)).join('')}${smallCard(g.st,1)}${ask?`<b class="eq">= ${g.chk.x}?</b>${mugOn&&sideOf(p)!==sideOf(w)?`<button class="hm" data-cg="mug:${p}">Muggins</button>`:''}`:''}</span>`;tag=''}}
-      if(!over){
-        if(ph==='crib'&&!g.sent[p])btn=`<button class="big" data-cg="send:${p}"${g.sel[p].length===cribCardsEach()?'':' disabled'}>${hb||col||S.n===4?'Crib':'To the crib'} ${g.sel[p].length}/${cribCardsEach()}</button>`;
-        else if(ph==='play'&&g.turn===p)btn=`<button class="big" data-cg="go:${p}"${g.rs||canPlayACard(p)?' disabled':''}>Say “Go”</button>`;
-        else if(ph==='count'&&sideOf(p)!==sideOf(w)&&S.cside&&mugOn&&g.chk&&!g.chk.open)btn=`<button class="big" data-cg="mug:${p}">Muggins</button>`;
-        else if(ph==='count'&&p===w){const tn=pointsToTake(T.n);btn=known?`<button class="big" data-cg="take">${tn?'Take '+tn:'No points'}</button>`:`<button class="big" data-cg="pad:${p}">${hb?(g.chk?'Change':'My count'):g.chk?'Change my count':'Enter my count'}</button>`}
-        if(ph==='crib'||ph==='play'||ph==='cut')btn=`<button class="o" data-hold="${p}"${lk?' disabled':''} aria-label="${cgLatch[p]?'Hide my cards':'Show my cards: press for small numbers, keep holding to turn them over'}">${cgLatch[p]?'Hide':'Show'}</button>`+btn}}
-    return `<div class="seat${turn?' turn':anyTurn?' idle':''}${cgLatch[p]?' all':''}${cgHint[p]?' nums':''}${hb?' hbar':''}${col&&S.n>2?' nar':''}${S.n===4?' n4':''}${g&&g.ph!=='crib'?' rk':''}${col?' col':''}${lk?' lock':''}" id="seat${p}" style="${css}"><div class="sh"><b>${safeText(playerName(p))}</b>${dl?CARDS_ICON:''}<small>${tag}</small>${info}${hb?`<div class="sa">${btn}</div>`:''}<strong id="ss${p}">${v.score[sideOf(p)]}</strong></div><div class="sb"><div class="cds">${cards}</div>${hb?'':`<div class="sa">${btn}</div>`}</div></div>`}).join('');
-  if(S.cside&&!cgFix){let need=0;document.querySelectorAll('.seat.col').forEach(e=>{const sb=e.querySelector('.sb'),cs=[...e.querySelectorAll('.cd')];if(!cs.length)return;const bot=Math.max(...cs.map(c=>c.offsetTop+c.offsetHeight)),top=Math.min(...cs.map(c=>c.offsetTop));need=Math.max(need,bot-(sb.offsetTop+sb.clientHeight),sb.offsetTop+38-top,e.scrollHeight-e.clientHeight)});
-    if(need>0){cgSHx+=Math.ceil(need)+4;cgFix=true;cgRender();cgFix=false;return}}
-  // the middle of the board: what everyone shares
-  let top='';const sw=38;
-  if(over)top=`<div><h3>${v.won===2&&pacerOn()?safeText(pacerName())+' wins':safeText(sideOrTeamName(v.won))+' wins!'}</h3></div><button class="go" data-cg="card">Scorecard</button><button class="go" data-cg="again">Play again</button>`;
-  else if(!g)top=`<div><h3>Who deals first?</h3><p>Lowest cut deals. Tap “I deal first” by your name.</p></div>`;
-  else if(g.ph==='crib'||g.ph==='cut')top=`<div><h3>${g.ph==='crib'?'Fill the crib':'Cut the deck'}</h3><p>${g.ph==='crib'?`It is ${safeText(possessiveName(D))} crib.`:'Tap the deck to turn the starter.'}</p></div>${g.ph==='cut'?`<div><div class="clab">Deck</div><button class="cd" style="--cw:${sw+8}px" data-cg="cut" aria-label="Turn the starter"></button></div>`:''}`;
-  else if(g.ph==='play'){const q=g.seq.slice(-4).reverse();top=`<div><div class="clab">Count</div><div class="cnt">${g.rs?0:g.cnt}</div></div><div><div class="clab">${g.rs&&q.length?'Last pile':'Just played'}</div><div class="pile">${q.length?q.map((x,i)=>cardFaceUp(x.c,i||g.rs?'dim':'',i?28:46)).join(''):'<span class="cd" style="--cw:46px;opacity:.25"></span>'}</div></div><div class="stc"><small>Starter</small>${starterBadge(g.st)}</div>`}
-  else if(g.ph==='count')top=`<div><h3>${safeText(possessiveName(w))} ${T.cr?'crib':'hand'}</h3>${known?`<ul class="cgl">${T.t.map(x=>`<li><b>${x[0]}</b> ${safeText(x[1])}</li>`).join('')||'<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${T.n}${g.chk?(g.chk.x===T.n?'':` (you said ${g.chk.x})`):''}</li></ul>`:g.chk?`<p class="cl">${safeText(seatName(w))} says <b>${g.chk.x}</b></p><p>${mugOn?(S.n===4?'Other team: check it, or call muggins by your name.':'Agree? Check it, or call muggins by your name.'):'Agree? Check it.'}</p>`:'<p>Count it out loud, then enter your total.</p>'}</div>${g.chk&&!g.chk.open?`<div class="mg"><button class="go" data-cg="chk">Check it</button>${[].map(q=>`<button class="dl" data-cg="mug:${q}" style="--c:var(--p${q});--t:var(--t${q})">Muggins: ${safeText(shortName(q))}</button>`).join('')}</div>`:''}`;
-  else top=v.out===1?`<div><h3>Counted out</h3><p>${safeText(sideOrTeamName(v.champ))} won at 121. See who had the higher total.</p></div><button class="go" data-cg="next">Final totals</button>`:`<div><h3>Hand finished</h3><p>${safeText(playerName((D+1)%S.n))} deals next.</p></div><button class="go" data-cg="next">Deal next hand</button>`;
-  $('cgMid').innerHTML=`<div class="cm">${top}</div><div class="cmf"><span>${safeText(over?'':g?g.msg:S.cside?'Digital cards: pass the phone on your turn.':'Digital cards: the phone lies flat between you.')}${!over&&v.out===1?`<em>Counting out: ${safeText(sideOrTeamName(v.champ))} won at 121.</em>`:!over&&g&&(g.ph==='crib'||g.ph==='play')?`<em>Double tap a card to ${g.ph==='crib'?'pick it for the crib':'play it'}.</em>`:''}</span></div>`;
-  $('cgTools').innerHTML=`<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${cgToolsOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${cgToolsOpen?`<div class="tp"><button data-cg="undo"${cgU.length?'':' disabled'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button data-cg="full"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full}${document.fullscreenElement?'Leave full screen':'Full screen'}</button><button data-cg="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Scorecard</button><button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button></div>`:''}`;$('cgTools').style.cssText=`left:${cgBx[0]+3}px;top:${cgBx[1]+3}px`;
-  cgFit()}
-function rtRender(){
-  const v=gameNow(),done=v.won>=0,pick=!S.log.length,lay=cgLayout(),three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5],off=!guideOn()&&!pick,one=!done&&!pick&&guideOn()&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1;
-  const tm=S.n===4&&!sideBySide(),duo=S.n===4&&sideBySide();
-  $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{const sd=tm?sideOf(p):p,lk=!!scoringLock(sd,v),dl=!pick&&(tm?p===v.dealer:p===sideOf(v.dealer)),sub=($('s'+sd)?.textContent||'').split('\n')[0];
-    const keys=pick?(duo?[p,p+2]:[p]).map(i=>`<button class="dealme" data-real data-deal="${i}">${duo?safeText(playerName(i))+' deals':'I deal first'}</button>`).join(''):quick.map(n=>`<button data-real data-p="${sd}" data-n="${n}"${done?' disabled':''}>+${n}</button>`).join('')+`<button class="pad" data-real data-p="${sd}" data-more${done?' disabled':''}>${PAD_ICON}${three?4:6}+</button>`;
-    return `<div class="seat rs${one&&!lk?' turn':''}${lk&&!pick&&!done?' idle':''}${col?' col':''}${hb?' hbar':''}${tm?' n4':''}" id="seat${p}" style="${css}"><div class="sh"><b>${safeText(duo?sideName(p):playerName(p))}</b>${dl?CARDS_ICON:''}<small>${pick?'':safeText(sub)}</small><strong id="ss${p}">${v.score[sd]}</strong></div><div class="sb"><div class="rkeys${pick?' pk':''}" style="--q:${quick.length+1}">${keys}</div></div></div>`}).join('');
-  const chips=off||pick||done?'':`<div class="rsteps">${Array.from({length:v.end},(_,i)=>`<span class="${i+1<v.step?'on':i+1===v.step?'cur':''}">${stepName(i+1,v.end)}</span>`).join('')}</div>`;
-  $('cgMid').innerHTML=`<div class="rt">${chips}<div><small class="rnow"${$('nowL').hidden?' hidden':''}>${pick?'':'Hand '+v.hand+' · '}${safeText($('nowL').textContent)}</small><h3>${safeText($('stepT').textContent)}</h3><p>${safeText($('stepP').textContent)}</p></div>${pick?'':`<div class="rtb"><button data-cg="rundo" aria-label="${safeText($('undo').getAttribute('aria-label')||'Back')}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>${safeText($('undoT').textContent)}</button>${off?'':`<button data-cg="rrules" aria-label="Rules for this step" class="q">?</button>`}<button class="rn" data-cg="rnext">${safeText($('next').textContent)}</button></div>${$('then').hidden?'':`<p class="rthen">${safeText($('then').textContent)}</p>`}`}</div>`;
-  $('cgTools').innerHTML=`<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${cgToolsOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${cgToolsOpen?`<div class="tp"><button data-cg="full"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full}${document.fullscreenElement?'Leave full screen':'Full screen'}</button><button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button><button data-cg="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Scorecard</button><button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button></div>`:''}`;$('cgTools').style.cssText=`left:${cgBx[0]+3}px;top:${cgBx[1]+3}px`;
-  cgFit()}
-function cgDraw(){
-  const on=tableOn(),dig=cardsOn();document.body.classList.toggle('cards',on);document.body.classList.toggle('ncards',dig&&!!S.cnight);$('tbl').hidden=$('cgMid').hidden=$('cgTools').hidden=!on;if(!on)$('cgPan').hidden=true;$('cgMid').classList.toggle('real',on&&!dig);
-  if(!on){const b=$('board');if(b.style.cssText)b.style.cssText='';return}
-  if(!dig){cgLayout();return}   // real cards on the shared layout: the seats and panel are filled in at the end of draw()
-  if(S.cg&&(S.cg.n!==S.n||!S.log.length)){S.cg=null;cgU=[];cgQuick={};save()}
-  if(!S.cg&&S.log.length&&gameNow().won<0)cgDeal();
-  cgRender()}
+// The card table: each seat with its cards and buttons, the play panel, and the ⋯ menu. Digital cards.
+// S.cg is the table. 4-model/card-rules.js says what its short names mean. A button's data-cg says what a tap on it
+// does: 7-shell/7-card-taps.js reads it.
+
+const cardName = card => `${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}`;
+// a count has been claimed and the app has not shown its own yet, so the others can agree or call muggins
+const claimIsOpen = table => table.chk && !table.chk.open;
+const mugginsOn = () => S.cmug !== false;
+
+// ---- a seat ----
+// Each of these is given the same facts: `view`, made once in drawCardTable. table, now (the game), isOver, counter
+// (the seat that counts, or -1), count (the hand being counted, or null) and countIsShown.
+
+// the cards in front of a seat: face down in play, face up for the count with the starter beside them
+const seatCards = (seat, isCrib, { table }) => {
+  const faceUp = table.ph === 'count' || table.ph === 'done';
+  const time = Date.now();
+  const cards = isCrib
+    ? sortCards([...table.crib])
+    : faceUp
+      ? sortCards([...table.keep[seat]])
+      : table.hands[seat];
+  const buttons = cards.map(card => {
+    const key = seat + ':' + card;
+    const classes =
+      'cd' +
+      (faceUp ? ' up' : '') +
+      (peekingUntil[key] > time ? ' pk' : '') +
+      (table.sel[seat].includes(card) ? ' sel' : '');
+    const cornerWords = table.ph === 'crib' ? cardText(card) : RANKS[cardRank(card)];
+    return (
+      `<button class="${classes}" data-card="${key}" aria-label="${faceUp ? cardName(card) : 'Face-down card'}">` +
+      `${cardFace(card)}<i class="ck">${cornerWords}</i></button>`
+    );
+  });
+  const starter =
+    faceUp && table.st >= 0
+      ? `<button class="cd up st" tabindex="-1" aria-label="Starter: ${cardName(table.st)}">${cardFace(table.st)}</button>`
+      : '';
+  return buttons.join('') + starter;
+};
+
+// the few words beside a seat's name
+const seatWords = (seat, isCrib, mustWait, { table, isOver, counter }) => {
+  if (isOver) return '';
+  if (mustWait) return 'wait';
+  if (table.ph === 'crib') return table.sent[seat] ? 'crib filled' : `double tap to pick ${cribCardsEach()}`;
+  if (table.ph === 'play') return table.turn === seat ? 'your turn' : '';
+  if (table.ph === 'count' && seat === counter) return isCrib ? 'your crib' : 'your count';
+  return isCrib ? 'crib' : '';
+};
+
+// Around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in
+// its own header: the count and the last three cards in play, or the hand being counted. '': nothing to carry
+const seatSharedCards = (seat, { table, isOver, counter, count }) => {
+  if (S.cside || isOver) return '';
+  if (table.ph === 'play') {
+    const lastCards = table.seq.slice(-3).reverse();
+    const cards = lastCards.map(
+      (played, index) => `<span class="${index || table.rs ? 'old' : ''}">${smallCard(played.c)}</span>`
+    );
+    return `<span class="hi"><span class="hn">${table.rs ? 0 : table.cnt}</span>${cards.join('')}${starterBadge(table.st)}</span>`;
+  }
+  if (table.ph === 'count' && seat !== counter) {
+    const claimed = claimIsOpen(table);
+    const whose = claimed ? '' : `<small>${safeText(seatName(counter))}${count.cr ? ' crib' : ''}</small>`;
+    const muggins =
+      mugginsOn() && sideOf(seat) !== sideOf(counter)
+        ? `<button class="hm" data-cg="mug:${seat}">Muggins</button>`
+        : '';
+    const claim = claimed ? `<b class="eq">= ${table.chk.x}?</b>${muggins}` : '';
+    const cards = count.cs.map(card => smallCard(card)).join('');
+    return `<span class="hi">${whose}${cards}${smallCard(table.st, 1)}${claim}</span>`;
+  }
+  return '';
+};
+
+// the seat's buttons: what this player can do now, with Show or Hide before it while the cards are face down
+const seatButtons = (seat, mustWait, short, { table, isOver, counter, count, countIsShown }) => {
+  if (isOver) return '';
+  const { ph: stage, chk: claim } = table;
+  let button = '';
+  if (stage === 'crib' && !table.sent[seat]) {
+    const picked = table.sel[seat].length;
+    const words = short.crib ? 'Crib' : 'To the crib';
+    button = `<button class="big" data-cg="send:${seat}"${picked === cribCardsEach() ? '' : ' disabled'}>${words} ${picked}/${cribCardsEach()}</button>`;
+  } else if (stage === 'play' && table.turn === seat) {
+    button = `<button class="big" data-cg="go:${seat}"${table.rs || canPlayACard(seat) ? ' disabled' : ''}>Say “Go”</button>`;
+  } else if (
+    stage === 'count' &&
+    sideOf(seat) !== sideOf(counter) &&
+    S.cside &&
+    mugginsOn() &&
+    claimIsOpen(table)
+  ) {
+    button = `<button class="big" data-cg="mug:${seat}">Muggins</button>`;
+  } else if (stage === 'count' && seat === counter) {
+    if (countIsShown) {
+      const points = pointsToTake(count.n);
+      button = `<button class="big" data-cg="take">${points ? 'Take ' + points : 'No points'}</button>`;
+    } else {
+      const words = short.count
+        ? claim
+          ? 'Change'
+          : 'My count'
+        : claim
+          ? 'Change my count'
+          : 'Enter my count';
+      button = `<button class="big" data-cg="pad:${seat}">${words}</button>`;
+    }
+  }
+  if (stage !== 'crib' && stage !== 'play' && stage !== 'cut') return button;
+  const showing = seatShowsCards[seat];
+  const label = showing
+    ? 'Hide my cards'
+    : 'Show my cards: press for small numbers, keep holding to turn them over';
+  return `<button class="o" data-hold="${seat}"${mustWait ? ' disabled' : ''} aria-label="${label}">${showing ? 'Hide' : 'Show'}</button>${button}`;
+};
+
+const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
+  const { table, now, isOver, counter } = view;
+  const mustWait = !isOver && seatMustWait(seat);
+  if (mustWait && seatShowsCards[seat]) seatShowsCards[seat] = 0;
+  const isDealer = table && seat === now.dealer;
+
+  let cards = '';
+  let words = '';
+  let shared = '';
+  let buttons = '';
+  let isTurn = false;
+  if (table) {
+    const stage = table.ph;
+    // once every hand is counted, the dealer's seat shows the crib instead
+    const isCrib = (stage === 'count' || stage === 'done') && table.ci >= table.n && seat === now.dealer;
+    if (!isOver && !mustWait) {
+      if (stage === 'crib') isTurn = !table.sent[seat];
+      else if (stage === 'play') isTurn = table.turn === seat;
+      else isTurn = stage === 'count' && seat === counter;
+    }
+    cards = seatCards(seat, isCrib, view);
+    shared = seatSharedCards(seat, view);
+    words = shared ? '' : seatWords(seat, isCrib, mustWait, view);
+    buttons = seatButtons(seat, mustWait, { crib: asBar || asColumn || S.n === 4, count: asBar }, view);
+  } else if (!isOver) cards = `<button class="dealme" data-cg="deal:${seat}">I deal first</button>`;
+
+  // someone has to act, so the seats that do not are dimmed
+  const someoneToAct =
+    !isOver && table && (table.ph === 'play' || (table.ph === 'crib' && !table.sent.every(Boolean)));
+  const classes =
+    'seat' +
+    (isTurn ? ' turn' : someoneToAct ? ' idle' : '') +
+    (seatShowsCards[seat] ? ' all' : '') +
+    (seatShowsNumbers[seat] ? ' nums' : '') +
+    (asBar ? ' hbar' : '') +
+    (asColumn && S.n > 2 ? ' nar' : '') +
+    (S.n === 4 ? ' n4' : '') +
+    (table && table.ph !== 'crib' ? ' rk' : '') +
+    (asColumn ? ' col' : '') +
+    (mustWait ? ' lock' : '');
+  const buttonBox = `<div class="sa">${buttons}</div>`;
+  return (
+    `<div class="${classes}" id="seat${seat}" style="${css}">` +
+    `<div class="sh"><b>${safeText(playerName(seat))}</b>${isDealer ? CARDS_ICON : ''}<small>${words}</small>${shared}` +
+    `${asBar ? buttonBox : ''}<strong id="ss${seat}">${now.score[sideOf(seat)]}</strong></div>` +
+    `<div class="sb"><div class="cds">${cards}</div>${asBar ? '' : buttonBox}</div></div>`
+  );
+};
+
+// ---- the play panel: what everyone shares ----
+const panelWords = (title, words) => `<div><h3>${title}</h3><p>${words}</p></div>`;
+const panelButton = (does, words) => `<button class="go" data-cg="${does}">${words}</button>`;
+
+const playPile = table => {
+  const lastCards = table.seq.slice(-4).reverse();
+  const pile = lastCards.length
+    ? lastCards
+        .map((played, index) => cardFaceUp(played.c, index || table.rs ? 'dim' : '', index ? 28 : 46))
+        .join('')
+    : '<span class="cd" style="--cw:46px;opacity:.25"></span>';
+  return (
+    `<div><div class="clab">Count</div><div class="cnt">${table.rs ? 0 : table.cnt}</div></div>` +
+    `<div><div class="clab">${table.rs && lastCards.length ? 'Last pile' : 'Just played'}</div><div class="pile">${pile}</div></div>` +
+    `<div class="stc"><small>Starter</small>${starterBadge(table.st)}</div>`
+  );
+};
+
+// the hand being counted. Three things in turn: count it, the claim for the others to check, then what the app found.
+// With "App counts for you" it goes straight to the last
+const countPanel = ({ table, counter, count, countIsShown }) => {
+  const claim = table.chk;
+  let found;
+  if (countIsShown) {
+    const ways = count.t.map(([points, what]) => `<li><b>${points}</b> ${safeText(what)}</li>`).join('');
+    const said = claim && claim.x !== count.n ? ` (you said ${claim.x})` : '';
+    found = `<ul class="cgl">${ways || '<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${count.n}${said}</li></ul>`;
+  } else if (claim) {
+    const ask = !mugginsOn()
+      ? 'Agree? Check it.'
+      : S.n === 4
+        ? 'Other team: check it, or call muggins by your name.'
+        : 'Agree? Check it, or call muggins by your name.';
+    found = `<p class="cl">${safeText(seatName(counter))} says <b>${claim.x}</b></p><p>${ask}</p>`;
+  } else found = '<p>Count it out loud, then enter your total.</p>';
+  return (
+    `<div><h3>${safeText(possessiveName(counter))} ${count.cr ? 'crib' : 'hand'}</h3>${found}</div>` +
+    (claimIsOpen(table) ? `<div class="mg">${panelButton('chk', 'Check it')}</div>` : '')
+  );
+};
+
+const playPanel = view => {
+  const { table, now, isOver } = view;
+  if (isOver) {
+    const winner = now.won === 2 && pacerOn() ? pacerName() + ' wins' : sideOrTeamName(now.won) + ' wins!';
+    return (
+      `<div><h3>${safeText(winner)}</h3></div>` +
+      panelButton('card', 'Scorecard') +
+      panelButton('again', 'Play again')
+    );
+  }
+  if (!table) return panelWords('Who deals first?', 'Lowest cut deals. Tap “I deal first” by your name.');
+  if (table.ph === 'crib')
+    return panelWords('Fill the crib', `It is ${safeText(possessiveName(now.dealer))} crib.`);
+  if (table.ph === 'cut')
+    return (
+      panelWords('Cut the deck', 'Tap the deck to turn the starter.') +
+      `<div><div class="clab">Deck</div><button class="cd" style="--cw:46px" data-cg="cut" aria-label="Turn the starter"></button></div>`
+    );
+  if (table.ph === 'play') return playPile(table);
+  if (table.ph === 'count') return countPanel(view);
+  if (now.out === 1)
+    return (
+      panelWords(
+        'Counted out',
+        `${safeText(sideOrTeamName(now.champ))} won at 121. See who had the higher total.`
+      ) + panelButton('next', 'Final totals')
+    );
+  return (
+    panelWords('Hand finished', `${safeText(playerName((now.dealer + 1) % S.n))} deals next.`) +
+    panelButton('next', 'Deal next hand')
+  );
+};
+
+// the line under it: what just happened, and a hint
+const panelMessage = ({ table, now, isOver }) => {
+  if (isOver) return '';
+  const message = table
+    ? table.msg
+    : S.cside
+      ? 'Digital cards: pass the phone on your turn.'
+      : 'Digital cards: the phone lies flat between you.';
+  let hint = '';
+  if (now.out === 1) hint = `<em>Counting out: ${safeText(sideOrTeamName(now.champ))} won at 121.</em>`;
+  else if (table && (table.ph === 'crib' || table.ph === 'play'))
+    hint = `<em>Double tap a card to ${table.ph === 'crib' ? 'pick it for the crib' : 'play it'}.</em>`;
+  return safeText(message) + hint;
+};
+
+// ---- the ⋯ menu in the corner of the board, for digital and real cards ----
+const fullScreenChoice = () => {
+  const isFull = document.fullscreenElement;
+  return (
+    `<button data-cg="full"${document.fullscreenEnabled ? '' : ' hidden'}>` +
+    `${isFull ? FULL_SCREEN_ICONS.exit : FULL_SCREEN_ICONS.full}${isFull ? 'Leave full screen' : 'Full screen'}</button>`
+  );
+};
+// firstChoices: the buttons above Scorecard and Menu, which are always there
+const drawToolsMenu = firstChoices => {
+  const choices = [
+    ...firstChoices,
+    `<button data-cg="card">${SCORECARD_ICON}Scorecard</button>`,
+    `<button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button>`
+  ];
+  $('cgTools').innerHTML =
+    `<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${toolsOpen}">${MORE_ICON}</button>` +
+    (toolsOpen ? `<div class="tp">${choices.join('')}</div>` : '');
+  $('cgTools').style.cssText = `left:${boardPlace[0] + 3}px;top:${boardPlace[1] + 3}px`;
+};
+
+// ---- the whole table ----
+// side by side on a tall screen: how many more pixels the fullest seat needs, for its cards, buttons and header
+const missingSeatHeight = () => {
+  let missing = 0;
+  document.querySelectorAll('.seat.col').forEach(seat => {
+    const body = seat.querySelector('.sb');
+    const cards = [...seat.querySelectorAll('.cd')];
+    if (!cards.length) return;
+    const cardsTop = Math.min(...cards.map(card => card.offsetTop));
+    const cardsBottom = Math.max(...cards.map(card => card.offsetTop + card.offsetHeight));
+    missing = Math.max(
+      missing,
+      cardsBottom - (body.offsetTop + body.clientHeight),
+      body.offsetTop + 38 - cardsTop,
+      seat.scrollHeight - seat.clientHeight
+    );
+  });
+  return missing;
+};
+
+const drawCardTable = () => {
+  const table = S.cg;
+  const now = gameNow();
+  const isCounting = table && table.ph === 'count';
+  const count = isCounting ? handBeingCounted() : null;
+  const countIsShown = count && (!S.cself || (table.chk && table.chk.open));
+  const view = {
+    table,
+    now,
+    isOver: now.won >= 0,
+    counter: isCounting ? whoCounts() : -1,
+    count,
+    countIsShown
+  };
+  $('tbl').innerHTML = seatLayout()
+    .map(place => seatMarkup(place, view))
+    .join('');
+
+  // a seat that is too short gets the height it needs, and the table is drawn once more
+  if (S.cside && !redrawingTaller) {
+    const missing = missingSeatHeight();
+    if (missing > 0) {
+      extraSeatHeight += Math.ceil(missing) + 4;
+      redrawingTaller = true;
+      drawCardTable();
+      redrawingTaller = false;
+      return;
+    }
+  }
+
+  $('cgMid').innerHTML =
+    `<div class="cm">${playPanel(view)}</div><div class="cmf"><span>${panelMessage(view)}</span></div>`;
+  const undoButton = `<button data-cg="undo"${cardUndoList.length ? '' : ' disabled'}>${UNDO_ICON}Undo</button>`;
+  drawToolsMenu([undoButton, fullScreenChoice()]);
+  fitPlayPanel();
+};
+
+// Turn the card table on or off to match the settings. drawScreen starts with this, because the board's place follows
+// from it. With real cards the seats and the panel are filled in at the end of drawScreen
+const showCardTable = () => {
+  const isOn = tableOn();
+  const digital = cardsOn();
+  document.body.classList.toggle('cards', isOn);
+  document.body.classList.toggle('ncards', digital && !!S.cnight);
+  $('tbl').hidden = $('cgMid').hidden = $('cgTools').hidden = !isOn;
+  if (!isOn) $('cgPan').hidden = true;
+  $('cgMid').classList.toggle('real', isOn && !digital);
+  if (!isOn) {
+    const board = $('board');
+    if (board.style.cssText) board.style.cssText = '';
+    return;
+  }
+  if (!digital) {
+    seatLayout();
+    return;
+  }
+  // a table left from another number of players, or from a game that was started again, is cleared away
+  if (S.cg && (S.cg.n !== S.n || !S.log.length)) {
+    S.cg = null;
+    cardUndoList = [];
+    save();
+  }
+  if (!S.cg && S.log.length && gameNow().won < 0) cgDeal();
+  drawCardTable();
+};

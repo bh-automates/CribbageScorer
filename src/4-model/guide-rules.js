@@ -28,11 +28,11 @@ const scoringLock = (side, now) => {
   const step = now.step;
   const dealerSide = sideOf(now.dealer);
   if (!S.log.length) return ['Tap who deals first', ''];
-  if (step === 1 || step === 2) return ['No points in this step', doneText(now)];
+  if (step === 1 || step === 2) return ['No points in this step', nextButtonWords(now)];
   if (step === 3 && side !== dealerSide)
-    return [`Cut: only ${shortName(dealerSide)} can score`, doneText(now)];
+    return [`Cut: only ${shortName(dealerSide)} can score`, nextButtonWords(now)];
   // a count belongs to one side, unless "Add anyway" has freed this side for this step
-  if (step > 4 && side !== sideOf(now.counter) && freed !== stepKey(now) + ':' + side) {
+  if (step > 4 && side !== sideOf(now.counter) && unlockedStep !== stepKey(now) + ':' + side) {
     const whose =
       step === now.end
         ? `This is ${possessiveName(now.dealer)} crib`

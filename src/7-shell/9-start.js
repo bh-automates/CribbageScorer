@@ -8,13 +8,13 @@ const start=d=>{
     if(raw!==null){let x=null;try{x=JSON.parse(raw)}catch(e){}
       if(valid(x))adopt(x);else mended.push('The saved game could not be read, so a new one was started.')}
   }
-  try{look();draw();drawBoard()}
+  try{applyLook();drawScreen();drawBoard()}
   catch(e){   // the last resort: something in the save still cannot be drawn, so start a new game rather than show a broken page
-    S=newGame();mended=['The saved game could not be shown, so a new one was started.'];look();draw();drawBoard()}
+    S=newGame();mended=['The saved game could not be shown, so a new one was started.'];applyLook();drawScreen();drawBoard()}
   if(mended.length){
     if(raw!==null)try{localStorage.setItem(KEY+'-unread',raw)}catch(e){}   // what was there is kept beside the game, so nothing is lost
     save();showBanner(0,'Saved game put right',mended.join(' '),9000)}
-  const ro=new ResizeObserver(()=>{drawBoard();fit();drawRaceView();cgFit()});ro.observe($('board'));
+  const ro=new ResizeObserver(()=>{drawBoard();fitWords();drawRaceView();fitPlayPanel()});ro.observe($('board'));
 };
 hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
