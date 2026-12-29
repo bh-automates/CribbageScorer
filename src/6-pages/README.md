@@ -6,12 +6,17 @@
 
 In workbook terms: the dashboard.
 
+Every file here is readable: full names and a comment for each step. After a change, format with
+`npx prettier --write "src/6-pages/*.js"`.
+
 | File | What it holds |
 | --- | --- |
-| `card-table.js` | The card table: where each seat sits, the cards, and the middle of the board. Digital cards, and real cards around the table. |
+| `card-table.js` | The card table with digital cards: each seat, the play panel, and the ⋯ menu. |
+| `card-table-layout.js` | Where everything sits on the card table: the seats, the board and the play panel. |
+| `card-table-real.js` | Real cards around the table: the same seats, with score buttons. |
 | `guide.js` | The guide's words for each step, and the small bar that asks or explains. |
 | `look.js` | The colours of the whole page, and the Menu's pickers for colours, themes and boards. |
-| `menu.js` | The Menu: opening it, its little preview board, and the digital-cards choices. |
+| `menu.js` | The Menu: opening it, its little preview board, and the choices for how you play. |
 | `pad.js` | The pad for bigger scores: 10 keys, every number, and the hand counter. |
 | `panels.js` | The main screen: each player's panel, the top line, the guide's step, the Menu's lists. |
-| `scorecard-sheet.js` | The sheet that opens when a game ends, or from the Menu: who won, and the scorecard. |
+| `scorecard-sheet.js` | The sheet that holds the scorecard. It opens when a game ends, from the Menu, and for past games. |

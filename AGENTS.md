@@ -45,6 +45,7 @@ page opens: every line that does something then is in `7-shell`, whose files are
 | `python3 tools/check.py` | Every check, in a real browser with made-up games (about 2 minutes). Add group names to run only those |
 | `python3 tools/prove.py` | Breaks a copy of the app in one place at a time and shows the right check fails (about 7 minutes) |
 | `python3 tools/screens.py` | Records every screen, or takes pictures, and compares two sets: what a change did and did not touch |
+| `python3 tools/same.py` | Plays the same random games on the last commit and on this version, and compares the page after every tap |
 | `node tools/rename.js old=new` | Renames a thing everywhere it is used, and nothing else with that name. Needs Node |
 
 For any change: pull, change `src/`, build a draft and look, bump `BUILD`, publish, run the checks, commit with one plain
@@ -52,8 +53,7 @@ sentence on what changed for the players, push to `main`, wait for GitHub's run.
 
 ## Known leftovers, and what only a real phone can confirm
 
-- `3-tables`, `4-model` and `5-parts` are readable: full names, formatted with `npx prettier --write "src/[345]-*/*.js"`.
-  Stages 6 and 7 are still compact. What is saved keeps its short names (`S`, `S.log`, `S.cg`): `4-model` says what each means.
-- `6-pages/look.js` sets the page's colours and also fills the Menu's pickers. `styles` is three files, not one per part.
+- Stages 3 to 6 are readable: full names, formatted with `npx prettier --write "src/[3-6]-*/*.js"`. `7-shell` is still
+  compact. `styles` is three files, not one per part. What is saved keeps its short names (`S`, `S.log`, `S.cg`): `4-model` says what each means.
 - A phone only: double tap and press-and-hold on cards, the buzz while holding Show, installing, opening with no
   signal, full screen, how the board reads lying flat between two people.

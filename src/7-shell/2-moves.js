@@ -1,6 +1,6 @@
 // What changes the game: points, undo, play again, a new number of players. Every change saves, redraws and moves the pegs.
-let arm='',armT=0;
-const setArm=id=>{clearTimeout(armT);arm=id;if(id)armT=setTimeout(()=>{arm='';drawScreen()},4000)};
+let armedButton='',armT=0;
+const armButton=id=>{clearTimeout(armT);armedButton=id;if(id)armT=setTimeout(()=>{armedButton='';drawScreen()},4000)};
 const change=land=>{hideMessage();save();drawScreen();movePegs(true,()=>{land?.();openWinSheet()})};
 const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shakeBoard(e.n);puffAtPeg(p);if(line)showSkunk(p,line,'','open',true,2800);else warnOfSkunk()});
   const w=gameNow();flyPoints(from,p,e.n);countUpScore(p,v.score[p],w.score[p]);
@@ -13,4 +13,4 @@ const undo=()=>{$('win').close();if(cardsOn()&&S.cg)return cgUndo();S.log.pop();
 const again=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
   const pw=v.won===2&&pacerOn();S.games.push(pw?{w:2,pz:1,n:2,s:[...fin],first:S.first,log:S.log}:{w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
   S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];change()};
-const seats=c=>{if(c===S.n)return;if(S.log.length&&arm!=='c'+c){setArm('c'+c);return drawScreen()}setArm('');S.n=c;S.first=0;S.log=[];change()};
+const seats=c=>{if(c===S.n)return;if(S.log.length&&armedButton!=='c'+c){armButton('c'+c);return drawScreen()}armButton('');S.n=c;S.first=0;S.log=[];change()};

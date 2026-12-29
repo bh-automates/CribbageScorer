@@ -1,50 +1,260 @@
 // The main screen: each player's panel, the top line, the guide's step, the Menu's lists.
-// ---- panels, steps and sheets ----
-let frameDrawnFor='';
-function drawFrame(){
-  pageBody.dataset.n=S.n;pageBody.dataset.k=sideCount();const sk=S.n+S.pal+shapesOn()+ownColours();if(frameDrawnFor===sk)return;frameDrawnFor=sk;
-  const three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5];
-  const low=three?4:6;$('grid').innerHTML=Array.from({length:30-low},(_,i)=>`<button data-n="${i+low}">${i+low}</button>`).join('');
-  $('pls').innerHTML=sideNumbers().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${PAD_ICON}${three?4:6}+</button></div></section>`).join('');
-  const C=sideColourNames();
-  $('names').innerHTML=[...Array(S.n).keys()].map(i=>`<label class="c${sideOf(i)}" for="n${i}">${S.n===4?`${i+1}. ${C[sideOf(i)]} team`:`${S.n===3?i+1+'. ':''}${C[i]} pegs`}<input id="n${i}" data-name="${i}" maxlength="12" autocomplete="off" value="${safeText(S.names[i])}"></label>`).join('');
-  $('pick').innerHTML=[...Array(S.n).keys()].map(i=>`<button data-deal="${i}" style="background:var(--p${sideOf(i)});color:var(--t${sideOf(i)})"></button>`).join('');
-}
-// long names shrink to fit their button rather than being cut off
-const fitWords=()=>{for(const b of [$('next'),$('nudgeT'),$('moreT'),$('crib').querySelector('b'),...$('pick').children,...document.querySelectorAll('.nm b:not(.d),.nm b.d span')]){if(!b)continue;b.style.fontSize='';let z=parseFloat(getComputedStyle(b).fontSize);while(b.clientWidth&&z>10&&(b.scrollWidth>b.clientWidth||b.scrollHeight>b.clientHeight+1))b.style.fontSize=(z-=1)+'px'}};
-function drawScreen(){showCardTable();
-  cancelAnimationFrame(countUpFrame);drawFrame();if(!S.log.length)keptStarter={h:'',c:null};
-  const v=gameNow(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
-  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${safeText(possessiveName(v.dealer))}<i> crib</i></b>`;
-    const hs=done?null:winningStreak();
-  for(const p of sideNumbers()){
-    const w=gamesWon(p,v),go=v.out?(p===v.champ?'Won at 121':'Counting out'):v.score[p]>=GOAL?'Winner':`${GOAL-v.score[p]} to go`;
-    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${shapeIcon(p)}<span>${safeText(playerName(i))}</span>${CARDS_ICON}</b>`:`<b>${shapeIcon(p)}${safeText(playerName(i))}</b>`).join('');
-    $('o'+p).textContent=v.score[p];$('s'+p).textContent=go+(hs&&hs.p===p?`\n${hs.c} in a row`:w?`\n${w} won`:'');
-    const pl=$('pl'+p);pl.classList.toggle('deal',!pick&&p===sideOf(v.dealer));pl.classList.toggle('rest',!!scoringLock(p,v));pl.classList.toggle('now',!done&&!pick&&guideOn()&&!scoringLock(p,v)&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1);
-    pl.querySelectorAll('.keys button').forEach(b=>{b.disabled=done;b.setAttribute('aria-label',b.dataset.n?`${sideName(p)} plus ${b.dataset.n}`:`${sideName(p)}, ${S.n===3?4:6} points or more`)});
-    pl.querySelector('.who').setAttribute('aria-label',`${sideName(p)}, ${v.score[p]}, ${go}${!pick&&p===sideOf(v.dealer)?', has the crib':''}. Change name`);
+// drawScreen() draws all of it again after every change. `now` is the game as it stands, from gameNow().
+
+const seatNumbers = () => [...Array(S.n).keys()];
+
+// the parts that only change with the number of players or the colours. frameDrawnFor remembers what they were drawn for
+let frameDrawnFor = '';
+const drawFrame = () => {
+  pageBody.dataset.n = S.n;
+  pageBody.dataset.k = sideCount();
+  const settings = S.n + S.pal + shapesOn() + ownColours();
+  if (frameDrawnFor === settings) return;
+  frameDrawnFor = settings;
+
+  // the quick buttons, and the pad's list with every number above them
+  const quickPoints = S.n === 3 ? [1, 2, 3] : [1, 2, 3, 4, 5];
+  const padStartsAt = quickPoints.length + 1;
+  $('grid').innerHTML = Array.from({ length: 30 - padStartsAt }, (_, index) => index + padStartsAt)
+    .map(points => `<button data-n="${points}">${points}</button>`)
+    .join('');
+  $('pls').innerHTML = sideNumbers()
+    .map(side => {
+      const buttons = quickPoints.map(
+        points => `<button data-p="${side}" data-n="${points}">+${points}</button>`
+      );
+      return (
+        `<section class="pl" id="pl${side}"><button class="who" data-who="${side}"><span class="nm" id="h${side}"></span>` +
+        `<span class="sub" id="s${side}"></span><span class="sc" id="o${side}"></span></button><div class="keys">${buttons.join('')}` +
+        `<button class="pad" data-p="${side}" data-more>${PAD_ICON}${padStartsAt}+</button></div></section>`
+      );
+    })
+    .join('');
+
+  // the Menu's names, and the buttons that pick the first dealer
+  const colourNames = sideColourNames();
+  $('names').innerHTML = seatNumbers()
+    .map(seat => {
+      const side = sideOf(seat);
+      let label = `${colourNames[seat]} pegs`;
+      if (S.n === 3) label = `${seat + 1}. ${label}`;
+      if (S.n === 4) label = `${seat + 1}. ${colourNames[side]} team`;
+      return `<label class="c${side}" for="n${seat}">${label}<input id="n${seat}" data-name="${seat}" maxlength="12" autocomplete="off" value="${safeText(S.names[seat])}"></label>`;
+    })
+    .join('');
+  $('pick').innerHTML = seatNumbers()
+    .map(
+      seat =>
+        `<button data-deal="${seat}" style="background:var(--p${sideOf(seat)});color:var(--t${sideOf(seat)})"></button>`
+    )
+    .join('');
+};
+
+// long names shrink to fit their button rather than being cut off, down to 10 pixels
+const fitWords = () => {
+  const places = [
+    $('next'),
+    $('nudgeT'),
+    $('moreT'),
+    $('crib').querySelector('b'),
+    ...$('pick').children,
+    ...document.querySelectorAll('.nm b:not(.d),.nm b.d span')
+  ];
+  for (const place of places) {
+    if (!place) continue;
+    place.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(place).fontSize);
+    const isTooBig = () =>
+      place.scrollWidth > place.clientWidth || place.scrollHeight > place.clientHeight + 1;
+    while (place.clientWidth && size > 10 && isTooBig()) {
+      size -= 1;
+      place.style.fontSize = size + 'px';
+    }
   }
-  // steps
-  const [tt,tp]=done?[v.won===2&&pacerOn()?`${pacerName()} wins`:`${sideName(v.won)} ${S.n===4?'win':'wins'}`,'First to 121. Play again when you’re ready.']:guideOn()||pick?guideWords(v):v.out===1?[`${shortName(v.champ)} won at 121`,'Add the rest of this hand, then tap Final totals.']:standingWords(v);
-  const off=!guideOn()&&!pick;pageBody.classList.toggle('off',off);pageBody.classList.toggle('picking',pick);pageBody.classList.toggle('over',done);$('bar').hidden=$('rulesB').hidden=off;
-  $('nowL').hidden=off||done;$('nowL').textContent=pick?'Before you start':v.out===1?`Counting out, step ${v.step} of ${v.end}`:`Now, step ${v.step} of ${v.end}`;$('then').hidden=off||done||pick;$('then').textContent=thenWords(v);
-  const key=S.games.length+':'+v.hand+':'+v.step;if(stepOnScreen&&key!==stepOnScreen&&!off&&!done){const y=$('say');y.classList.remove('in');void y.offsetWidth;y.classList.add('in')}stepOnScreen=key;
-  $('stepT').textContent=tt;$('stepP').textContent=tp;
-  $('bar').innerHTML=Array.from({length:v.end},(_,i)=>`<div class="${i+1<v.step?'on':i+1===v.step?'cur':''}"><i></i><span>${stepName(i+1,v.end)}</span></div>`).join('');
-  $('pick').hidden=!pick;$('undo').hidden=$('next').hidden=pick;
-  $('pick').querySelectorAll('button').forEach((b,i)=>b.textContent=S.n===2&&!low.matches?playerName(i)+' deals':playerName(i));
-  if(!pick){$('undoT').textContent=last.h?'Undo hand':last.s||last.o?'Back':`Undo +${last.n+(last.x||0)}`;$('undo').setAttribute('aria-label',last.h?'Undo next hand':last.s||last.o?'Back':`Undo ${shortName(last.p)} +${last.n}`)}
-  $('next').textContent=done?'Play again':v.out===1&&!(guideOn()&&v.step<v.end)?'Final totals':guideOn()?nextButtonWords(v):'Next hand';
-  showDistanceToGo(v);if($('menu').open)drawMenuBoard();
-  fitWords();drawRaceView();if(tableOn()&&!cardsOn())drawRealCardsTable();
-  // menu
-  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.n));
-  $('segN').textContent=arm[0]==='c'?`This starts a new game. Tap ${arm[1]} players again to confirm.`:['Tap a name to change it.','Enter names in order around the table, going left.','Go around the table to the left. Partners sit across from each other.'][S.n-2];
-  const pg=finishedGames();
-  $('gamesS').textContent=pg.length?sideNumbers().map(p=>`${shortName(p)}: ${gamesWon(p)}`).join(', '):`none yet with ${S.n}`;
-  $('games').innerHTML=pg.length?`<div id="gameL">${pg.map((x,i)=>{const l=[].concat(x.s).map(Number);return `<button data-g="${S.games.indexOf(x)}"${x.log?'':' disabled'}><span>${i+1}. ${safeText(sideName(x.w))}${S.n!==3&&skunkKind(l[0])?', '+skunkKind(l[0]):''}</span><small>121 to ${l.join(' and ')}${x.log?' ›':''}</small></button>`}).reverse().join('')}</div>`:'<p>Finished games will be listed here.</p>';
-  $('fresh').textContent=arm==='fresh'?'Tap to restart':'Restart game';
-  $('wipe').textContent=arm==='wipe'?'Tap to clear':'Clear wins';
-  $('fresh').disabled=pick;$('wipe').disabled=!S.games.length;
-}
+};
+
+const drawTopLine = (now, pickingDealer) => {
+  if (pickingDealer) $('handN').textContent = 'New game';
+  else $('handN').textContent = now.out === 1 ? 'Counting out' : 'Hand ' + now.hand;
+  $('crib').hidden = pickingDealer;
+  $('crib').className = 'c' + sideOf(now.dealer);
+  $('crib').innerHTML = `${CARDS_ICON}<b>${safeText(possessiveName(now.dealer))}<i> crib</i></b>`;
+};
+
+const drawPlayerPanel = (side, now, pickingDealer, streak) => {
+  const isDone = now.won >= 0;
+  const hasCrib = !pickingDealer && side === sideOf(now.dealer);
+  const mayScore = other => !scoringLock(other, now);
+
+  // the names: two for a team. The dealer's carries the cards icon
+  $('h' + side).innerHTML = (S.n === 4 ? [side, side + 2] : [side])
+    .map(seat => {
+      const name = safeText(playerName(seat));
+      return !pickingDealer && seat === now.dealer
+        ? `<b class="d">${shapeIcon(side)}<span>${name}</span>${CARDS_ICON}</b>`
+        : `<b>${shapeIcon(side)}${name}</b>`;
+    })
+    .join('');
+
+  // the score, how far to go, and under it a winning streak or the games won
+  let toGo = `${GOAL - now.score[side]} to go`;
+  if (now.out) toGo = side === now.champ ? 'Won at 121' : 'Counting out';
+  else if (now.score[side] >= GOAL) toGo = 'Winner';
+  const games = gamesWon(side, now);
+  let secondLine = games ? `\n${games} won` : '';
+  if (streak && streak.p === side) secondLine = `\n${streak.c} in a row`;
+  $('o' + side).textContent = now.score[side];
+  $('s' + side).textContent = toGo + secondLine;
+
+  const panel = $('pl' + side);
+  const onlyOneMayScore = mayScore(side) && sideNumbers().filter(mayScore).length === 1;
+  panel.classList.toggle('deal', hasCrib);
+  panel.classList.toggle('rest', !mayScore(side));
+  panel.classList.toggle('now', !isDone && !pickingDealer && guideOn() && onlyOneMayScore);
+  panel.querySelectorAll('.keys button').forEach(button => {
+    const points = button.dataset.n;
+    button.disabled = isDone;
+    button.setAttribute(
+      'aria-label',
+      points ? `${sideName(side)} plus ${points}` : `${sideName(side)}, ${S.n === 3 ? 4 : 6} points or more`
+    );
+  });
+  panel
+    .querySelector('.who')
+    .setAttribute(
+      'aria-label',
+      `${sideName(side)}, ${now.score[side]}, ${toGo}${hasCrib ? ', has the crib' : ''}. Change name`
+    );
+};
+
+// what the middle says, as [heading, explanation]
+const middleWords = (now, pickingDealer) => {
+  if (now.won >= 0) {
+    const winner =
+      now.won === 2 && pacerOn()
+        ? `${pacerName()} wins`
+        : `${sideName(now.won)} ${S.n === 4 ? 'win' : 'wins'}`;
+    return [winner, 'First to 121. Play again when you’re ready.'];
+  }
+  if (guideOn() || pickingDealer) return guideWords(now);
+  if (now.out === 1)
+    return [`${shortName(now.champ)} won at 121`, 'Add the rest of this hand, then tap Final totals.'];
+  return standingWords(now);
+};
+
+const drawStep = (now, pickingDealer) => {
+  const isDone = now.won >= 0;
+  const guideIsOff = !guideOn() && !pickingDealer;
+  const [heading, explanation] = middleWords(now, pickingDealer);
+  pageBody.classList.toggle('off', guideIsOff);
+  pageBody.classList.toggle('picking', pickingDealer);
+  pageBody.classList.toggle('over', isDone);
+  $('bar').hidden = $('rulesB').hidden = guideIsOff;
+
+  const stepOf = `step ${now.step} of ${now.end}`;
+  $('nowL').hidden = guideIsOff || isDone;
+  if (pickingDealer) $('nowL').textContent = 'Before you start';
+  else $('nowL').textContent = now.out === 1 ? `Counting out, ${stepOf}` : `Now, ${stepOf}`;
+  $('then').hidden = guideIsOff || isDone || pickingDealer;
+  $('then').textContent = thenWords(now);
+
+  // a new step slides in. Reading the width makes the browser start the animation from the beginning
+  const step = S.games.length + ':' + now.hand + ':' + now.step;
+  if (stepOnScreen && step !== stepOnScreen && !guideIsOff && !isDone) {
+    const words = $('say');
+    words.classList.remove('in');
+    void words.offsetWidth;
+    words.classList.add('in');
+  }
+  stepOnScreen = step;
+  $('stepT').textContent = heading;
+  $('stepP').textContent = explanation;
+  $('bar').innerHTML = Array.from({ length: now.end }, (_, index) => {
+    const isPast = index + 1 < now.step;
+    const isCurrent = index + 1 === now.step;
+    return `<div class="${isPast ? 'on' : isCurrent ? 'cur' : ''}"><i></i><span>${stepName(index + 1, now.end)}</span></div>`;
+  }).join('');
+};
+
+// the row under the step: who deals, or Undo and Next
+const drawStepButtons = (now, pickingDealer) => {
+  $('pick').hidden = !pickingDealer;
+  $('undo').hidden = $('next').hidden = pickingDealer;
+  $('pick')
+    .querySelectorAll('button')
+    .forEach((button, seat) => {
+      const roomForMore = S.n === 2 && !heldSideways.matches;
+      button.textContent = playerName(seat) + (roomForMore ? ' deals' : '');
+    });
+  if (!pickingDealer) {
+    // Undo says what it would take back
+    const last = S.log[S.log.length - 1];
+    const isStep = last.s || last.o;
+    let words = `Undo +${last.n + (last.x || 0)}`;
+    let spoken = `Undo ${shortName(last.p)} +${last.n}`;
+    if (last.h) [words, spoken] = ['Undo hand', 'Undo next hand'];
+    else if (isStep) [words, spoken] = ['Back', 'Back'];
+    $('undoT').textContent = words;
+    $('undo').setAttribute('aria-label', spoken);
+  }
+  const stepsLeft = guideOn() && now.step < now.end;
+  if (now.won >= 0) $('next').textContent = 'Play again';
+  else if (now.out === 1 && !stepsLeft) $('next').textContent = 'Final totals';
+  else $('next').textContent = guideOn() ? nextButtonWords(now) : 'Next hand';
+};
+
+// the Menu's players, finished games, and the two buttons that ask for a second tap (armedButton says which is waiting)
+const drawMenuLists = pickingDealer => {
+  document.querySelectorAll('#seg button').forEach(button => pressed(button, +button.dataset.c === S.n));
+  $('segN').textContent =
+    armedButton[0] === 'c'
+      ? `This starts a new game. Tap ${armedButton[1]} players again to confirm.`
+      : [
+          'Tap a name to change it.',
+          'Enter names in order around the table, going left.',
+          'Go around the table to the left. Partners sit across from each other.'
+        ][S.n - 2];
+
+  const games = finishedGames();
+  $('gamesS').textContent = games.length
+    ? sideNumbers()
+        .map(side => `${shortName(side)}: ${gamesWon(side)}`)
+        .join(', ')
+    : `none yet with ${S.n}`;
+  const gameButton = (game, index) => {
+    const losers = [].concat(game.s).map(Number);
+    const skunk = S.n !== 3 && skunkKind(losers[0]) ? ', ' + skunkKind(losers[0]) : '';
+    return (
+      `<button data-g="${S.games.indexOf(game)}"${game.log ? '' : ' disabled'}><span>${index + 1}. ${safeText(sideName(game.w))}${skunk}</span>` +
+      `<small>121 to ${losers.join(' and ')}${game.log ? ' ›' : ''}</small></button>`
+    );
+  };
+  $('games').innerHTML = games.length
+    ? `<div id="gameL">${games.map(gameButton).reverse().join('')}</div>`
+    : '<p>Finished games will be listed here.</p>';
+
+  $('fresh').textContent = armedButton === 'fresh' ? 'Tap to restart' : 'Restart game';
+  $('wipe').textContent = armedButton === 'wipe' ? 'Tap to clear' : 'Clear wins';
+  $('fresh').disabled = pickingDealer;
+  $('wipe').disabled = !S.games.length;
+};
+
+const drawScreen = () => {
+  showCardTable(); // first, because it settles where the board goes
+  cancelAnimationFrame(countUpFrame);
+  drawFrame();
+  const pickingDealer = !S.log.length;
+  if (pickingDealer) keptStarter = { h: '', c: null };
+  const now = gameNow();
+  const streak = now.won >= 0 ? null : winningStreak();
+  drawTopLine(now, pickingDealer);
+  for (const side of sideNumbers()) drawPlayerPanel(side, now, pickingDealer, streak);
+  drawStep(now, pickingDealer);
+  drawStepButtons(now, pickingDealer);
+  showDistanceToGo(now);
+  if ($('menu').open) drawMenuBoard();
+  fitWords();
+  drawRaceView();
+  if (tableOn() && !cardsOn()) drawRealCardsTable(); // copies words from the parts drawn above
+  drawMenuLists(pickingDealer);
+};

@@ -43,7 +43,7 @@ $('shp').onchange=e=>{S.shapes=e.target.checked;save();applyLook();drawScreen();
 const rules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
 $('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openScorecard()};
 $('gd').onchange=e=>{S.guide=e.target.checked;save();drawScreen()};
-const twice=(id,fn)=>$(id).onclick=()=>{if(arm===id){setArm('');fn()}else setArm(id);drawScreen()};
+const twice=(id,fn)=>$(id).onclick=()=>{if(armedButton===id){armButton('');fn()}else armButton(id);drawScreen()};
 twice('fresh',()=>{S.log=[];$('menu').close();change()});
 twice('wipe',()=>{S.games=S.games.filter(g=>(g.n||2)!==S.n);save()});
 applyLook();
@@ -56,8 +56,8 @@ const showFull=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})}catch(e){$('full').hidden=true}};
 document.addEventListener('fullscreenchange',showFull);showFull();
 // phone held sideways: the header's buttons join the Next row
-const low=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
-const place=()=>{const L=low.matches;if(drawnBoard)drawScreen();
+const heldSideways=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
+const place=()=>{const L=heldSideways.matches;if(drawnBoard)drawScreen();
   if(L){$('top').append($('status'),$('tools'));$('tools').prepend($('undo'),$('rulesB'))}
   else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}boardIsWide=null};
-low.addEventListener('change',place);place();
+heldSideways.addEventListener('change',place);place();

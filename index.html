@@ -365,7 +365,6 @@ td:last-child,th:last-child{padding-right:0}
 
 <script>
 {
-// The plain background colours in the Menu. The first row is the default.
 const BACKGROUNDS = [
   { name: 'Dark', colour: '#14171d' },
   { name: 'Light', colour: '#e6e9ed' },
@@ -377,25 +376,14 @@ const BACKGROUNDS = [
   { name: 'Sky', colour: '#b9dcf2' },
   { name: 'Rose', colour: '#f3c3cd' }
 ];
-// The ranks, the suits and the suit marks.
-// A card is a number from 0 to 51: 13 spades, 13 hearts, 13 clubs, 13 diamonds, ace low.
-
-// the letter or number on a card, by rank 1 to 13 (nothing has rank 0)
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-
-// the suits, in the order the cards are numbered
 const SUIT_NAMES = ['spades', 'hearts', 'clubs', 'diamonds'];
-
-// the mark of each suit, as a small drawing
 const SUIT_MARKS = [
   'M12 2c7 5.5 10 8.5 10 12a4.6 4.6 0 0 1-8.3 2.7L15 22H9l1.3-5.3A4.6 4.6 0 0 1 2 14c0-3.5 3-6.5 10-12z',
   'M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z',
   'M12 2a4.6 4.6 0 0 1 4.2 6.5A4.6 4.6 0 1 1 13.6 16L15 22H9l1.4-6A4.6 4.6 0 1 1 7.8 8.5 4.6 4.6 0 0 1 12 2z',
   'M12 2l8 10-8 10-8-10z'
 ].map(d => `<svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);
-// The sets of peg colours in the Menu. One row is one set: its name, a colour for each of three sides, and what each
-// colour is called (teams are named by their colour). The first row is the default for an unknown set.
-// shapes: each side also gets a shape (circle, square, triangle), so the pegs stay apart for red-green colour blindness.
 const COLOUR_SETS = {
   classic: {
     name: 'Classic',
@@ -424,8 +412,6 @@ const COLOUR_SETS = {
     shapes: 1
   }
 };
-
-// The colours "Pick your own" offers.
 const OWN_COLOURS = [
   { name: 'Red', colour: '#d22c22' },
   { name: 'Orange', colour: '#e8730c' },
@@ -437,39 +423,25 @@ const OWN_COLOURS = [
   { name: 'Pink', colour: '#e0569b' },
   { name: 'White', colour: '#f0f0f0' }
 ];
-
-// In a chart each side also has its own line: solid, long dashes, short dashes.
 const SIDE_DASHES = ['', '9 4', '2 4'];
-// The small line drawings on buttons.
-
-// two cards: marks who has the crib
 const CARDS_ICON =
   '<svg class="cr" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="11.5" height="14" rx="2.2"/><path d="M8.5 3.6 18 2.5a2.2 2.2 0 0 1 2.5 1.9l1.3 10.8a2.2 2.2 0 0 1-1.9 2.4l-1.6.2"/></svg>';
-
-// a tick: the background in use, and "add" on the 10 keys
 const TICK_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-
-// nine dots: the pad for bigger scores
 const PAD_ICON =
   '<svg viewBox="0 0 15 15" aria-hidden="true">' +
   [2, 7.5, 13].flatMap(y => [2, 7.5, 13].map(x => `<circle cx="${x}" cy="${y}" r="1.9"/>`)).join('') +
   '</svg>';
-
-// full screen: going in, and coming out
 const FULL_SCREEN_ICONS = {
   full: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
   exit: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>'
 };
-// the ⋯ menu on the card table, and what is in it
 const MORE_ICON =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 const UNDO_ICON =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const SCORECARD_ICON =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>';
-// The number the game is played to.
 const GOAL = 121; // first to 121 wins
-// The pacer tokens. One row is one token: its name ("The tortoise wins"), the colour behind it, and its picture.
 const PACERS = {
   cracker: {
     name: 'firecracker',
@@ -598,7 +570,6 @@ const PACERS = {
       '<circle cx="-24" cy="-28" r="11" fill="#7a4a2a"/><circle cx="24" cy="-28" r="11" fill="#7a4a2a"/><circle cy="-2" r="34" fill="#8a5a34"/><ellipse cy="10" rx="16" ry="12" fill="#e3c9a3"/><ellipse cy="4" rx="6" ry="4.500" fill="#2a180d"/><circle cx="-13" cy="-10" r="3.5" fill="#2a180d"/><circle cx="13" cy="-10" r="3.5" fill="#2a180d"/><path d="M0 8v6M-6 16q6 4 12 0" stroke="#2a180d" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
   }
 };
-// Every picture a theme can place on the board, by name. Each is drawn in a box 100 across with its foot at y 46.
 const PICTURES = {
   fire: '<ellipse cy="40" rx="42" ry="8" fill="#f47a20" opacity=".2"/><path d="M-26 42 22 32M26 42-22 32" stroke="#6b4a2c" stroke-width="8" stroke-linecap="round"/><path d="M0 36c-17 0-25-11-25-24 0-13 9-19 13-30 3 8 6 10 10 11-1-12 4-23 12-30 0 12 15 20 15 41 0 5-1 9-3 13 4-2 6-5 7-10 4 5 5 10 5 14 0 9-8 15-34 15z" fill="#f47a20"/><path d="M0 36c-8 0-14-6-14-13 0-9 6-12 9-20 4 6 13 10 13 21 0 7-4 12-8 12z" fill="#f5c542"/>',
   tent: '<path d="M0-30 38 44H-38Z" fill="#c8553d"/><path d="M0-30 11 44H-11Z" fill="#3a1c14"/><path d="M0-30V-42" stroke="#eee" stroke-width="3"/>',
@@ -719,24 +690,6 @@ const PICTURES = {
     '<circle cx="-14" cy="34" r="12" fill="#fff" stroke="#8fa9c0" stroke-width="2"/><circle cx="12" cy="34" r="12" fill="#fff" stroke="#8fa9c0" stroke-width="2"/><circle cx="-1" cy="16" r="12" fill="#fff" stroke="#8fa9c0" stroke-width="2"/>',
   moon: '<path d="M14-40a40 40 0 1 0 26 62A32 32 0 0 1 14-40Z" fill="#f4e9b8"/>'
 };
-// The themes. One row is one theme: add a row here and a drawing of the same name in 5-parts/backdrops.js, and the
-// Menu shows it. The first row is what an unknown theme falls back to.
-//
-//   name, sceneryName   the name in the Menu, and the name of its scenery when that differs
-//   holiday             true: listed under Holidays
-//   shape               the board it starts on: classic, loop or hill (any theme works on any board)
-//   background, sky     the page colour, and the two colours the backdrop fades between
-//   lane, edge, hole, puff   the track, its rim, the holes, and the puff when a peg lands
-//   pegs, pegNames      the three peg colours of "Match the theme", and what each is called
-//   centrePictures      the pictures set in the middle of the loop board (names from pictures.js)
-//   place               where pictures are scattered. ground is where the ground starts, as a share of the height
-//                       (groundOnLoop on the loop board). oneOfAKind appear once, onGround repeat on the ground,
-//                       inSky float above it, middle is the one in the centre. With no ground the theme is indoors
-//                       or seen from above, so things can sit anywhere, even behind the track
-//   pacer               the token that runs the third track when the pacer is on (a name from pacers.js)
-//   finish              the mark at the end of the track: flag or line. Left out: none
-//   showsDistance       the board shows how far there is to go
-//   monsterPegs         the pegs are little monsters
 const THEMES = {
   classic: {
     name: 'Classic',
@@ -1109,28 +1062,15 @@ const THEMES = {
     pacer: 'cracker'
   }
 };
-// Digital cards: what a card is worth, whose turn it is, who counts next.
-// A card is a number from 0 to 51 (3-tables/cards.js). S.cg is the card table, and its short names are saved on every
-// device, so they stay: n the players, ph the stage of the hand (crib, cut, play, count, done), hands, keep (each
-// hand's four cards, kept for the count), crib, deck, st the starter, seq the pile being played, cnt its count, turn,
-// pass (who has said go), last (who laid the last card), sent (who has filled the crib), ci (how many hands have been
-// counted), chk (a count a player has claimed: x the number, open once the app has shown its own, mug who called muggins).
-
 const cardRank = card => (card % 13) + 1; // 1 to 13, ace low
 const cardSuit = card => (card / 13) | 0; // 0 to 3, in the order of SUIT_NAMES
 const cardValue = card => Math.min(10, cardRank(card)); // face cards count 10
 const cardText = card => RANKS[cardRank(card)] + '♠♥♣♦'[cardSuit(card)];
-
-// lowest rank first. The list itself is put in order
 const sortCards = cards => cards.sort((a, b) => cardRank(a) - cardRank(b) || a - b);
-
-// a seat is always called by its player's name, also in a team
 const seatName = seat => playerName(seat);
 const sideOrTeamName = side => shortName(side) + (S.n === 4 ? ' team' : '');
 const cribCardsEach = () => (S.n === 2 ? 2 : 1);
 const gameIsOver = () => gameNow().won >= 0;
-
-// the next seat after `after` that still has cards and has not said go. -1: nobody can play
 const nextToPlay = after => {
   const table = S.cg;
   for (let step = 1; step <= table.n; step++) {
@@ -1139,19 +1079,12 @@ const nextToPlay = after => {
   }
   return -1;
 };
-
-// the seat holds a card that would not take the count past 31
 const canPlayACard = seat => S.cg.hands[seat].some(card => S.cg.cnt + cardValue(card) <= 31);
-
-// counting goes from the dealer's left round to the dealer, who then counts the crib
 const whoCounts = () => {
   const table = S.cg;
   const dealer = gameNow().dealer;
   return table.ci < table.n ? (dealer + 1 + table.ci) % table.n : dealer;
 };
-
-// the hand or crib being counted. cs: its cards in order. cr: it is the crib. t: every way it scores (hand-points.js).
-// n: the total
 const handBeingCounted = () => {
   const table = S.cg;
   const isCrib = table.ci >= table.n;
@@ -1160,15 +1093,10 @@ const handBeingCounted = () => {
   const ways = handPoints([...cards.map(forCounting), forCounting(table.st)], isCrib);
   return { cs: cards, cr: isCrib, t: ways, n: ways.reduce((sum, way) => sum + way[0], 0) };
 };
-
-// what the counter takes: all the app found, unless muggins was called. Then only what they claimed
 const pointsToTake = found => {
   const claim = S.cg.chk;
   return claim && claim.mug !== undefined ? Math.min(claim.x, found) : found;
 };
-
-// Passing the phone (side by side), only the player whose move it is can look at or touch their cards.
-// The seat whose move it is, or -1 when everyone may look: around the table, or nothing to do
 const seatOnTurn = () => {
   const table = S.cg;
   if (!S.cside || !table) return -1;
@@ -1186,15 +1114,9 @@ const seatMustWait = seat => {
   const onTurn = seatOnTurn();
   return onTurn >= 0 && onTurn !== seat;
 };
-// The guide: which side can score in each step, and a count that was stepped past with no points.
-// `now` is the game as it stands (gameNow() in score.js).
-
-// Stepping past a count with no points for that player gets a quiet question, never a stop.
-// Gives the question, or '' when points were entered or there is nothing to ask
 const missedCount = now => {
   if (!guideOn() || now.step < 5 || now.won >= 0) return '';
   const counting = sideOf(now.counter);
-  // look back through the taps of this step for points to the side that is counting
   for (let i = S.log.length - 1; i >= 0; i--) {
     const tap = S.log[i];
     if (tap.s || tap.h || tap.o) break;
@@ -1204,13 +1126,7 @@ const missedCount = now => {
     ? `${possessiveName(now.dealer)} crib: no points?`
     : `${possessiveName(now.counter)} hand: no points?`;
 };
-
-// one name for this step of this hand of this game
 const stepKey = now => S.games.length + ':' + now.hand + ':' + now.step;
-
-// With the guide on, a side can only score in a step where it can earn points.
-// Gives null when the side may score. Otherwise: why not, what the button beside the reason says, and 1 when that
-// button adds the points anyway
 const scoringLock = (side, now) => {
   if (!guideOn() || now.won >= 0) return null;
   const step = now.step;
@@ -1219,7 +1135,6 @@ const scoringLock = (side, now) => {
   if (step === 1 || step === 2) return ['No points in this step', nextButtonWords(now)];
   if (step === 3 && side !== dealerSide)
     return [`Cut: only ${shortName(dealerSide)} can score`, nextButtonWords(now)];
-  // a count belongs to one side, unless "Add anyway" has freed this side for this step
   if (step > 4 && side !== sideOf(now.counter) && unlockedStep !== stepKey(now) + ':' + side) {
     const whose =
       step === now.end
@@ -1229,18 +1144,11 @@ const scoringLock = (side, now) => {
   }
   return null;
 };
-// Points in a hand or a crib.
-// A card here is { r, u }: r its rank from 1 to 13 (ace 1, Jack 11, Queen 12, King 13), u its suit from 0 to 3, or -1
-// when no suit was given. cards holds the four cards of the hand or crib, then the starter. An empty place is skipped,
-// so the count can be shown while the cards are still being tapped in.
-// Gives back every way the cards score, as [points, what it is], in the order the hand counter shows them.
 function handPoints(cards, isCrib) {
   const found = [];
   const held = cards.filter(Boolean);
   const value = card => Math.min(10, card.r); // face cards count 10
   const rankText = card => RANKS[card.r];
-
-  // fifteens: every group of two or more cards that adds up to 15 scores 2. `pick` runs through every group
   for (let pick = 1; pick < 1 << held.length; pick++) {
     const group = held.filter((_, i) => (pick >> i) & 1);
     if (group.length > 1 && group.reduce((sum, card) => sum + value(card), 0) === 15) {
@@ -1248,12 +1156,8 @@ function handPoints(cards, isCrib) {
       found.push([2, names.join('+') + ' = 15']);
     }
   }
-
-  // how many cards there are of each rank
   const ofRank = Array(15).fill(0);
   held.forEach(card => ofRank[card.r]++);
-
-  // alike: two score 2, three score 6, four score 12 (2 for every pair among them)
   ofRank.forEach((count, rank) => {
     if (count > 1) {
       const kind = count === 2 ? 'Pair of ' : count === 3 ? 'Three ' : 'Four ';
@@ -1261,8 +1165,6 @@ function handPoints(cards, isCrib) {
       found.push([count * (count - 1), kind + plural]);
     }
   });
-
-  // runs: three or more ranks in a row score 1 a card. Two cards of one rank in the run make the run twice
   for (let first = 1; first < 14;) {
     let after = first;
     let ways = 1;
@@ -1277,41 +1179,30 @@ function handPoints(cards, isCrib) {
     }
     first = after + 1;
   }
-
   const fourCards = cards.slice(0, 4);
   const starterCard = cards[4];
-  // flush: the four cards in one suit score 4, or 5 when the starter matches. In the crib only all five count
   if (fourCards.every(card => card && card.u >= 0 && card.u === fourCards[0].u)) {
     if (starterCard && starterCard.u === fourCards[0].u) found.push([5, 'Flush']);
     else if (!isCrib) found.push([4, 'Flush']);
   }
-  // a Jack among the four cards, of the same suit as the starter, scores 1
   const starterHasSuit = starterCard && starterCard.u >= 0;
   if (starterHasSuit && fourCards.some(card => card && card.r === 11 && card.u === starterCard.u)) {
     found.push([1, 'Jack matches starter']);
   }
   return found;
 }
-// Points for a card as it is played, in digital cards.
-// pile: the cards played since the count last started from 0, in order, each { p: the seat, c: the card }. The last one
-// is the card just played. count: what the pile adds up to.
-// Gives back [points, what it is] for each thing the card scored.
 function peggingPoints(pile, count) {
   const ranks = pile.map(played => cardRank(played.c));
   const length = ranks.length;
   const found = [];
   if (count === 15) found.push([2, 'fifteen']);
   if (count === 31) found.push([2, 'thirty-one']);
-
-  // alike: how many cards at the end of the pile share a rank. Two score 2, three score 6, four score 12
   let alike = 1;
   while (alike < length && ranks[length - 1 - alike] === ranks[length - 1]) alike++;
   if (alike > 1) {
     const what = alike === 2 ? 'a pair' : alike === 3 ? 'three of a kind' : 'four of a kind';
     found.push([alike * (alike - 1), what]);
   }
-
-  // a run: the longest stretch at the end of the pile, three cards or more, whose ranks are in a row in any order
   for (let size = length; size > 2; size--) {
     const lastCards = ranks.slice(-size);
     const different = new Set(lastCards);
@@ -1322,58 +1213,20 @@ function peggingPoints(pile, count) {
   }
   return found;
 }
-// Who is playing: names, sides and teams.
-// A seat is a player, 0 to 3, going left around the table. A side is a track on the board: with four players seats 0
-// and 2 share side 0 and seats 1 and 3 share side 1. Otherwise each seat is its own side.
-
-// "Ann" gives "Ann’s", "James" gives "James’"
 const possessive = word => word + (/s$/i.test(word) ? '’' : '’s');
-
-// a seat's name, or "Player 2" when it was left empty
 const playerName = seat => String(S.names[seat]).trim() || 'Player ' + (seat + 1);
 const possessiveName = seat => possessive(playerName(seat));
-
 const sideCount = () => (S.n === 3 ? 3 : 2);
 const sideNumbers = () => [...Array(sideCount()).keys()];
 const sideOf = seat => (S.n === 4 ? seat % 2 : seat);
-
-// a side in full: "Ann & Cy" for a team
 const sideName = side => (S.n === 4 ? `${playerName(side)} & ${playerName(side + 2)}` : playerName(side));
-
-// a side in short: a team goes by the name of its colour
 const shortName = side => (S.n === 4 ? sideColourNames()[side] : playerName(side));
-
-// the letter on a peg: R or B for the two teams, the number of an unnamed player, otherwise the name's first letter
 const pegLetter = side =>
   S.n === 4
     ? 'RB'[side]
     : /^Player \d$/.test(playerName(side))
       ? playerName(side).slice(-1)
       : Array.from(playerName(side))[0].toUpperCase();
-// The game as it stands, worked out from the list of taps: scores, pegs, hand, step, dealer, winner.
-// Nothing here is saved. It is worked out again every time, so taking back a tap is just removing it from the list.
-//
-// One entry in the list of taps (S.log) is one of:
-//   { p, n }    n points for side p. x: points past 121 that were not pegged. k: where they came from (play, hands, crib)
-//   { s: 1 }    on to the next step of the hand
-//   { h: 1 }    on to the next hand. z: how far the pacer moved
-//   { o: 1 }    someone has won and the hand is being counted out. { o: 2 }: the count-out is finished
-// These short names are saved on every device, so they stay as they are.
-//
-// What gameNow() gives back:
-//   score      each side's score, 121 at most. While counting out: its total past 121
-//   tot        each side's total, counting points past 121
-//   pegs       for each track, the two holes its pegs are in
-//   k          how many times each track has moved, which says which of its pegs is in front
-//   pace       the pacer's score
-//   hand       the number of the hand
-//   step, end  the step of the guide (0 before a dealer is picked), and the last step, counting the crib
-//   dealer     the seat that deals
-//   counter    the seat whose hand is being counted (-1: nobody's)
-//   champ      the first side to 121 (-1: nobody yet; 2 with two players: the pacer)
-//   snap       the scores at that moment
-//   out        1 while the hand is counted out after a win, 2 when that is done, otherwise 0
-//   won        the winner once the game is over (-1 while it is open)
 const gameNow = () => {
   const sides = sideCount();
   const pacing = pacerOn();
@@ -1398,7 +1251,6 @@ const gameNow = () => {
     if (tap.h) {
       now.hand++;
       now.step = 1;
-      // the pacer moves at the end of each hand, until someone has won
       if (pacing && tap.z && now.champ < 0) {
         now.pace = Math.min(GOAL, now.pace + tap.z);
         now.k[2]++;
@@ -1414,7 +1266,6 @@ const gameNow = () => {
       now.step = Math.min(now.end, now.step + 1);
       continue;
     }
-    // points for a side: its score stops at 121, its total does not
     now.score[tap.p] = Math.min(GOAL, now.score[tap.p] + tap.n);
     now.tot[tap.p] += tap.n + (tap.x || 0);
     now.k[tap.p]++;
@@ -1424,47 +1275,20 @@ const gameNow = () => {
       now.snap = [...now.score];
     }
   }
-  // the deal passes to the left every hand
   now.dealer = (S.first + now.hand - 1) % S.n;
-  // while the hand is being counted out the game is still open
   now.won = now.out === 1 ? -1 : now.champ;
-  // counting out shows grand totals; the pegs stay at 121
   if (now.out) now.score = now.tot;
-  // from step 5 the hands are counted: each seat from the dealer's left, the dealer last, then the dealer's crib
   if (now.step > 4 && now.step < now.end) now.counter = (now.dealer + now.step - 4) % S.n;
   else now.counter = now.step === now.end ? now.dealer : -1;
   return now;
 };
-
-// how far behind the skunk lines a losing score is: under 61 is a double skunk, under 91 a skunk
 const skunkKind = score => (score < 61 ? 'double skunk' : score < 91 ? 'skunk' : '');
-
-// the finished games with this number of players (the first version saved no number: those had two players)
 const finishedGames = () => S.games.filter(game => (game.n || 2) === S.n);
-
-// the games a side has won, counting the one in play when `now` says that side has just won it
 const gamesWon = (side, now) =>
   finishedGames().filter(game => game.w === side).length + (now && now.won === side ? 1 : 0);
-// The story of a game for the scorecard: points by hand, where they came from, streaks, comebacks and the lead.
-// Worked out from the list of taps, like the score. log: the taps. players: 2, 3 or 4. firstDealer: the seat that
-// dealt the first hand.
-//
-// What gameStory() gives back:
-//   ks       the sides, by number
-//   rows     one per hand: pts each side's points in it, dealer the seat that dealt it, ent every score entered for
-//            each side as [where it came from, points]
-//   src      for each side, its points from play, hands, crib and other
-//   tot      each side's total
-//   best     the biggest single score: n the points, p the side, kind where it came from
-//   swaps    how many times the lead changed hands
-//   gap      the biggest lead: n the points, p the side
-//   win      for each hand, the side that took the most points in it (-1: a tie, or nobody scored)
-//   run(h)   the streak that ends at hand h: p the side, c how many hands in a row it took
-//   streak   the longest streak of the game
 function gameStory(log, players, firstDealer) {
   const sides = players === 3 ? 3 : 2;
   const sideList = [...Array(sides).keys()];
-  // when the hand was counted on after a win, points past 121 count too
   const countedOut = log.some(tap => tap.o);
   const newHand = number => ({
     pts: Array(sides).fill(0),
@@ -1480,7 +1304,6 @@ function gameStory(log, players, firstDealer) {
   let leader = -1;
   let leadChanges = 0;
   let biggestLead = { n: 0, p: 0 };
-
   for (const tap of log) {
     if (tap.o) continue;
     if (tap.h) {
@@ -1492,8 +1315,6 @@ function gameStory(log, players, firstDealer) {
       step = Math.min(lastStep, step + 1);
       continue;
     }
-
-    // where the points came from: the tap says so (digital cards), or the step of the guide does
     const counting = step > 4 && step < lastStep;
     const kind =
       tap.k ||
@@ -1516,8 +1337,6 @@ function gameStory(log, players, firstDealer) {
     from[tap.p][kind] += points;
     thisHand.ent[tap.p].push([label, points]);
     if (!best || points > best.n) best = { n: points, p: tap.p, kind };
-
-    // the lead: how far this side is ahead of the best of the others
     const bestOfOthers = Math.max(...totals.filter((_, side) => side !== tap.p));
     const ahead = totals[tap.p] - bestOfOthers;
     if (ahead > 0) {
@@ -1526,8 +1345,6 @@ function gameStory(log, players, firstDealer) {
     }
     if (ahead > biggestLead.n) biggestLead = { n: ahead, p: tap.p };
   }
-
-  // who took each hand
   const winners = hands.map(row => {
     const most = Math.max(...row.pts);
     return most && row.pts.filter(points => points === most).length === 1 ? row.pts.indexOf(most) : -1;
@@ -1546,7 +1363,6 @@ function gameStory(log, players, firstDealer) {
     const streak = streakEndingAt(i);
     if (streak.c > longest.c) longest = streak;
   });
-
   return {
     rows: hands,
     src: from,
@@ -1560,14 +1376,10 @@ function gameStory(log, players, firstDealer) {
     ks: sideList
   };
 }
-
-// A side that has closed the gap two hands in a row, by 10 or more in all, and is still behind.
-// Gives back p the side, d how much it has closed, was and now how far behind it was and is. null: there is none
 function comeback() {
   const story = gameStory(S.log, S.n, S.first);
   const lastHand = story.rows.length - 1;
   if (lastHand < 3) return null;
-  // how far each side was behind the leader after so many hands
   const behindAfter = handCount => {
     const totals = story.ks.map(side =>
       story.rows.slice(0, handCount).reduce((sum, row) => sum + row.pts[side], 0)
@@ -1588,8 +1400,6 @@ function comeback() {
   }
   return best;
 }
-
-// the last side to hold the lead outright, going by the points pegged. -1: nobody has yet
 const lastLeader = log => {
   const totals = Array(sideCount()).fill(0);
   let leader = -1;
@@ -1601,71 +1411,42 @@ const lastLeader = log => {
   }
   return leader;
 };
-
-// the side that took the most points in each of the last three or more finished hands, or null
 const winningStreak = () => {
   const story = gameStory(S.log, S.n, S.first);
   const streak = story.run(story.rows.length - 2);
   return streak.c > 2 ? streak : null;
 };
-// What the saved settings mean, with a safe answer when one is missing or not known.
-// S is the saved game and its settings (7-shell/1-saved-game.js). Its short names are saved on every device, so they
-// stay as they are: n the number of players, pal the colour set, bg the plain background, own the colours picked,
-// shapes, shade, scene, theme, shape, guide, fx the effects, skunk, pacer, pad, cards (digital cards), cside and rside
-// (sitting side by side, with digital and with real cards), cin and rin (the play area inside the loop).
-
-// ---- the look ----
-
-// the plain background picked in the Menu, or the default when what is saved is not a colour
 const plainBackground = () => (/^#[0-9a-f]{6}$/i.test(S.bg) ? S.bg.toLowerCase() : BACKGROUNDS[0].colour);
-
-// the colour behind everything: the theme's when its scenery is on, otherwise the plain one
 const pageBackground = () =>
   S.scene && Object.hasOwn(THEMES, S.theme || 'classic')
     ? THEMES[S.theme || 'classic'].background
     : plainBackground();
-
-// the track's shade runs from 20 (near black) to 92 (near white). Until someone moves it, it suits the background
 const trackShade = () =>
   Number.isFinite(S.shade)
     ? Math.min(92, Math.max(20, S.shade))
     : brightnessOf(pageBackground()) < 0.19
       ? 35
       : 72;
-
 const themeId = () => (Object.hasOwn(THEMES, S.theme) ? S.theme : 'classic');
 const theme = () => THEMES[themeId()];
 const sceneryOn = () => !!S.scene;
 const boardShape = () => (['classic', 'loop', 'hill'].includes(S.shape) ? S.shape : 'classic');
-
-// the track wears the theme's colours, not a plain grey
 const themedTrack = () => sceneryOn() || themeId() !== 'classic';
-
-// where the ground starts on this board, as a share of the height. Nothing: the theme has no ground
 const groundLine = () => {
   const place = theme().place;
   return (boardShape() === 'loop' && place.groundOnLoop) || place.ground;
 };
-
-// on the loop board, a theme with a ground spreads its pictures over the middle
 const spreadOnLoop = () => sceneryOn() && boardShape() === 'loop' && !!theme().place.groundOnLoop;
-
-// ---- the peg colours ----
-
 const themeColourSet = () => {
   const row = theme();
   return { name: 'Match the theme', colours: row.pegs, colourNames: row.pegNames };
 };
-
-// the three colours picked under "Pick your own", or the classic ones when what is saved is not three of those offered
 const ownColours = () =>
   Array.isArray(S.own) &&
   S.own.length === 3 &&
   S.own.every(colour => OWN_COLOURS.some(row => row.colour === colour))
     ? S.own
     : COLOUR_SETS.classic.colours;
-
-// the colour set in use: the theme's, your own, or one from the table (the classic one when the saved name is not known)
 const colourSet = () => {
   if (S.pal === 'theme') return themeColourSet();
   if (S.pal === 'own') {
@@ -1678,48 +1459,20 @@ const colourSet = () => {
   }
   return Object.hasOwn(COLOUR_SETS, S.pal) ? COLOUR_SETS[S.pal] : COLOUR_SETS.classic;
 };
-
-// a shape for each side as well as a colour: what the player chose, or what the colour set asks for
 const shapesOn = () => (typeof S.shapes === 'boolean' ? S.shapes : !!colourSet().shapes);
 const sideColourNames = () => colourSet().colourNames;
-
-// ---- how the game is played ----
-
-// digital cards: the app deals
 const cardsOn = () => !!S.cards;
-
-// sitting side by side, not around the table. Real cards start side by side, digital cards around the table
 const sideBySide = () => (S.cards ? !!S.cside : S.rside !== false);
-
-// the play area sits inside the loop board
 const playAreaInLoop = () => !!(S.cards ? S.cin : S.rin) && boardShape() === 'loop';
-
-// the table is drawn, with a seat for each player
 const tableOn = () => cardsOn() || !sideBySide() || playAreaInLoop();
-
 const guideOn = () => S.guide !== false;
 const skunkOn = () => S.skunk !== false;
-
-// no shakes, fly-ins or confetti: switched off in the Menu, or the device asks for less motion
 const effectsOff = () => S.fx === false || matchMedia('(prefers-reduced-motion:reduce)').matches;
-
-// which face of the pad opens: the 10 keys, every number, or the hand counter
 const padFace = () => (['all', 'cards'].includes(S.pad) ? S.pad : 'keys');
-
-// ---- the pacer: with two players, a third track that nobody plays ----
-
 const pacerOn = () => !!S.pacer && S.n === 2;
-
-// its token: the theme's, or the rocket under the classic starry night
 const pacer = () => PACERS[themeId() === 'classic' && sceneryOn() ? 'rocket' : theme().pacer];
 const pacerName = () => 'The ' + pacer().name;
-
-// the tracks on the board, by number: one for each side, and the pacer's when it is on
 const trackNumbers = () => (pacerOn() ? [0, 1, 2] : sideNumbers());
-// Colour sums: mixing, brightness, and the greys of the track.
-// A colour here is text like '#12161c': two letters each for red, green and blue.
-
-// the custom sliders work in hue (0 to 360), richness and brightness (0 to 100), and always begin at the colour in use
 const colourFromSliders = (hue, richness, brightness) => {
   richness /= 100;
   brightness /= 100;
@@ -1733,7 +1486,6 @@ const colourFromSliders = (hue, richness, brightness) => {
   };
   return '#' + channel(5) + channel(3) + channel(1);
 };
-// and back again: the hue, richness and brightness of a colour
 const slidersFromColour = colour => {
   const [red, green, blue] = [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16) / 255),
     highest = Math.max(red, green, blue),
@@ -1754,14 +1506,11 @@ const slidersFromColour = colour => {
     Math.round(100 * highest)
   ];
 };
-// how bright a colour looks to the eye, from 0 (black) to 1 (white). Green counts most and blue least. Used to pick
-// dark or light words to go on top of a colour
 const brightnessOf = colour =>
   [1, 3, 5]
     .map(at => parseInt(colour.slice(at, at + 2), 16) / 255)
     .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
     .reduce((sum, channel, at) => sum + channel * [0.2126, 0.7152, 0.0722][at], 0);
-// a colour part of the way from one to another: share 0 is the first, 1 is the second
 const mixColours = (from, to, share) =>
   '#' +
   [1, 3, 5]
@@ -1773,7 +1522,6 @@ const mixColours = (from, to, share) =>
         .padStart(2, '0')
     )
     .join('');
-// a grey with a touch of blue, at a lightness from 0 to 100
 const greyAt = lightness => {
   const level = lightness / 100,
     tint = 0.11 * Math.min(level, 1 - level),
@@ -1783,17 +1531,9 @@ const greyAt = lightness => {
         .padStart(2, '0');
   return '#' + twoDigits(level - tint) + twoDigits(level - tint * 0.2) + twoDigits(level + tint);
 };
-// Finding a thing on the page by its name, and making text safe to show.
-// $('board') is the thing on the page whose id is board. It keeps its short name because it is used everywhere
 const $ = id => document.getElementById(id),
   pageBody = document.body;
-// text a player typed, made safe to put into the page
 const safeText = text => String(text).replace(/[&<>"']/g, character => '&#' + character.charCodeAt() + ';');
-// The backdrop behind the track, one drawing per theme. The name is the theme's name in 3-tables/themes.js.
-// Each is handed the size of the board and the shared brushes: random gives the next number, from 0 to 1, of a fixed
-// scatter (so a theme looks the same every time), whole a whole number up to a limit, dots a field of dots, ridge a
-// line of hills, pines a wood. ground is how far down the board the ground starts, as a share of its height.
-// The long lines are drawings written as text.
 const BACKDROPS = {
   classic({ width, height, random, whole, dots, ridge, pines }) {
     let drawing = '';
@@ -2100,28 +1840,12 @@ const BACKDROPS = {
     return drawing;
   }
 };
-// The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill.
-//
-// Words used here. A track is one side's lane of holes: two or three run side by side. A score's place is how far
-// along its track that hole is. Each track has two pegs: the front one shows the score, the back one the score before.
-// Whatever its shape, a drawn board leaves the same facts in drawnBoard, and that is all the rest of the app needs:
-//   placeOf      for each track, a function from a score to its place along that track's drawn line
-//   tracks       how many tracks were drawn
-//   pegRadius, width, height    sizes in the drawing
-//   inner        the free space inside the loop board, where the play area can sit
-
-// what is on screen now: the board's facts, where each peg is drawn (while it moves, not yet where it belongs), the
-// animation in progress and what to do when it lands, and how high a hopping peg is lifted
 let drawnBoard = null,
   shownPegPlaces = [],
   moveFrame = 0,
   afterMove = null,
   pegLift = {},
   boardIsWide = null; // the board keeps the way it lies unless the space really changes
-
-// ---- lines to draw a track along: for the loop and the hill, one centre line with the tracks beside it ----
-
-// points along a straight line, about 3 apart
 const linePoints = (from, to) => {
   const pieces = Math.max(1, (Math.hypot(to[0] - from[0], to[1] - from[1]) / 3) | 0);
   return Array.from({ length: pieces + 1 }, (_, i) => [
@@ -2129,7 +1853,6 @@ const linePoints = (from, to) => {
     from[1] + ((to[1] - from[1]) * i) / pieces
   ]);
 };
-// points along part of a circle. Angles in degrees
 const arcPoints = (cx, cy, radius, startAngle, endAngle) => {
   const pieces = Math.max(2, ((((Math.abs(endAngle - startAngle) * Math.PI) / 180) * radius) / 3) | 0);
   return Array.from({ length: pieces + 1 }, (_, i) => {
@@ -2137,7 +1860,6 @@ const arcPoints = (cx, cy, radius, startAngle, endAngle) => {
     return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
   });
 };
-// the loop: from the bottom middle to the left, round the four corners, and back to the bottom middle
 const loopCentreLine = (left, top, right, bottom, radius, gap) => {
   const middleX = (left + right) / 2;
   return [
@@ -2152,7 +1874,6 @@ const loopCentreLine = (left, top, right, bottom, radius, gap) => {
     ...linePoints([right - radius, bottom], [middleX + gap / 2, bottom])
   ];
 };
-// the hill: four rows that climb a little, joined by half-circle turns, with a stub at the start and the finish
 const hillCentreLine = (left, right, bottomY, rise, gap, stub) => {
   const slope = rise / (right - left);
   let points = linePoints([left - stub, bottomY + stub * slope], [left, bottomY]),
@@ -2172,8 +1893,6 @@ const hillCentreLine = (left, right, bottomY, rise, gap, stub) => {
   }
   return [...points, ...linePoints([left, y], [left - stub, y - stub * slope])];
 };
-// A line through the points, with its length. pointAt(along, sideways) gives the spot that far along it, moved
-// sideways by so much: that is how a track runs beside the centre line
 function measuredLine(rawPoints) {
   const points = [rawPoints[0]];
   for (const point of rawPoints)
@@ -2208,10 +1927,6 @@ function measuredLine(rawPoints) {
     }
   };
 }
-//
-// ---- the classic board: four straight rows of 30 holes, joined by three turns ----
-// It is drawn lying wide or standing tall, whichever fits the space. Everything is worked out along the long side and
-// across the short side, and toScreen turns that into a spot on the screen
 function drawBoard() {
   const box = $('board'),
     width = box.clientWidth,
@@ -2240,7 +1955,6 @@ function drawBoard() {
     startStub = holeGap * 2.3;
   const toScreen = (along, across) => (lyingWide ? [along, across] : [across, height - along]),
     fixed = spot => spot.map(x => x.toFixed(2)).join(' ');
-  // a hole's distance along its row: evenly spaced, with a wider gap after every five
   const alongRow = i => i * holeGap + Math.floor(i / 5) * holeGap * 0.7,
     rowCentre = row => topMargin + rowDepth * (row + 0.5),
     sideShift = (track, row) => (row % 2 ? -1 : 1) * (track * 2 - (trackCount - 1)) * halfSpacing;
@@ -2250,13 +1964,11 @@ function drawBoard() {
       turnDepth = turnRoom - (sideShift(track, row) + halfSpread);
     return { turnWidth, turnDepth, turnRadius: Math.min(turnDepth, turnWidth / 2) };
   };
-  // the row a score is in, and how far along the long side its hole is. Rows run there and back in turn
   const holePlace = score => {
     const row = Math.floor((score - 1) / 30),
       i = (score - 1) % 30;
     return { row, along: row % 2 ? longSide - margin - alongRow(i) : margin + alongRow(i) };
   };
-  // each track's line: a stub for the start holes, four rows, three turns, then in to the finish
   const trackPaths = tracks.map(track => {
     let pathText = 'M' + fixed(toScreen(margin - startStub, trackAcross(track, 0)));
     for (let row = 0; row < 4; row++) {
@@ -2287,7 +1999,6 @@ function drawBoard() {
     }
     return pathText + 'L' + fixed(toScreen(margin - finishDrop, rowCentre(3)));
   });
-  // two start holes, then 120
   const holes = tracks.flatMap(track => [
     toScreen(margin - 2.3 * holeGap, trackAcross(track, 0)),
     toScreen(margin - 1.3 * holeGap, trackAcross(track, 0)),
@@ -2305,7 +2016,6 @@ function drawBoard() {
       labelPlace = toScreen(spot.along, rowCentre(spot.row) - halfBand - (lyingWide ? 9 : 13));
     labels += `<text x="${labelPlace[0]}" y="${labelPlace[1] + 4.5}" text-anchor="middle">${score}</text>`;
   }
-  // a line across all the tracks just before 61 and 91, with its words
   const skunkLine = (row, words) => {
     const direction = row % 2 ? 1 : -1,
       lineAlong = (row % 2 ? longSide - margin : margin) + direction * holeGap * 0.62,
@@ -2359,7 +2069,6 @@ function drawBoard() {
   <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
   ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
-  // a score's place along each track's drawn line. The straights are known; the turns are measured from the line itself
   const placeOf = tracks.map(track => {
     const pathLength = $('l' + track).getTotalLength(),
       finishTail = Math.hypot(finishDrop, sideShift(track, 3)),
@@ -2383,7 +2092,6 @@ function drawBoard() {
     };
   });
   drawnBoard = { placeOf, tracks: trackCount, pegRadius, width, height };
-  // for the checks: how far each track's place for a score is from that score's hole. It should be next to nothing
   box.geo = score =>
     tracks.map(track => {
       const spot = $('l' + track).getPointAtLength(placeOf[track](score)),
@@ -2394,8 +2102,6 @@ function drawBoard() {
   showDistanceToGo(gameNow());
   movePegs(false, afterMove);
 }
-//
-// ---- the loop and the hill: one centre line, with each track running beside it ----
 function drawLoopOrHill(box, width, height) {
   const tracks = trackNumbers(),
     trackCount = tracks.length,
@@ -2410,7 +2116,6 @@ function drawLoopOrHill(box, width, height) {
     hillHoleGap = 0,
     gaps = null,
     inner = null;
-  // the loop runs round the edge and leaves the middle free. The hill climbs from the bottom in four rows
   if (shape === 'loop') {
     halfSpacing = Math.max(
       4,
@@ -2506,7 +2211,6 @@ function drawLoopOrHill(box, width, height) {
       score >= 1
         ? leadIn + (score - 1) * holeGap + Math.floor((score - 1) / 5) * 0.7 * holeGap
         : leadIn - (score < 0 ? 2.3 : 1.3) * holeGap);
-  // each track sits to one side of the centre line. Near the finish they come together
   const sideOffset = track => (track * 2 - (trackCount - 1)) * halfSpacing,
     sideOffsetAt = (track, along) =>
       sideOffset(track) * Math.max(0, Math.min(1, (centreLine.length - along) / (finishTail * 0.85)));
@@ -2530,7 +2234,6 @@ function drawLoopOrHill(box, width, height) {
     holeRadius = Math.min(holeGap * 0.3, laneWidth * 0.27),
     pegRadius = Math.max(7.5, Math.min(laneWidth * 0.64, 15)),
     finish = centreLine.pointAt(centreLine.length);
-  // where a number or a word goes beside the track at this distance: inside the loop, below a row of the hill
   const labelSpot = (along, extra) => {
     const oneSide = centreLine.pointAt(along, halfBand + extra),
       otherSide = centreLine.pointAt(along, -halfBand - extra),
@@ -2608,7 +2311,6 @@ function drawLoopOrHill(box, width, height) {
     return line.lengthTo[i] + (line.lengthTo[Math.min(pieces, i + 1)] - line.lengthTo[i]) * (along - i);
   });
   drawnBoard = { placeOf, tracks: trackCount, pegRadius, width, height, inner };
-  // for the checks: how far each track's place for a score is from that score's hole. It should be next to nothing
   box.geo = score =>
     tracks.map(track => {
       const point = $('l' + track).getPointAtLength(placeOf[track](score)),
@@ -2619,9 +2321,6 @@ function drawLoopOrHill(box, width, height) {
   showDistanceToGo(gameNow());
   movePegs(false, afterMove);
 }
-//
-// ---- the pegs ----
-// Put each peg where shownPegPlaces says. The front peg is full size and carries the letter, the back one is half size
 function paintPegs(now) {
   for (const track of now.pegs.keys()) {
     const line = $('l' + track),
@@ -2640,7 +2339,6 @@ function paintPegs(now) {
       backPeg = $('g' + track + (1 - front));
     if (backPeg.compareDocumentPosition(frontPeg) & 2) backPeg.after(frontPeg);
   }
-  // the pacer's score rides beside its token, on the side away from the players' lanes
   const pacerTag = $('pzT');
   if (pacerTag && pacerOn() && now.pegs[2]) {
     const pacerLine = $('l2'),
@@ -2678,8 +2376,6 @@ function paintPegs(now) {
     pacerTag.setAttribute('aria-label', `${pacerName()} on ${text}`);
   }
 }
-// Move the pegs to where the game now puts them. animate: they hop there, otherwise they jump. whenDone runs once
-// they have landed
 function movePegs(animate, whenDone) {
   cancelAnimationFrame(moveFrame);
   afterMove = whenDone;
@@ -2711,7 +2407,6 @@ function movePegs(animate, whenDone) {
     finishMove();
     return;
   }
-  // a peg that scores runs up to the old front peg, then hops one hole at a time; anything else (undo) just slides
   const pegMoves = targets.map((pair, track) =>
     pair.map((target, peg) => {
       const shownAt = shownPegPlaces[track][peg],
@@ -2773,7 +2468,6 @@ function movePegs(animate, whenDone) {
   };
   moveFrame = requestAnimationFrame(frame);
 }
-// on a theme that shows it: how far the leader has to go
 const showDistanceToGo = now => {
   if ($('heroT'))
     $('heroT').textContent =
@@ -2783,28 +2477,16 @@ const showDistanceToGo = now => {
           ? 'Counting out'
           : `${GOAL - Math.max(...now.score)} to the finish line`;
 };
-// A playing card: face up, face down, and the small ones in a seat's header.
-// A card is a number from 0 to 51: cardRank and cardSuit in 4-model say which. Suits 1 and 3 are red.
-
-// what is printed on a card: its rank and its suit mark, and a large faint copy of the mark in the corner
 const cardFace = card =>
     `<span class="cf${cardSuit(card) % 2 ? ' red' : ''}"><b>${RANKS[cardRank(card)]}</b>${SUIT_MARKS[cardSuit(card)]}${SUIT_MARKS[cardSuit(card)].replace('class="pip"', 'class="pip gh"')}</span>`,
-  // a whole card, face up. width in pixels, when it is not the usual size
   cardFaceUp = (card, extraClass = '', width) =>
     `<span class="cd up ${extraClass}"${width ? ` style="--cw:${width}px"` : ''} role="img" aria-label="${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}">${cardFace(card)}</span>`,
-  // a card's back. The label is what a screen reader says
   cardFaceDown = (width, label) =>
     `<span class="cd" style="--cw:${width}px" role="img" aria-label="${label}"></span>`;
-// a small card for a seat's header
 const smallCard = (card, isStarter) =>
   `<span class="mc${cardSuit(card) % 2 ? ' red' : ''}${isStarter ? ' st' : ''}" role="img" aria-label="${isStarter ? 'Starter: ' : ''}${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}"><b>${RANKS[cardRank(card)]}</b>${SUIT_MARKS[cardSuit(card)]}</span>`;
-// the starter, as a rank and a suit symbol
 const starterBadge = card =>
   `<span class="sp${cardSuit(card) % 2 ? ' red' : ''}" role="img" aria-label="Starter: ${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}">${RANKS[cardRank(card)]}<i>${'♠♥♣♦'[cardSuit(card)]}</i></span>`;
-// Banners, flying points, puffs, the counting-up score, the shake, confetti.
-// Each one does nothing when effects are off, except the banner and the flash, which carry words.
-
-// a banner across the top of the board for a comeback or a change of lead; it never takes a tap
 let bannerTimer = 0;
 const showBanner = (side, title, smallWords, showFor = 3600) => {
   const banner = $('alert');
@@ -2812,7 +2494,6 @@ const showBanner = (side, title, smallWords, showFor = 3600) => {
   banner.className = 'c' + side;
   banner.style.animationDuration = showFor + 'ms';
   banner.innerHTML = `${safeText(title)}<small>${safeText(smallWords)}</small>`;
-  // reading the width makes the browser start the animation again from the beginning
   void banner.offsetWidth;
   banner.classList.add('go');
   bannerTimer = setTimeout(() => {
@@ -2820,8 +2501,6 @@ const showBanner = (side, title, smallWords, showFor = 3600) => {
     banner.textContent = '';
   }, showFor);
 };
-// big scores: the points fly from the button to the peg, the score counts up and pops, and the board shakes when the
-// peg lands. tapped: the button the points fly from. Without one they fly from the side's score
 function flyPoints(tapped, side, points) {
   if (effectsOff() || !drawnBoard) return;
   const startBox = (tapped && tapped.offsetParent ? tapped : $('o' + side)).getBoundingClientRect(),
@@ -2856,7 +2535,6 @@ function flyPoints(tapped, side, points) {
   );
   animation.onfinish = animation.oncancel = () => flyer.remove();
 }
-// a puff of dust round the peg as it lands, in the theme's puff colour. Only with scenery on
 const puffAtPeg = side => {
   if (effectsOff() || !sceneryOn() || !drawnBoard || !$('race').hidden) return;
   const drawing = $('svg'),
@@ -2884,7 +2562,6 @@ const puffAtPeg = side => {
     animation.onfinish = animation.oncancel = () => dot.remove();
   }
 };
-// the score on the panel counts up from the old score to the new one
 let countUpFrame = 0;
 const countUpScore = (side, from, to) => {
   cancelAnimationFrame(countUpFrame);
@@ -2902,7 +2579,6 @@ const countUpScore = (side, from, to) => {
   };
   frame(startTime);
 };
-// the board shakes for 12 points or more, and harder for 20 or more
 const shakeBoard = points => {
   const strength = points >= 20 ? 'sh2' : points >= 12 ? 'sh1' : '',
     drawing = $('svg');
@@ -2912,7 +2588,6 @@ const shakeBoard = points => {
   drawing.classList.add(strength);
   setTimeout(() => drawing.classList.remove(strength), 700);
 };
-// a few words in the middle of the board, in the side's colour, for a little over a second
 let flashTimer = 0;
 const flashWords = (side, text) => {
   const flashBox = $('flash');
@@ -2926,7 +2601,6 @@ const flashWords = (side, text) => {
     flashBox.textContent = '';
   }, 1300);
 };
-// 54 pieces of confetti in the winner's colours. It sits above everything, sheets included
 function confetti(side) {
   if (effectsOff()) return;
   const party = document.createElement('div');
@@ -2947,10 +2621,6 @@ function confetti(side) {
   } catch (error) {}
   setTimeout(() => party.remove(), 2300);
 }
-// What a peg looks like: plain, with a shape, the arcade monster, the pacer.
-
-// a peg's outline. With shapes on, side 0 is a circle, side 1 a square and side 2 a triangle, so sides can be told
-// apart without colour. attributes: the fill and stroke to give it
 const pegShape = (side, radius, attributes) => {
   const shape = shapesOn() ? side : 0;
   return shape === 1
@@ -2959,32 +2629,24 @@ const pegShape = (side, radius, attributes) => {
       ? `<path d="M0 ${-radius * 1.2}L${radius * 1.15} ${radius * 0.82}H${-radius * 1.15}Z" stroke-linejoin="round" ${attributes}/>`
       : `<circle r="${radius}" ${attributes}/>`;
 };
-// the same shape as a small icon, to sit beside a name
 const shapeIcon = side =>
   shapesOn()
     ? `<svg class="shp" viewBox="-10 -10 20 20" aria-hidden="true">${pegShape(side, 7, 'fill="currentColor"')}</svg>`
     : '';
-// Arcade pegs: a little square monster in each player's colour, with a mouth that chomps as it moves
 const monsterPeg = (side, radius) =>
   `<g transform="scale(${(radius / 29).toFixed(3)})"><path d="M-30-40h10v10h-10zM20-40h10v10h-10z" fill="var(--p${side})"/><path d="M-30-30h60v10h10v50h-10v10h-60v-10h-10v-50h10z" fill="var(--p${side})" stroke="var(--s${side})" stroke-width="5" stroke-linejoin="round"/><rect x="-22" y="-18" width="16" height="16" fill="#fff"/><rect x="6" y="-18" width="16" height="16" fill="#fff"/><rect x="-14" y="-12" width="8" height="10" fill="#111"/><rect x="14" y="-12" width="8" height="10" fill="#111"/><g class="jaw"><path d="M-26 6h52v22h-52z" fill="#0a0a24"/><path d="M-26 6h10v8h-10zM-6 6h10v8h-10zM14 6h10v8h-10zM-16 20h10v8h-10zM4 20h10v8h-10z" fill="#fff"/></g></g>`;
-// the pill that carries the pacer's score beside its token. paintPegs in board.js fills and places it
 const PACER_SCORE_TAG =
   '<g id="pzT" pointer-events="none"><rect y="-9" height="18" rx="9" fill="#12161c" stroke="#fff" stroke-width="1.3"/><text y="4.3" text-anchor="middle" style="font-size:12.5px;font-weight:700;fill:#fff"></text></g>';
-// the pacer's token: a disc in its colour with its picture on it
 const pacerToken = radius => {
   const { background, picture } = pacer();
   return `<circle r="${radius}" fill="${background}" stroke="#fff" stroke-width="2.5"/><g transform="scale(${((radius * 1.45) / 100).toFixed(3)})">${picture}</g>`;
 };
-// The race view that takes the place of the board.
-// The board flips to the running score after every hand, at full size. It is the scorecard's race, drawn to fill the
-// board's space, with a heading that says who leads. The pacer, when it is on, runs as side 2.
 function drawRaceView() {
   const raceBox = $('race');
   if (raceBox.hidden) return;
   const now = gameNow(),
     story = gameStory(S.log, S.n, S.first),
     handCount = story.rows.length,
-    // each side's score after every hand, starting at 0
     runningScores = story.ks.map(side =>
       story.rows.reduce((totals, handRow) => [...totals, totals[totals.length - 1] + handRow.pts[side]], [0])
     );
@@ -2993,12 +2655,10 @@ function drawRaceView() {
     nextBest = Math.max(...now.score.filter(score => score < bestScore), 0),
     pacerIsOn = pacerOn(),
     pacerScores = [0];
-  // the pacer's score after every hand, from the points it was given at each one
   if (pacerIsOn)
     for (const tap of S.log)
       if (tap.h) pacerScores.push(Math.min(GOAL, pacerScores[pacerScores.length - 1] + (tap.z || 0)));
   while (pacerScores.length <= handCount) pacerScores.push(pacerScores[pacerScores.length - 1]);
-  // who leads and by how much, with the pacer counted in
   const heading = !S.log.length
     ? 'New game'
     : now.won === 2 && pacerIsOn
@@ -3010,7 +2670,6 @@ function drawRaceView() {
           : pacerIsOn && now.pace === bestScore
             ? `Level with ${pacerName().toLowerCase()} at ${bestScore}`
             : `${shortName(leaders[0])} leads by ${bestScore - Math.max(nextBest, pacerIsOn ? now.pace : 0)}`;
-  // with very little height only the lines and the end scores are kept
   const isTiny = raceBox.clientHeight < 130;
   raceBox.classList.toggle('tiny', isTiny);
   const width = Math.max(220, raceBox.clientWidth - 24),
@@ -3023,7 +2682,6 @@ function drawRaceView() {
   const sidesShown = pacerIsOn ? [0, 1, 2] : story.ks,
     scoresShown = pacerIsOn ? [...runningScores, pacerScores] : runningScores,
     nameShown = side => (pacerIsOn && side === 2 ? pacerName() : shortName(side));
-  // the final score at the end of each line, moved apart where they would sit on top of each other
   let endLabels = sidesShown
     .map(side => ({ side, y: yOfScore(scoresShown[side][handCount]) }))
     .sort((firstLabel, secondLabel) => firstLabel.y - secondLabel.y);
@@ -3064,27 +2722,13 @@ function drawRaceView() {
     '</svg>' +
     `<div class="key">${sidesShown.map(side => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${sideColour(side)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[side]}"/></svg>${safeText(S.n === 4 ? `${shortName(side)}: ${sideName(side)}` : nameShown(side))}</span>`).join('')}</div>`;
 }
-// turn the race view on or off, and say so on its button
 const showRaceView = show => {
   $('race').hidden = !show;
   $('raceB').setAttribute('aria-pressed', show);
   $('raceB').setAttribute('aria-label', show ? 'Board view' : 'Race view');
   drawRaceView();
 };
-// What is behind the track: the backdrop, the pictures placed on it, the finish mark.
-//
-// The board hands over where there is room, and the theme's row in 3-tables/themes.js says what goes there:
-//   spots   free places in the middle of the loop board, each with x, y and size. The first is the biggest
-//   gaps    the strips between the rows of the classic board: how many (count), how deep (size), and at(gap, share)
-//           for a point along one
-//   inner   the free space inside the loop: x0, y0, x1, y1
-// repeatableRandom gives the same numbers every time, so a theme looks the same each time the board is drawn.
-
-// the pictures a theme scatters: in the sky, one of a kind, and on the ground. small: there is less room, because
-// the middle also holds the distance to go
 function scatterPictures(width, height, small, gaps, inner, spots) {
-  // The same number of things on every screen size, each one placed only where it does not sit on top of another
-  // (a little overlap is allowed on the ground, for depth).
   const placing = theme().place,
     ground = groundLine(),
     random = repeatableRandom(41 + themeId().length * 53 + themeId().charCodeAt(0)),
@@ -3094,15 +2738,12 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
     skyPictures = placing.inSky || [],
     oneOfAKind = placing.oneOfAKind || [],
     groundPictures = placing.onGround || [];
-  // placed: [picture, x, y, size, foot] for each picture, drawn from the back to the front by its foot.
-  // taken: [x, y, radius] of each place already used. closeness under 1 lets two pictures overlap a little
   const isFree = (x, y, radius, closeness) =>
       taken.every(other => Math.hypot(other[0] - x, other[1] - y) > (other[2] + radius) * closeness),
     addPicture = (picture, x, y, size, foot) => {
       placed.push([picture, x, y, size, foot]);
       taken.push([x, y, size * 0.42]);
     };
-  // try up to 18 spots for a picture and keep the first that is free. If none is, the picture is left out
   const tryToPlace = (picture, size, pickSpot, closeness) => {
     for (let attempt = 0; attempt < 18; attempt++) {
       const spot = pickSpot();
@@ -3117,11 +2758,9 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
       .sort((first, second) => first[4] - second[4])
       .map(item => placePicture(item[0], item[1], item[2], item[3]))
       .join('');
-  // the centre pictures come first, so nothing is scattered on top of them
   if (themeId() !== 'classic')
     for (const centreSpot of spots || [])
       if (centreSpot.size >= 11) taken.push([centreSpot.x, centreSpot.y, centreSpot.size * 0.45]);
-  // the sky: spread across the top, with the moon kept to the right
   skyPictures.forEach((picture, index) => {
     let x, y, size;
     if (inner) {
@@ -3141,7 +2780,6 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
     }
     if (isFree(x, y, size * 0.42, 0.9)) addPicture(picture, x, y, size, 0);
   });
-  // the classic board with no ground line: two or three pictures in each strip between the rows
   if (gaps && !ground && groundPictures.length) {
     const perGap = width < 340 ? 2 : 3,
       size = Math.max(18, Math.min(gaps.size * 1.55, room * 0.26));
@@ -3158,8 +2796,6 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
         );
     return placedMarkup();
   }
-  // the loop, when its pictures are spread over the ground inside it: bigger towards the front, with the very middle
-  // kept clear for the theme's middle picture
   if (inner && spreadOnLoop()) {
     const innerWidth = inner.x1 - inner.x0,
       groundTop = ground * height,
@@ -3197,7 +2833,6 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
     }
     return placedMarkup();
   }
-  // any other board with a ground line: up to eight pictures on the ground, bigger towards the front
   if (ground) {
     for (let index = 0; index < 8; index++) {
       const isOneOfAKind = index < oneOfAKind.length,
@@ -3220,7 +2855,6 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
     }
     return placedMarkup();
   }
-  // no ground line: pictures anywhere in the free space
   for (let index = 0; index < (inner ? 6 : 10) && groundPictures.length; index++) {
     const size = room * (0.15 + random() * 0.1);
     tryToPlace(
@@ -3238,16 +2872,12 @@ function scatterPictures(width, height, small, gaps, inner, spots) {
   }
   return placedMarkup();
 }
-
-// numbers from 0 to 1 that look random but are the same every time for the same seed
 const repeatableRandom = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-// the sky and what is painted behind everything: the theme's two sky colours, then its own drawing
 function drawBackdrop(width, height) {
   const themeRow = theme(),
     id = themeId(),
     random = repeatableRandom(7 + id.length * 31),
     whole = (range, from = 0) => (from + random() * range).toFixed(0);
-  // the brushes every theme's drawing can use
   const dots = (count, colour, radius, heightShare = 1) =>
     `<g fill="${colour}">${Array.from({ length: count }, () => `<circle cx="${whole(width)}" cy="${whole(height * heightShare)}" r="${(radius * (0.6 + random() * 0.8)).toFixed(1)}" opacity="${(0.35 + random() * 0.6).toFixed(2)}"/>`).join('')}</g>`;
   const ridge = (y, peakHeight, peaks, colour) => {
@@ -3273,17 +2903,13 @@ function drawBackdrop(width, height) {
   if (drawTheme) drawing += drawTheme({ width, height, random, whole, dots, ridge, pines }); // each theme's own drawing is in backdrops.js
   return drawing;
 }
-// a picture from the picture table, centred on a point. The pictures are drawn 100 across, so size 50 is half size
 const placePicture = (picture, x, y, size) =>
   `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 100).toFixed(3)})">${PICTURES[picture]}</g>`;
-// everything under the track, as one group: the backdrop, the scattered pictures, the theme's centre pictures in the
-// free spots, and the words for the distance to go
 const drawScenery = (width, height, spots, distanceText, gaps, inner) => {
   if (!sceneryOn()) return '';
   const centrePictures = theme().centrePictures;
   return `<g id="under">${drawBackdrop(width, height)}${scatterPictures(width, height, !!distanceText, gaps, inner, spots)}${(themeId() === 'classic' ? [] : spots).map((spot, index) => (spot.size < 11 ? '' : placePicture(centrePictures[index % centrePictures.length], spot.x, spot.y, spot.size))).join('')}${distanceText && theme().showsDistance ? `<text id="heroT" x="${distanceText.x}" y="${distanceText.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>` : ''}</g>`;
 };
-// the theme's mark at the finish: a flag on a pole, a chequered line across the tracks, or nothing
 const finishMark = (finish, nearEnd, farEnd) => {
   if (!sceneryOn()) return '';
   const mark = theme().finish,
@@ -3294,14 +2920,9 @@ const finishMark = (finish, nearEnd, farEnd) => {
     return `<path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="#fff" stroke-width="7"/><path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
   return '';
 };
-// The scorecard: the race, points by hand, where the points came from.
-//
-// It is given a game's taps, so it draws a finished game as well as the one in play. All its numbers come from
-// gameStory in 4-model/scorecard.js. That file says what story.rows, .ks, .src, .best and the rest hold.
 function scorecardMarkup(log, playerCount, firstDealer) {
   const story = gameStory(log, playerCount, firstDealer),
     nameOf = side => (playerCount === 4 ? sideColourNames()[side] : playerName(side)),
-    // each side's score after every hand, starting at 0
     runningScores = story.ks.map(side =>
       story.rows.reduce((totals, handRow) => [...totals, totals[totals.length - 1] + handRow.pts[side]], [0])
     ),
@@ -3312,8 +2933,6 @@ function scorecardMarkup(log, playerCount, firstDealer) {
     yOfScore = score => 150 - (Math.min(score, GOAL) * 136) / GOAL,
     labelEvery = Math.ceil(handCount / 12),
     sideColour = side => `var(--q${side})`;
-  // the final score at the end of each line. Labels that would sit on top of each other are moved apart, then all of
-  // them are moved up if the last one would fall off the bottom
   let endLabels = story.ks
     .map(side => ({ side, y: yOfScore(runningScores[side][handCount]) }))
     .sort((firstLabel, secondLabel) => firstLabel.y - secondLabel.y);
@@ -3322,7 +2941,6 @@ function scorecardMarkup(log, playerCount, firstDealer) {
   });
   const overflow = Math.max(0, endLabels[endLabels.length - 1].y - 152);
   endLabels.forEach(endLabel => (endLabel.y -= overflow));
-  // the race: grid lines, a hand number under every hand (or every few, past 12), a line per side, the end labels
   const raceChart =
     `<svg class="race" viewBox="0 0 ${width} 174" role="img" aria-label="Running score after each hand: ${story.ks.map(side => safeText(nameOf(side)) + ' ' + runningScores[side].slice(1).join(', ')).join('; ')}">` +
     [0, 60, 90, GOAL]
@@ -3351,10 +2969,7 @@ function scorecardMarkup(log, playerCount, firstDealer) {
       )
       .join('') +
     '</svg>';
-  // which line is whose. The dashes differ as well as the colours
   const chartKey = `<div class="key">${story.ks.map(side => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${sideColour(side)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[side]}"/></svg>${safeText(playerCount === 4 ? `${nameOf(side)}: ${sideName(side)}` : nameOf(side))}</span>`).join('')}</div>`;
-  // points by hand: one bar per side per hand, as long as its share of the most scored in any hand. The dealer's bar
-  // carries the cards icon. Tapping a hand opens every score entered in it, and the last hand played starts open
   const mostInAHand = Math.max(...story.rows.flatMap(handRow => handRow.pts), 1),
     dealerSide = seat => (playerCount === 4 ? seat % 2 : seat);
   const lastHandWithTaps = story.rows.reduce(
@@ -3363,7 +2978,6 @@ function scorecardMarkup(log, playerCount, firstDealer) {
       -1
     ),
     kindOrder = ['Cut', 'Play', 'Hand', 'Crib', 'Entered'];
-  // every score a side entered in one hand, grouped by kind: 4 + 2 = 6
   const handDetail = handRow =>
     story.ks
       .map(side => {
@@ -3375,8 +2989,6 @@ function scorecardMarkup(log, playerCount, firstDealer) {
       })
       .join('');
   const handBars = `<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${story.ks.length}"><span></span>${story.ks.map(side => `<b>${safeText(nameOf(side))}</b>`).join('')}${story.rows.map((handRow, handIndex) => `<button class="hn" data-row="${handIndex}" aria-expanded="${handIndex === lastHandWithTaps}" aria-label="Hand ${handIndex + 1}, show each score">${handIndex + 1}</button>` + handRow.pts.map((pointsScored, side) => `<div data-row="${handIndex}" class="${story.win[handIndex] === side ? 'w' : ''}"><i style="width:calc((100% - ${story.ks.length === 3 ? 42 : 50}px)*${pointsScored / mostInAHand});background:${sideColour(side)}"></i><span>${pointsScored}</span>${dealerSide(handRow.dealer) === side ? CARDS_ICON : ''}</div>`).join('') + `<div class="hd" id="hd${handIndex}"${handIndex === lastHandWithTaps ? '' : ' hidden'}><span></span>${handDetail(handRow)}</div>`).join('')}</div>`;
-  // where the points came from. It needs the guide on: with under half the points marked as play, hands or crib it
-  // says so instead
   const knownPoints = story.src.reduce(
       (sum, sideSources) => sum + sideSources.play + sideSources.hands + sideSources.crib,
       0
@@ -3397,7 +3009,6 @@ function scorecardMarkup(log, playerCount, firstDealer) {
             return `<div><b>${safeText(nameOf(side))}</b><div class="mk">${parts.map(part => `<i style="flex:${part[1] || 0.001};background:${sideColour(side)}"></i>`).join('')}</div><p>${parts.map(part => part.join(' ')).join(', ')}</p></div>`;
           })
           .join('');
-  // the facts under the bars. A streak or a lead is only listed when there was one
   const best = story.best,
     facts = [
       [
@@ -3410,13 +3021,7 @@ function scorecardMarkup(log, playerCount, firstDealer) {
     ].filter(Boolean);
   return `<section><h3>The race</h3>${raceChart}${chartKey}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${handBars}<dl class="facts">${facts.map(([label, value]) => `<dt>${label}</dt><dd>${safeText(value)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${pointSources}</section>`;
 }
-// The skunk: its drawing, its waves and its warnings.
-// It waves when a peg passes a skunk line, warns a player who is in danger, and turns up at the end with a stink cloud
-// or two.
-
-// the grey outline every part of the skunk shares
 const SKUNK_OUTLINE = 'stroke="#aab2bf" stroke-width="1.5"';
-// the skunk. eye: open, wink or sorry. wave: its arm is up and waving. clouds: how many stink clouds, 0 to 2
 const skunkPicture = (eye, wave, clouds) => {
   const eyeMarkup = {
     open: '<ellipse cx="12" cy="-9" rx="5" ry="5.6" fill="#fff"/><circle cx="13.5" cy="-8.5" r="2.7" fill="#111"/><path d="M6-14.500l12 1.5" stroke="#16181d" stroke-width="3"/>',
@@ -3440,11 +3045,8 @@ const skunkPicture = (eye, wave, clouds) => {
 <path d="M24-3Q13-12 2-25" stroke="#f3f4f6" stroke-width="6" fill="none" stroke-linecap="round"/>
 <ellipse cx="28.500" cy="1" rx="3.4" ry="2.8" fill="#e58aa8"/>${eyeMarkup}<path d="M14 5.500q5 4 11 1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>${arm}</svg>`;
 };
-// the timer that takes the skunk away again, and the hand in which the warning was last given
 let skunkTimer = 0,
   warnedAbout = '';
-// Show the skunk beside this side's peg at this score, with words above it, for so long. With the race view up it
-// sits in the middle. It is kept inside the board
 function showSkunk(side, score, words, eye, wave, showFor) {
   const skunk = $('skunk'),
     board = $('board'),
@@ -3477,8 +3079,6 @@ const hideSkunk = () => {
   clearTimeout(skunkTimer);
   $('skunk').hidden = true;
 };
-// in danger: someone is within 15 of winning and this player is still behind a skunk line. The player furthest behind
-// is told how many more they need, once a hand
 function warnOfSkunk() {
   const now = gameNow();
   if (!skunkOn() || now.won >= 0 || now.out) return;
@@ -3500,13 +3100,6 @@ function warnOfSkunk() {
     3600
   );
 }
-// Where everything sits on the card table: the seats, the board between them and the play panel.
-//
-// The seats go round the edge of the screen, each turned to face its player, or side by side along the bottom when
-// the phone is passed. What is left in the middle is shared by the board and the play panel.
-// seatLayout() works it out, puts the board in its place and hands back a style for each seat. It also leaves
-// boardPlace, panelPlace (null: the panel sits inside the loop) and seatRotation behind for the others to use.
-
 const seatLayout = () => {
   const app = $('app');
   const width = app.clientWidth;
@@ -3515,16 +3108,12 @@ const seatLayout = () => {
   const lyingWide = width > height;
   const players = S.n;
   const realCards = !cardsOn();
-  // with real cards, partners sitting side by side share a seat
   const seatsInRow = realCards ? sideCount() : players;
   const mostCards = players === 2 ? 6 : 5;
-
-  // how deep a seat is, from the edge of the screen inwards
   const depth =
     players === 4 && !sideBySide()
       ? Math.round(Math.max(98, Math.min(170, shortSide * 0.19)))
       : Math.round(Math.max(120, Math.min(176, shortSide * 0.21)));
-
   const seatAt = (seat, x, y, seatWidth, seatHeight, rotation) => ({
     seat,
     x,
@@ -3543,7 +3132,6 @@ const seatLayout = () => {
   let middle; // the free space, as [x, y, width, height]
   let columnCardWidth = 0;
   let columnHeight = depth;
-
   if (asBar) {
     seats = rowOfSeats(depth);
     middle = [0, 0, width, height - depth];
@@ -3554,7 +3142,6 @@ const seatLayout = () => {
         ? Math.min(46, (width / players - 18 - 5) / 2)
         : Math.min(46, (width / seatsInRow - 18 - 10) / 3)
     );
-    // drawCardTable measures the seats and asks for more height when something does not fit. A new screen starts again
     const screen = width + 'x' + height + 'x' + players;
     if (extraHeightFor !== screen) {
       extraHeightFor = screen;
@@ -3570,7 +3157,6 @@ const seatLayout = () => {
     seats = rowOfSeats(columnHeight);
     middle = [0, 0, width, height - columnHeight];
   } else if (players === 4) {
-    // one on each edge. The long edges get the full length, the other two fit between them
     seats = lyingWide
       ? [
           seatAt(0, depth, height - depth, width - 2 * depth, depth, 0),
@@ -3586,11 +3172,9 @@ const seatLayout = () => {
         ];
     middle = [depth, depth, width - 2 * depth, height - 2 * depth];
   } else if (lyingWide && players === 2) {
-    // at the two ends
     seats = [seatAt(0, 0, 0, depth, height, 90), seatAt(1, width - depth, 0, depth, height, -90)];
     middle = [depth, 0, width - 2 * depth, height];
   } else if (lyingWide) {
-    // at the two ends, and the third along the bottom
     seats = [
       seatAt(0, depth, height - depth, width - 2 * depth, depth, 0),
       seatAt(1, 0, 0, depth, height, 90),
@@ -3598,11 +3182,9 @@ const seatLayout = () => {
     ];
     middle = [depth, 0, width - 2 * depth, height - depth];
   } else if (players === 2) {
-    // bottom and top
     seats = [seatAt(0, 0, height - depth, width, depth, 0), seatAt(1, 0, 0, width, depth, 180)];
     middle = [0, depth, width, height - 2 * depth];
   } else {
-    // bottom and top, and the third on the left
     seats = [
       seatAt(0, 0, height - depth, width, depth, 0),
       seatAt(1, 0, depth, depth, height - 2 * depth, 90),
@@ -3610,9 +3192,6 @@ const seatLayout = () => {
     ];
     middle = [depth, depth, width - depth, height - 2 * depth];
   }
-
-  // the middle is shared by the board and the play panel: side by side when it is wide, stacked when it is tall.
-  // Inside the loop the board keeps all of it, unless that is too small
   panelPlace = null;
   if (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240) {
     const [x, y, freeWidth, freeHeight] = middle;
@@ -3628,15 +3207,11 @@ const seatLayout = () => {
       panelPlace = [x, y + freeHeight - panelHeight, freeWidth, panelHeight];
     }
   }
-
   boardPlace = middle;
   const [boardX, boardY, boardWidth, boardHeight] = middle;
   const boardStyle = `position:absolute;left:${boardX}px;top:${boardY}px;width:${boardWidth}px;height:${boardHeight}px`;
   const board = $('board');
   if (board.style.cssText !== boardStyle) board.style.cssText = boardStyle;
-
-  // Each seat is drawn upright and then turned about its middle, so a seat on the left or right edge is placed by its
-  // centre. Its cards are as wide as the seat allows
   return seats.map(({ seat, x, y, seatWidth, seatHeight, rotation }) => {
     const onItsSide = Math.abs(rotation) === 90;
     const length = onItsSide ? seatHeight : seatWidth;
@@ -3658,9 +3233,6 @@ const seatLayout = () => {
     };
   });
 };
-
-// Fit what is in the play panel to its place: beside the board, or inside the loop. It is laid out at its own size and
-// then scaled up or down
 const fitPlayPanel = () => {
   const content = $('cgMid');
   const panel = $('cgPan');
@@ -3682,7 +3254,6 @@ const fitPlayPanel = () => {
     widestReal = 380;
     narrowing = 1.05;
   } else {
-    // the loop's own free space, if the board on screen was drawn at this size. If not, a fair guess until it is
     const inner =
       drawnBoard && drawnBoard.inner && Math.abs(drawnBoard.width - board.clientWidth) < 2
         ? drawnBoard.inner
@@ -3709,9 +3280,6 @@ const fitPlayPanel = () => {
   const scale = Math.min(largestScale, freeWidth / content.offsetWidth, freeHeight / content.offsetHeight);
   content.style.transform = `translate(-50%,-50%) scale(${scale.toFixed(3)})`;
 };
-// Real cards around the table: the same seats, with score buttons where the cards would be.
-// The guide's words, Undo and Next are copied from the main screen's own, which drawScreen has just filled in.
-
 const drawRealCardsTable = () => {
   const now = gameNow();
   const isDone = now.won >= 0;
@@ -3726,7 +3294,6 @@ const drawRealCardsTable = () => {
     !pickingDealer &&
     guideOn() &&
     sideNumbers().filter(side => !scoringLock(side, now)).length === 1;
-
   const dealerButtons = seat =>
     (teamsInRow ? [seat, seat + 2] : [seat])
       .map(player => {
@@ -3743,7 +3310,6 @@ const drawRealCardsTable = () => {
       `<button class="pad" data-real data-p="${side}" data-more${disabled}>${PAD_ICON}${three ? 4 : 6}+</button>`
     );
   };
-
   $('tbl').innerHTML = seatLayout()
     .map(({ seat, css, asColumn, asBar }) => {
       const side = teamsAround ? sideOf(seat) : seat;
@@ -3767,8 +3333,6 @@ const drawRealCardsTable = () => {
       );
     })
     .join('');
-
-  // the play panel: the steps of the hand, what to do now, and Undo, the rules and Next
   const words = id => safeText($(id).textContent);
   const stepClass = step => (step < now.step ? 'on' : step === now.step ? 'cur' : '');
   const steps =
@@ -3794,25 +3358,13 @@ const drawRealCardsTable = () => {
       ($('then').hidden ? '' : `<p class="rthen">${words('then')}</p>`);
   }
   $('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
-
   const raceButton = `<button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button>`;
   drawToolsMenu([fullScreenChoice(), raceButton]);
   fitPlayPanel();
 };
-// The card table: each seat with its cards and buttons, the play panel, and the ⋯ menu. Digital cards.
-// S.cg is the table. 4-model/card-rules.js says what its short names mean. A button's data-cg says what a tap on it
-// does: 7-shell/7-card-taps.js reads it.
-
 const cardName = card => `${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}`;
-// a count has been claimed and the app has not shown its own yet, so the others can agree or call muggins
 const claimIsOpen = table => table.chk && !table.chk.open;
 const mugginsOn = () => S.cmug !== false;
-
-// ---- a seat ----
-// Each of these is given the same facts: `view`, made once in drawCardTable. table, now (the game), isOver, counter
-// (the seat that counts, or -1), count (the hand being counted, or null) and countIsShown.
-
-// the cards in front of a seat: face down in play, face up for the count with the starter beside them
 const seatCards = (seat, isCrib, { table }) => {
   const faceUp = table.ph === 'count' || table.ph === 'done';
   const time = Date.now();
@@ -3840,8 +3392,6 @@ const seatCards = (seat, isCrib, { table }) => {
       : '';
   return buttons.join('') + starter;
 };
-
-// the few words beside a seat's name
 const seatWords = (seat, isCrib, mustWait, { table, isOver, counter }) => {
   if (isOver) return '';
   if (mustWait) return 'wait';
@@ -3850,9 +3400,6 @@ const seatWords = (seat, isCrib, mustWait, { table, isOver, counter }) => {
   if (table.ph === 'count' && seat === counter) return isCrib ? 'your crib' : 'your count';
   return isCrib ? 'crib' : '';
 };
-
-// Around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in
-// its own header: the count and the last three cards in play, or the hand being counted. '': nothing to carry
 const seatSharedCards = (seat, { table, isOver, counter, count }) => {
   if (S.cside || isOver) return '';
   if (table.ph === 'play') {
@@ -3875,8 +3422,6 @@ const seatSharedCards = (seat, { table, isOver, counter, count }) => {
   }
   return '';
 };
-
-// the seat's buttons: what this player can do now, with Show or Hide before it while the cards are face down
 const seatButtons = (seat, mustWait, short, { table, isOver, counter, count, countIsShown }) => {
   if (isOver) return '';
   const { ph: stage, chk: claim } = table;
@@ -3917,13 +3462,11 @@ const seatButtons = (seat, mustWait, short, { table, isOver, counter, count, cou
     : 'Show my cards: press for small numbers, keep holding to turn them over';
   return `<button class="o" data-hold="${seat}"${mustWait ? ' disabled' : ''} aria-label="${label}">${showing ? 'Hide' : 'Show'}</button>${button}`;
 };
-
 const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
   const { table, now, isOver, counter } = view;
   const mustWait = !isOver && seatMustWait(seat);
   if (mustWait && seatShowsCards[seat]) seatShowsCards[seat] = 0;
   const isDealer = table && seat === now.dealer;
-
   let cards = '';
   let words = '';
   let shared = '';
@@ -3931,7 +3474,6 @@ const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
   let isTurn = false;
   if (table) {
     const stage = table.ph;
-    // once every hand is counted, the dealer's seat shows the crib instead
     const isCrib = (stage === 'count' || stage === 'done') && table.ci >= table.n && seat === now.dealer;
     if (!isOver && !mustWait) {
       if (stage === 'crib') isTurn = !table.sent[seat];
@@ -3943,8 +3485,6 @@ const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
     words = shared ? '' : seatWords(seat, isCrib, mustWait, view);
     buttons = seatButtons(seat, mustWait, { crib: asBar || asColumn || S.n === 4, count: asBar }, view);
   } else if (!isOver) cards = `<button class="dealme" data-cg="deal:${seat}">I deal first</button>`;
-
-  // someone has to act, so the seats that do not are dimmed
   const someoneToAct =
     !isOver && table && (table.ph === 'play' || (table.ph === 'crib' && !table.sent.every(Boolean)));
   const classes =
@@ -3966,11 +3506,8 @@ const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
     `<div class="sb"><div class="cds">${cards}</div>${asBar ? '' : buttonBox}</div></div>`
   );
 };
-
-// ---- the play panel: what everyone shares ----
 const panelWords = (title, words) => `<div><h3>${title}</h3><p>${words}</p></div>`;
 const panelButton = (does, words) => `<button class="go" data-cg="${does}">${words}</button>`;
-
 const playPile = table => {
   const lastCards = table.seq.slice(-4).reverse();
   const pile = lastCards.length
@@ -3984,9 +3521,6 @@ const playPile = table => {
     `<div class="stc"><small>Starter</small>${starterBadge(table.st)}</div>`
   );
 };
-
-// the hand being counted. Three things in turn: count it, the claim for the others to check, then what the app found.
-// With "App counts for you" it goes straight to the last
 const countPanel = ({ table, counter, count, countIsShown }) => {
   const claim = table.chk;
   let found;
@@ -4007,7 +3541,6 @@ const countPanel = ({ table, counter, count, countIsShown }) => {
     (claimIsOpen(table) ? `<div class="mg">${panelButton('chk', 'Check it')}</div>` : '')
   );
 };
-
 const playPanel = view => {
   const { table, now, isOver } = view;
   if (isOver) {
@@ -4040,8 +3573,6 @@ const playPanel = view => {
     panelButton('next', 'Deal next hand')
   );
 };
-
-// the line under it: what just happened, and a hint
 const panelMessage = ({ table, now, isOver }) => {
   if (isOver) return '';
   const message = table
@@ -4055,8 +3586,6 @@ const panelMessage = ({ table, now, isOver }) => {
     hint = `<em>Double tap a card to ${table.ph === 'crib' ? 'pick it for the crib' : 'play it'}.</em>`;
   return safeText(message) + hint;
 };
-
-// ---- the ⋯ menu in the corner of the board, for digital and real cards ----
 const fullScreenChoice = () => {
   const isFull = document.fullscreenElement;
   return (
@@ -4064,7 +3593,6 @@ const fullScreenChoice = () => {
     `${isFull ? FULL_SCREEN_ICONS.exit : FULL_SCREEN_ICONS.full}${isFull ? 'Leave full screen' : 'Full screen'}</button>`
   );
 };
-// firstChoices: the buttons above Scorecard and Menu, which are always there
 const drawToolsMenu = firstChoices => {
   const choices = [
     ...firstChoices,
@@ -4076,9 +3604,6 @@ const drawToolsMenu = firstChoices => {
     (toolsOpen ? `<div class="tp">${choices.join('')}</div>` : '');
   $('cgTools').style.cssText = `left:${boardPlace[0] + 3}px;top:${boardPlace[1] + 3}px`;
 };
-
-// ---- the whole table ----
-// side by side on a tall screen: how many more pixels the fullest seat needs, for its cards, buttons and header
 const missingSeatHeight = () => {
   let missing = 0;
   document.querySelectorAll('.seat.col').forEach(seat => {
@@ -4096,7 +3621,6 @@ const missingSeatHeight = () => {
   });
   return missing;
 };
-
 const drawCardTable = () => {
   const table = S.cg;
   const now = gameNow();
@@ -4114,8 +3638,6 @@ const drawCardTable = () => {
   $('tbl').innerHTML = seatLayout()
     .map(place => seatMarkup(place, view))
     .join('');
-
-  // a seat that is too short gets the height it needs, and the table is drawn once more
   if (S.cside && !redrawingTaller) {
     const missing = missingSeatHeight();
     if (missing > 0) {
@@ -4126,16 +3648,12 @@ const drawCardTable = () => {
       return;
     }
   }
-
   $('cgMid').innerHTML =
     `<div class="cm">${playPanel(view)}</div><div class="cmf"><span>${panelMessage(view)}</span></div>`;
   const undoButton = `<button data-cg="undo"${cardUndoList.length ? '' : ' disabled'}>${UNDO_ICON}Undo</button>`;
   drawToolsMenu([undoButton, fullScreenChoice()]);
   fitPlayPanel();
 };
-
-// Turn the card table on or off to match the settings. drawScreen starts with this, because the board's place follows
-// from it. With real cards the seats and the panel are filled in at the end of drawScreen
 const showCardTable = () => {
   const isOn = tableOn();
   const digital = cardsOn();
@@ -4153,7 +3671,6 @@ const showCardTable = () => {
     seatLayout();
     return;
   }
-  // a table left from another number of players, or from a game that was started again, is cleared away
   if (S.cg && (S.cg.n !== S.n || !S.log.length)) {
     S.cg = null;
     cardUndoList = [];
@@ -4162,181 +3679,825 @@ const showCardTable = () => {
   if (!S.cg && S.log.length && gameNow().won < 0) cgDeal();
   drawCardTable();
 };
-// The guide's words for each step, and the small bar that asks or explains.
-function guideWords(v){
-  const n=S.n,D=playerName(v.dealer),L=playerName((v.dealer+1)%n),Ds=possessiveName(v.dealer),s=v.step,two=n===2;
-  if(s===0)return ['Who deals first?',two&&finishedGames().length?`${playerName(S.first)} lost the last game, so usually deals first.`:'Each of you cuts a card. Lowest deals, and ace is low. Then tap who deals.'];
-  if(s===1)return ['Deal',two?`${D} deals 6 cards each, one at a time, starting with ${L}.`:n===3?`${D} deals 5 cards each, starting with ${L}, then 1 card face down for the crib.`:`${D} deals 5 cards each, one at a time, starting with ${L}.`];
-  if(s===2)return ['Fill the crib',`Keep 4 cards. Each of you puts ${two?2:1} face down in ${Ds} crib.`];
-  if(s===3)return ['Turn the starter',`${L} cuts and ${D} flips the top card. If it’s a Jack, ${D} gets 2.`];
-  if(s===4)return ['Play the cards',two?`${L} goes first. Take turns, up to 31, and score as you play.`:n===3?`${L} goes first, then ${playerName((v.dealer+2)%n)}, then ${D}. Up to 31, scoring as you play.`:`${L} goes first, then around to the left. Up to 31, scoring as you play.`];
-  const team=n===4?` Points go to ${shortName(sideOf(v.counter))}.`:'';
-  if(s===v.end)return ['Count the crib',`Crib plus the starter, all for ${n===4?shortName(sideOf(v.dealer)):D}. Then ${L} deals.`];
-  return [`Count ${possessiveName(v.counter)} hand`,(s===5?`${L} counts first`:v.counter===v.dealer?`Dealer counts ${two?'second':'last'}`:`${playerName(v.counter)} is next`)+': 4 cards plus the starter.'+team]}
-// guide off: the middle says how the game stands instead of what to do
-function standingWords(v){
-  const top=Math.max(...v.score),lead=sideNumbers().filter(p=>v.score[p]===top),next=Math.max(...v.score.filter(x=>x<top),0),L=playerName((v.dealer+1)%S.n);
-  return [lead.length>1?lead.length===sideCount()?`Tied at ${top}`:`${lead.map(shortName).join(' and ')} tied at ${top}`:`${shortName(lead[0])} leads by ${top-next}`,`${L} plays first and counts first.`]}
-// the button names what you are finishing; what comes after it is small print underneath
-const nextButtonWords=v=>v.step>=v.end?'Next hand':['','Done dealing','Crib is filled','Starter is turned','Done playing'][v.step]||'Done counting';
-const thenWords=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?v.out===1?'who had the higher total':`${playerName((v.dealer+1)%n)} deals`:s<4?['','fill the crib','turn the starter','play the cards'][s]:s===v.end-1?'count the crib':`count ${possessiveName((v.dealer+s-3)%n)} hand`)};
-const stepName=(i,end)=>i===1?'Deal':i===2||i===end?'Crib':i===3?'Cut':i===4?'Play':'Count';
-let messageTimer=0,stepOnScreen='';
-const hideMessage=()=>{hideSkunk();clearTimeout(messageTimer);messageAction=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
-let unlockedStep='',messageAction=null;
-const askIfLocked=(p,go)=>{const v=gameNow(),l=scoringLock(p,v);if(!l)return false;hideMessage();
-  $('nudgeT').textContent=l[0];$('nudgeB').hidden=!l[1];$('nudgeB').textContent=l[1];messageAction=l[2]?()=>{unlockedStep=stepKey(v)+':'+p;drawScreen();go()}:()=>$('next').click();
-  $('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,6000);return true};
-// The colours of the whole page, and the Menu's pickers for colours, themes and boards.
-// the background drives text and panels, the shade drives the track: nothing is plain white
-function applyLook(){
-  const bg=pageBackground(),dark=brightnessOf(bg)<.19,on=dark?'#ffffff':'#12161c',r=document.documentElement.style,th=theme(),lane=themedTrack()?th.lane:greyAt(trackShade()),deep=brightnessOf(lane)<.16,pc=colourSet().colours;
-  const per=Object.fromEntries(pc.flatMap((c,i)=>[['p'+i,c],['t'+i,brightnessOf(c)>.4?'#12161c':'#fff'],['s'+i,brightnessOf(c)>.8?'#12161c':'#fff'],['q'+i,dark?(brightnessOf(c)<.2?mixColours(c,'#ffffff',.35):c):(brightnessOf(c)>.3?mixColours(c,'#000000',.42):c)]]));
-  const card=dark?(bg===BACKGROUNDS[0].colour?'#20252e':mixColours('#1a1e25',bg,.45)):'#eceef1';
-  const t={bg,on,card,ink:dark?'#f3f4f6':'#12161c',line:mixColours(card,dark?'#ffffff':'#000000',dark?.24:.2),go:dark?'#178643':'#13763b',lane,...per,edge:themedTrack()?th.edge:mixColours(lane,deep?'#ffffff':'#000000',deep?.3:.45),cut:brightnessOf(lane)<.3?'#ffffff':'#07090c',hole:themedTrack()?th.hole:brightnessOf(lane)<.055?'#c3cad4':'#07090c'};
-  for(const k in t)r.setProperty('--'+k,t[k]);r.colorScheme=dark?'dark':'light';
-  pc.forEach((c,i)=>pageBody.classList.toggle('lite'+i,brightnessOf(c)>.6));pageBody.classList.toggle('scene',sceneryOn());
-  const cur=S.pal==='own'||S.pal==='theme'?S.pal:Object.hasOwn(COLOUR_SETS,S.pal)?S.pal:'classic';
-  $('pal').innerHTML=[...Object.entries(COLOUR_SETS),['theme',themeColourSet()],['own',{name:'Pick your own',colours:ownColours()}]].map(([id,p])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span>${p.colours.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.name}</button>`).join('');
-  $('ownBox').hidden=cur!=='own';$('ownBox').innerHTML=cur!=='own'?'':sideNumbers().map(p=>`<div class="ownr"><b>${safeText(S.n===4?'Team '+(p+1):playerName(p))}</b>${OWN_COLOURS.map((w,i)=>`<button data-own="${p},${i}" aria-label="${w.name}" aria-pressed="${ownColours()[p]===w.colour}" style="background:${w.colour}"></button>`).join('')}</div>`).join('');
-  $('shp').checked=shapesOn();drawMenuBoard();
-  const tb=h=>Object.entries(THEMES).filter(([,t])=>!!t.holiday===h).map(([id,t])=>`<button data-theme="${id}" aria-pressed="${id===themeId()}"><i style="background:linear-gradient(${id==='classic'?'#14171d,#14171d':t.sky.join(',')})"></i>${t.name}</button>`).join('');$('themes').innerHTML=tb(false);$('hols').innerHTML=tb(true);
-  $('shapeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===boardShape()));$('themeS').textContent=`${th.name}, ${boardShape()==='classic'?'classic board':boardShape()}`;
-  $('shadeL').hidden=$('shade').hidden=themedTrack();
-  const sb=$('sceneB');sb.setAttribute('aria-pressed',sceneryOn());sb.lastChild.textContent=th.sceneryName||'Scenery';sb.firstChild.style.cssText=`background:linear-gradient(${th.sky.join(',')});color:${brightnessOf(th.background)<.19?'#fff':'#12161c'}`;
-  $('shade').value=trackShade();$('shadeS').textContent=trackShade()<30?'very dark':trackShade()<45?'dark gray':trackShade()<62?'gray':trackShade()<80?'light gray':'near white';
-  const hit=BACKGROUNDS.find(l=>l.colour===bg),tick=h=>brightnessOf(h)<.19?'#fff':'#12161c';
-  $('lookS').textContent=sceneryOn()?(th.sceneryName||'Scenery'):hit?hit.name:'Your color';
-  $('looks').querySelectorAll('[data-bg]').forEach(b=>b.setAttribute('aria-pressed',!sceneryOn()&&b.dataset.bg===bg));
-  const own=$('mine'),i=own.querySelector('i');own.setAttribute('aria-pressed',!hit&&!sceneryOn());i.style.cssText=hit||sceneryOn()?'background:conic-gradient(#e33,#fb3,#3b5,#2ad,#63d,#e33)':`background:${bg};color:${tick(bg)}`;
-  $('mix').hidden=sceneryOn()||!!hit&&!mixingColour;$('mixN').textContent=hit?`Starting from ${hit.name}. Slide to change it.`:'Your own color. Slide to change it.';
-  if(!slidingNow)sliderColour=slidersFromColour(bg);
-  const [h,sa,l]=sliderColour,g=f=>`linear-gradient(90deg,${f.map(q=>colourFromSliders(...q)).join()})`;
-  [['mixH',h,g([0,60,120,180,240,300,360].map(x=>[x,Math.max(sa,35),Math.max(l,55)]))],['mixS',sa,g([[h,0,l],[h,50,l],[h,100,l]])],['mixL',l,g([8,54,100].map(x=>[h,sa,x]))]].forEach(([id,x,t])=>{$(id).value=x;$(id).style.setProperty('--g',t)});
-}
-// The Menu: opening it, its little preview board, and the digital-cards choices.
-let sliderColour=[0,0,0],mixingColour=false,slidingNow=false;
-// the little board in the Menu: shows the colours, the track and, when they are on, the peg shapes
-const drawMenuBoard=()=>{const ks=sideNumbers(),at=i=>18+i*11+Math.floor(i/5)*7,row=(y,p,n)=>`<path d="M14 ${y}H326" stroke="var(--edge)" stroke-width="17" stroke-linecap="round"/><path d="M14 ${y}H326" stroke="var(--lane)" stroke-width="15" stroke-linecap="round"/><path d="M14 ${y}H${at(n)}" stroke="var(--p${p})" stroke-width="15" stroke-linecap="round"/>${Array.from({length:25},(_,i)=>`<circle cx="${at(i)}" cy="${y}" r="2.6" fill="var(--hole)"/>`).join('')}<g transform="translate(${at(n)} ${y})">${pegShape(p,shapesOn()?7.5:8,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2"`)}</g>`;
-  $('peek').setAttribute('viewBox',`0 0 340 ${16+ks.length*18}`);$('peek').innerHTML=ks.map(p=>row(17+p*18,p,[9,5,13][p])).join('')};
-const openMenu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guideOn();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('dc').checked=!!S.cards;$('dc').disabled=S.n===4;$('dcs').checked=!!S.cself;$('dcv').checked=!!S.cside;$('dcm').checked=S.cmug!==false;drawMenuChoices();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
-function drawMenuChoices(){const on=cardsOn(),four=S.n===4,P=(sel,v)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===v||b.dataset.seat===v||b.dataset.cnt===v));
-  P('#modeSeg button',on?'dig':'real');document.querySelectorAll('#faceSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.face==='night')===!!S.cnight));{const lp=boardShape()==='loop',inb=$('areaSeg').querySelector('[data-area=in]');inb.disabled=!lp;inb.textContent=lp?'Inside the Loop':'Inside (Loop board only)';document.querySelectorAll('#areaSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.area==='in')===playAreaInLoop()))}P('#seatSeg button',sideBySide()?'side':'table');document.querySelectorAll('#seatSeg button').forEach(b=>b.disabled=false);$('areaSeg').querySelector('[data-area=side]').disabled=false;P('#cntSeg button',S.cself?'self':'app');
-  $('realBox').hidden=on;$('digBox').hidden=!on;$('dcmL').hidden=!S.cself;
-  $('modeN').textContent=four&&!on?'You play with real cards and tap in the points. Partners sit opposite and share a score.':on?(four?'The app deals and pegs the play. Partners sit opposite and share a score.':'The app deals and pegs the play.'):'You play with real cards and tap in the points.';
-  $('exS').textContent=[S.fx!==false&&'effects',S.pacer&&S.n===2&&'pacer',skunkOn()&&'skunk'].filter(Boolean).join(', ')||'all off'}
-// The pad for bigger scores: 10 keys, every number, and the hand counter.
-const openPad=p=>{if(gameNow().won>=0)return openWinSheet(false);padSide=p;$('more').className='c'+p;typedDigits='';startHandCounter(p);$('moreT').textContent=S.n===4?shortName(p)+' team':playerName(p);drawPad();$('more').showModal();fitWords();$({keys:'keys10',all:'grid',cards:'ranks'}[padFace()]).querySelector('button').focus()};
-let padSide=0,typedDigits='';
-let fiveCards=[],slotInUse=0,waitingForSuit=false,handOrCrib='hand',keptStarter={h:'',c:null};
-const firstEmptySlot=()=>{const i=fiveCards.findIndex(c=>!c);return i<0?-1:i};
-const dealKey=()=>S.games.length+':'+gameNow().hand;   // the starter is shared by every hand in a deal, so it is kept until the next one
-function startHandCounter(p){const v=gameNow();fiveCards=[null,null,null,null,keptStarter.h===dealKey()?keptStarter.c:null];slotInUse=0;waitingForSuit=false;handOrCrib=guideOn()&&v.step===v.end&&p===sideOf(v.dealer)?'crib':'hand'}
-const chooseSlot=i=>{slotInUse=i;waitingForSuit=false;drawPad()};
-const enterRank=r=>{if(waitingForSuit){const g=firstEmptySlot();if(g>=0)slotInUse=g}if(slotInUse<0)return;fiveCards[slotInUse]={r,u:-1};waitingForSuit=true;keepStarter();drawPad()};
-const enterSuit=u=>{const c=fiveCards[slotInUse];if(!c)return;c.u=u;keepStarter();const g=firstEmptySlot();if(g>=0)slotInUse=g;waitingForSuit=false;drawPad()};
-const keepStarter=()=>{if(fiveCards[4])keptStarter={h:dealKey(),c:fiveCards[4]}};
-function drawHandCounter(){
-  const full=fiveCards.every(Boolean),t=handPoints(fiveCards,handOrCrib==='crib'),sum=t.reduce((a,x)=>a+x[0],0),cur=fiveCards[slotInUse],left=fiveCards.filter(c=>!c).length;
-  $('slots').innerHTML=fiveCards.map((c,i)=>`<button data-slot="${i}" class="${[c?'full':'',c&&c.u%2===1?'red':'',i===slotInUse?'cur':'',i===4?'st':''].join(' ')}" aria-label="${i===4?'Starter':'Card '+(i+1)}${c?', '+RANKS[c.r]+(c.u>=0?' of '+SUIT_NAMES[c.u]:''):', empty'}">${c?RANKS[c.r]+(c.u>=0?SUIT_MARKS[c.u]:''):i===4?'Starter':'Card '+(i+1)}</button>`).join('');
-  $('ranks').querySelectorAll('button').forEach(b=>{const r=+b.dataset.r,skip=waitingForSuit?-1:slotInUse;b.disabled=fiveCards.filter((c,i)=>c&&c.r===r&&i!==skip).length>3||(waitingForSuit&&!left)});
-  $('suits').querySelectorAll('button').forEach(b=>{const u=+b.dataset.u;b.disabled=!cur||fiveCards.some((c,i)=>i!==slotInUse&&c&&c.r===cur.r&&c.u===u);b.className=(u%2?'red':'')+(cur&&cur.u===u?' on':'')});
-  $('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===handOrCrib));
-  const noSuit=full&&fiveCards.some(c=>c.u<0);
-  $('why').innerHTML=(t.length?t.map(([n,w])=>`<span>${w} <b>(${n})</b></span>`).join(''):full?'<span>No points in this one.</span>':'')+(!full?`<span>${t.length?'So far. ':''}${left===5?'Tap a card’s number. Add its suit to check for a flush and the matching Jack.':left+' to go'}</span>`:noSuit?'<span>Add suits to check for a flush or matching Jack.</span>':'');
-  $('cadd').disabled=!full||!sum;$('cadd').textContent=full?sum?`Add ${sum}`:'Nothing to add':`${5-left} of 5 cards`}
-// the number sheet has two faces, a 10-key pad and a list of every number; the last one used is remembered
-const drawPad=()=>{const all=padFace()==='all',at=gameNow().score[padSide]||0,n=+typedDigits;
-  $('tenkey').hidden=padFace()!=='keys';$('grid').hidden=!all;$('cards').hidden=padFace()!=='cards';$('faces').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===padFace()));if(padFace()==='cards')return drawHandCounter();
-  $('typedN').textContent=typedDigits||'0';$('typedT').textContent=typedDigits?n+at>=GOAL&&!gameNow().out?'makes 121, and wins!':`makes ${at+n}`:`added to ${at}`;
-  $('keys10').querySelectorAll('button').forEach(b=>{const k=b.dataset.d;b.disabled=k==='back'||k==='ok'?!typedDigits:+(typedDigits+k)<1||+(typedDigits+k)>29})};
-const pressPadKey=k=>{const b=$('keys10').querySelector(`[data-d="${k}"]`);if(!b||b.disabled)return;
-  if(k==='ok'){const n=+typedDigits;$('more').close();return add(padSide,n)}
-  typedDigits=k==='back'?typedDigits.slice(0,-1):typedDigits+k;drawPad()};
-// The main screen: each player's panel, the top line, the guide's step, the Menu's lists.
-// ---- panels, steps and sheets ----
-let frameDrawnFor='';
-function drawFrame(){
-  pageBody.dataset.n=S.n;pageBody.dataset.k=sideCount();const sk=S.n+S.pal+shapesOn()+ownColours();if(frameDrawnFor===sk)return;frameDrawnFor=sk;
-  const three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5];
-  const low=three?4:6;$('grid').innerHTML=Array.from({length:30-low},(_,i)=>`<button data-n="${i+low}">${i+low}</button>`).join('');
-  $('pls').innerHTML=sideNumbers().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${PAD_ICON}${three?4:6}+</button></div></section>`).join('');
-  const C=sideColourNames();
-  $('names').innerHTML=[...Array(S.n).keys()].map(i=>`<label class="c${sideOf(i)}" for="n${i}">${S.n===4?`${i+1}. ${C[sideOf(i)]} team`:`${S.n===3?i+1+'. ':''}${C[i]} pegs`}<input id="n${i}" data-name="${i}" maxlength="12" autocomplete="off" value="${safeText(S.names[i])}"></label>`).join('');
-  $('pick').innerHTML=[...Array(S.n).keys()].map(i=>`<button data-deal="${i}" style="background:var(--p${sideOf(i)});color:var(--t${sideOf(i)})"></button>`).join('');
-}
-// long names shrink to fit their button rather than being cut off
-const fitWords=()=>{for(const b of [$('next'),$('nudgeT'),$('moreT'),$('crib').querySelector('b'),...$('pick').children,...document.querySelectorAll('.nm b:not(.d),.nm b.d span')]){if(!b)continue;b.style.fontSize='';let z=parseFloat(getComputedStyle(b).fontSize);while(b.clientWidth&&z>10&&(b.scrollWidth>b.clientWidth||b.scrollHeight>b.clientHeight+1))b.style.fontSize=(z-=1)+'px'}};
-function drawScreen(){showCardTable();
-  cancelAnimationFrame(countUpFrame);drawFrame();if(!S.log.length)keptStarter={h:'',c:null};
-  const v=gameNow(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
-  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${safeText(possessiveName(v.dealer))}<i> crib</i></b>`;
-    const hs=done?null:winningStreak();
-  for(const p of sideNumbers()){
-    const w=gamesWon(p,v),go=v.out?(p===v.champ?'Won at 121':'Counting out'):v.score[p]>=GOAL?'Winner':`${GOAL-v.score[p]} to go`;
-    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${shapeIcon(p)}<span>${safeText(playerName(i))}</span>${CARDS_ICON}</b>`:`<b>${shapeIcon(p)}${safeText(playerName(i))}</b>`).join('');
-    $('o'+p).textContent=v.score[p];$('s'+p).textContent=go+(hs&&hs.p===p?`\n${hs.c} in a row`:w?`\n${w} won`:'');
-    const pl=$('pl'+p);pl.classList.toggle('deal',!pick&&p===sideOf(v.dealer));pl.classList.toggle('rest',!!scoringLock(p,v));pl.classList.toggle('now',!done&&!pick&&guideOn()&&!scoringLock(p,v)&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1);
-    pl.querySelectorAll('.keys button').forEach(b=>{b.disabled=done;b.setAttribute('aria-label',b.dataset.n?`${sideName(p)} plus ${b.dataset.n}`:`${sideName(p)}, ${S.n===3?4:6} points or more`)});
-    pl.querySelector('.who').setAttribute('aria-label',`${sideName(p)}, ${v.score[p]}, ${go}${!pick&&p===sideOf(v.dealer)?', has the crib':''}. Change name`);
+const guideWords = now => {
+  const players = S.n;
+  const two = players === 2;
+  const dealer = playerName(now.dealer);
+  const first = playerName((now.dealer + 1) % players); // sits on the dealer's left: cuts, plays and counts first
+  if (now.step === 0)
+    return [
+      'Who deals first?',
+      two && finishedGames().length
+        ? `${playerName(S.first)} lost the last game, so usually deals first.`
+        : 'Each of you cuts a card. Lowest deals, and ace is low. Then tap who deals.'
+    ];
+  if (now.step === 1) {
+    if (two) return ['Deal', `${dealer} deals 6 cards each, one at a time, starting with ${first}.`];
+    if (players === 3)
+      return [
+        'Deal',
+        `${dealer} deals 5 cards each, starting with ${first}, then 1 card face down for the crib.`
+      ];
+    return ['Deal', `${dealer} deals 5 cards each, one at a time, starting with ${first}.`];
   }
-  // steps
-  const [tt,tp]=done?[v.won===2&&pacerOn()?`${pacerName()} wins`:`${sideName(v.won)} ${S.n===4?'win':'wins'}`,'First to 121. Play again when you’re ready.']:guideOn()||pick?guideWords(v):v.out===1?[`${shortName(v.champ)} won at 121`,'Add the rest of this hand, then tap Final totals.']:standingWords(v);
-  const off=!guideOn()&&!pick;pageBody.classList.toggle('off',off);pageBody.classList.toggle('picking',pick);pageBody.classList.toggle('over',done);$('bar').hidden=$('rulesB').hidden=off;
-  $('nowL').hidden=off||done;$('nowL').textContent=pick?'Before you start':v.out===1?`Counting out, step ${v.step} of ${v.end}`:`Now, step ${v.step} of ${v.end}`;$('then').hidden=off||done||pick;$('then').textContent=thenWords(v);
-  const key=S.games.length+':'+v.hand+':'+v.step;if(stepOnScreen&&key!==stepOnScreen&&!off&&!done){const y=$('say');y.classList.remove('in');void y.offsetWidth;y.classList.add('in')}stepOnScreen=key;
-  $('stepT').textContent=tt;$('stepP').textContent=tp;
-  $('bar').innerHTML=Array.from({length:v.end},(_,i)=>`<div class="${i+1<v.step?'on':i+1===v.step?'cur':''}"><i></i><span>${stepName(i+1,v.end)}</span></div>`).join('');
-  $('pick').hidden=!pick;$('undo').hidden=$('next').hidden=pick;
-  $('pick').querySelectorAll('button').forEach((b,i)=>b.textContent=S.n===2&&!low.matches?playerName(i)+' deals':playerName(i));
-  if(!pick){$('undoT').textContent=last.h?'Undo hand':last.s||last.o?'Back':`Undo +${last.n+(last.x||0)}`;$('undo').setAttribute('aria-label',last.h?'Undo next hand':last.s||last.o?'Back':`Undo ${shortName(last.p)} +${last.n}`)}
-  $('next').textContent=done?'Play again':v.out===1&&!(guideOn()&&v.step<v.end)?'Final totals':guideOn()?nextButtonWords(v):'Next hand';
-  showDistanceToGo(v);if($('menu').open)drawMenuBoard();
-  fitWords();drawRaceView();if(tableOn()&&!cardsOn())drawRealCardsTable();
-  // menu
-  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.n));
-  $('segN').textContent=arm[0]==='c'?`This starts a new game. Tap ${arm[1]} players again to confirm.`:['Tap a name to change it.','Enter names in order around the table, going left.','Go around the table to the left. Partners sit across from each other.'][S.n-2];
-  const pg=finishedGames();
-  $('gamesS').textContent=pg.length?sideNumbers().map(p=>`${shortName(p)}: ${gamesWon(p)}`).join(', '):`none yet with ${S.n}`;
-  $('games').innerHTML=pg.length?`<div id="gameL">${pg.map((x,i)=>{const l=[].concat(x.s).map(Number);return `<button data-g="${S.games.indexOf(x)}"${x.log?'':' disabled'}><span>${i+1}. ${safeText(sideName(x.w))}${S.n!==3&&skunkKind(l[0])?', '+skunkKind(l[0]):''}</span><small>121 to ${l.join(' and ')}${x.log?' ›':''}</small></button>`}).reverse().join('')}</div>`:'<p>Finished games will be listed here.</p>';
-  $('fresh').textContent=arm==='fresh'?'Tap to restart':'Restart game';
-  $('wipe').textContent=arm==='wipe'?'Tap to clear':'Clear wins';
-  $('fresh').disabled=pick;$('wipe').disabled=!S.games.length;
+  if (now.step === 2)
+    return [
+      'Fill the crib',
+      `Keep 4 cards. Each of you puts ${two ? 2 : 1} face down in ${possessiveName(now.dealer)} crib.`
+    ];
+  if (now.step === 3)
+    return [
+      'Turn the starter',
+      `${first} cuts and ${dealer} flips the top card. If it’s a Jack, ${dealer} gets 2.`
+    ];
+  if (now.step === 4) {
+    if (two) return ['Play the cards', `${first} goes first. Take turns, up to 31, and score as you play.`];
+    if (players === 3) {
+      const second = playerName((now.dealer + 2) % players);
+      return [
+        'Play the cards',
+        `${first} goes first, then ${second}, then ${dealer}. Up to 31, scoring as you play.`
+      ];
+    }
+    return ['Play the cards', `${first} goes first, then around to the left. Up to 31, scoring as you play.`];
+  }
+  if (now.step === now.end) {
+    const whoGetsIt = players === 4 ? shortName(sideOf(now.dealer)) : dealer;
+    return ['Count the crib', `Crib plus the starter, all for ${whoGetsIt}. Then ${first} deals.`];
+  }
+  const whoseTurn =
+    now.step === 5
+      ? `${first} counts first`
+      : now.counter === now.dealer
+        ? `Dealer counts ${two ? 'second' : 'last'}`
+        : `${playerName(now.counter)} is next`;
+  const team = players === 4 ? ` Points go to ${shortName(sideOf(now.counter))}.` : '';
+  return [`Count ${possessiveName(now.counter)} hand`, `${whoseTurn}: 4 cards plus the starter.${team}`];
+};
+const standingWords = now => {
+  const best = Math.max(...now.score);
+  const leaders = sideNumbers().filter(side => now.score[side] === best);
+  const nextBest = Math.max(...now.score.filter(score => score < best), 0);
+  let heading;
+  if (leaders.length === 1) heading = `${shortName(leaders[0])} leads by ${best - nextBest}`;
+  else if (leaders.length === sideCount()) heading = `Tied at ${best}`;
+  else heading = `${leaders.map(shortName).join(' and ')} tied at ${best}`;
+  return [heading, `${playerName((now.dealer + 1) % S.n)} plays first and counts first.`];
+};
+const nextButtonWords = now => {
+  if (now.step >= now.end) return 'Next hand';
+  return (
+    ['', 'Done dealing', 'Crib is filled', 'Starter is turned', 'Done playing'][now.step] || 'Done counting'
+  );
+};
+const thenWords = now => {
+  const seatFromDealer = places => (now.dealer + places) % S.n;
+  if (now.step >= now.end)
+    return now.out === 1 ? 'Then: who had the higher total' : `Then: ${playerName(seatFromDealer(1))} deals`;
+  if (now.step < 4) return 'Then: ' + ['', 'fill the crib', 'turn the starter', 'play the cards'][now.step];
+  if (now.step === now.end - 1) return 'Then: count the crib';
+  return `Then: count ${possessiveName(seatFromDealer(now.step - 3))} hand`;
+};
+const stepName = (step, end) => {
+  if (step === 1) return 'Deal';
+  if (step === 2 || step === end) return 'Crib';
+  if (step === 3) return 'Cut';
+  return step === 4 ? 'Play' : 'Count';
+};
+let messageTimer = 0;
+let messageAction = null;
+let stepOnScreen = ''; // the step last drawn, so that a new one can slide in
+let unlockedStep = ''; // the step and side a player has chosen to score in out of turn
+const hideMessage = () => {
+  hideSkunk();
+  clearTimeout(messageTimer);
+  messageAction = null;
+  $('nudge').hidden = true;
+  $('nudgeB').hidden = false;
+  $('nudgeB').textContent = 'Back';
+  $('undo').classList.remove('arm');
+};
+const askIfLocked = (side, scoreIt) => {
+  const now = gameNow();
+  const lock = scoringLock(side, now);
+  if (!lock) return false;
+  const [reason, buttonWords, canUnlock] = lock;
+  hideMessage();
+  $('nudgeT').textContent = reason;
+  $('nudgeB').hidden = !buttonWords;
+  $('nudgeB').textContent = buttonWords;
+  messageAction = canUnlock
+    ? () => {
+        unlockedStep = stepKey(now) + ':' + side;
+        drawScreen();
+        scoreIt();
+      }
+    : () => $('next').click();
+  $('nudge').hidden = false;
+  fitWords();
+  messageTimer = setTimeout(hideMessage, 6000);
+  return true;
+};
+const isDark = colour => brightnessOf(colour) < 0.19; // dark enough for light words on top
+const pressed = (button, isOn) => button.setAttribute('aria-pressed', isOn);
+const pageColours = () => {
+  const background = pageBackground();
+  const dark = isDark(background);
+  const themeRow = theme();
+  const track = themedTrack() ? themeRow.lane : greyAt(trackShade());
+  const trackBrightness = brightnessOf(track);
+  const trackIsDeep = trackBrightness < 0.16;
+  const plainDark = background === BACKGROUNDS[0].colour;
+  const card = dark ? (plainDark ? '#20252e' : mixColours('#1a1e25', background, 0.45)) : '#eceef1';
+  const sides = {};
+  colourSet().colours.forEach((colour, side) => {
+    const brightness = brightnessOf(colour);
+    sides['p' + side] = colour;
+    sides['t' + side] = brightness > 0.4 ? '#12161c' : '#fff';
+    sides['s' + side] = brightness > 0.8 ? '#12161c' : '#fff';
+    if (dark) sides['q' + side] = brightness < 0.2 ? mixColours(colour, '#ffffff', 0.35) : colour;
+    else sides['q' + side] = brightness > 0.3 ? mixColours(colour, '#000000', 0.42) : colour;
+  });
+  return {
+    bg: background,
+    on: dark ? '#ffffff' : '#12161c', // lines and marks on the background
+    card, // panels
+    ink: dark ? '#f3f4f6' : '#12161c', // words
+    line: mixColours(card, dark ? '#ffffff' : '#000000', dark ? 0.24 : 0.2),
+    go: dark ? '#178643' : '#13763b',
+    lane: track,
+    ...sides,
+    edge: themedTrack()
+      ? themeRow.edge
+      : mixColours(track, trackIsDeep ? '#ffffff' : '#000000', trackIsDeep ? 0.3 : 0.45),
+    cut: trackBrightness < 0.3 ? '#ffffff' : '#07090c',
+    hole: themedTrack() ? themeRow.hole : trackBrightness < 0.055 ? '#c3cad4' : '#07090c'
+  };
+};
+const drawColourSetPicker = () => {
+  const chosen =
+    S.pal === 'own' || S.pal === 'theme' || Object.hasOwn(COLOUR_SETS, S.pal) ? S.pal : 'classic';
+  const sets = [
+    ...Object.entries(COLOUR_SETS),
+    ['theme', themeColourSet()],
+    ['own', { name: 'Pick your own', colours: ownColours() }]
+  ];
+  $('pal').innerHTML = sets
+    .map(([id, set]) => {
+      const dots = set.colours.map(colour => `<i style="background:${colour}"></i>`).join('');
+      return `<button data-pal="${id}" aria-pressed="${id === chosen}"><span>${dots}</span>${set.name}</button>`;
+    })
+    .join('');
+  const ownRow = side => {
+    const buttons = OWN_COLOURS.map(
+      ({ name, colour }, index) =>
+        `<button data-own="${side},${index}" aria-label="${name}" aria-pressed="${ownColours()[side] === colour}" style="background:${colour}"></button>`
+    );
+    const whose = safeText(S.n === 4 ? 'Team ' + (side + 1) : playerName(side));
+    return `<div class="ownr"><b>${whose}</b>${buttons.join('')}</div>`;
+  };
+  $('ownBox').hidden = chosen !== 'own';
+  $('ownBox').innerHTML = chosen === 'own' ? sideNumbers().map(ownRow).join('') : '';
+  $('shp').checked = shapesOn();
+};
+const drawThemePicker = () => {
+  const themeButtons = holidays =>
+    Object.entries(THEMES)
+      .filter(([, row]) => !!row.holiday === holidays)
+      .map(([id, row]) => {
+        const sky = id === 'classic' ? '#14171d,#14171d' : row.sky.join(',');
+        return `<button data-theme="${id}" aria-pressed="${id === themeId()}"><i style="background:linear-gradient(${sky})"></i>${row.name}</button>`;
+      })
+      .join('');
+  $('themes').innerHTML = themeButtons(false);
+  $('hols').innerHTML = themeButtons(true);
+  const shape = boardShape();
+  $('shapeSeg')
+    .querySelectorAll('button')
+    .forEach(button => pressed(button, button.dataset.shape === shape));
+  $('themeS').textContent = `${theme().name}, ${shape === 'classic' ? 'classic board' : shape}`;
+};
+const drawShadeSlider = () => {
+  const shade = trackShade();
+  $('shadeL').hidden = $('shade').hidden = themedTrack();
+  $('shade').value = shade;
+  $('shadeS').textContent =
+    shade < 30
+      ? 'very dark'
+      : shade < 45
+        ? 'dark gray'
+        : shade < 62
+          ? 'gray'
+          : shade < 80
+            ? 'light gray'
+            : 'near white';
+};
+const drawBackgroundPicker = () => {
+  const background = pageBackground();
+  const themeRow = theme();
+  const withScenery = sceneryOn();
+  const sceneryName = themeRow.sceneryName || 'Scenery';
+  const row = BACKGROUNDS.find(({ colour }) => colour === background); // undefined: a colour of the player's own
+  const sceneryButton = $('sceneB');
+  pressed(sceneryButton, withScenery);
+  sceneryButton.lastChild.textContent = sceneryName;
+  sceneryButton.firstChild.style.cssText = `background:linear-gradient(${themeRow.sky.join(',')});color:${isDark(themeRow.background) ? '#fff' : '#12161c'}`;
+  $('lookS').textContent = withScenery ? sceneryName : row ? row.name : 'Your color';
+  $('looks')
+    .querySelectorAll('[data-bg]')
+    .forEach(button => pressed(button, !withScenery && button.dataset.bg === background));
+  const ownButton = $('mine');
+  const ownInUse = !row && !withScenery;
+  pressed(ownButton, ownInUse);
+  ownButton.querySelector('i').style.cssText = ownInUse
+    ? `background:${background};color:${isDark(background) ? '#fff' : '#12161c'}`
+    : 'background:conic-gradient(#e33,#fb3,#3b5,#2ad,#63d,#e33)';
+  $('mix').hidden = withScenery || (!!row && !mixingColour);
+  $('mixN').textContent = row
+    ? `Starting from ${row.name}. Slide to change it.`
+    : 'Your own color. Slide to change it.';
+  if (!slidingNow) sliderColour = slidersFromColour(background);
+  const [hue, richness, brightness] = sliderColour;
+  const drawSlider = (id, value, stops) => {
+    const colours = stops.map(stop => colourFromSliders(...stop)).join();
+    $(id).value = value;
+    $(id).style.setProperty('--g', `linear-gradient(90deg,${colours})`);
+  };
+  drawSlider(
+    'mixH',
+    hue,
+    [0, 60, 120, 180, 240, 300, 360].map(stop => [stop, Math.max(richness, 35), Math.max(brightness, 55)])
+  );
+  drawSlider(
+    'mixS',
+    richness,
+    [0, 50, 100].map(stop => [hue, stop, brightness])
+  );
+  drawSlider(
+    'mixL',
+    brightness,
+    [8, 54, 100].map(stop => [hue, richness, stop])
+  );
+};
+const applyLook = () => {
+  const pageStyle = document.documentElement.style;
+  const colours = pageColours();
+  for (const name in colours) pageStyle.setProperty('--' + name, colours[name]);
+  pageStyle.colorScheme = isDark(colours.bg) ? 'dark' : 'light';
+  colourSet().colours.forEach((colour, side) =>
+    pageBody.classList.toggle('lite' + side, brightnessOf(colour) > 0.6)
+  );
+  pageBody.classList.toggle('scene', sceneryOn());
+  drawColourSetPicker();
+  drawMenuBoard();
+  drawThemePicker();
+  drawShadeSlider();
+  drawBackgroundPicker();
+};
+let sliderColour = [0, 0, 0];
+let mixingColour = false;
+let slidingNow = false;
+const drawMenuBoard = () => {
+  const sides = sideNumbers();
+  const holeAt = index => 18 + index * 11 + Math.floor(index / 5) * 7; // a wider gap after every five
+  const row = side => {
+    const y = 17 + side * 18;
+    const peg = holeAt([9, 5, 13][side]);
+    const line = (from, to, colour, width) =>
+      `<path d="M${from} ${y}H${to}" stroke="var(--${colour})" stroke-width="${width}" stroke-linecap="round"/>`;
+    const holes = Array.from(
+      { length: 25 },
+      (_, index) => `<circle cx="${holeAt(index)}" cy="${y}" r="2.6" fill="var(--hole)"/>`
+    );
+    const pegColours = `fill="var(--p${side})" stroke="var(--s${side})" stroke-width="2"`;
+    return (
+      line(14, 326, 'edge', 17) +
+      line(14, 326, 'lane', 15) +
+      line(14, peg, 'p' + side, 15) +
+      holes.join('') +
+      `<g transform="translate(${peg} ${y})">${pegShape(side, shapesOn() ? 7.5 : 8, pegColours)}</g>`
+    );
+  };
+  $('peek').setAttribute('viewBox', `0 0 340 ${16 + sides.length * 18}`);
+  $('peek').innerHTML = sides.map(row).join('');
+};
+const openMenu = player => {
+  for (let index = 0; index < S.n; index++) $('n' + index).value = S.names[index];
+  $('gd').checked = guideOn();
+  $('fx').checked = S.fx !== false;
+  $('sk').checked = skunkOn();
+  $('pc').checked = !!S.pacer;
+  $('pc').disabled = S.n !== 2;
+  $('dc').checked = !!S.cards;
+  $('dc').disabled = S.n === 4;
+  $('dcs').checked = !!S.cself;
+  $('dcv').checked = !!S.cside;
+  $('dcm').checked = S.cmug !== false;
+  drawMenuChoices();
+  $('menu').showModal();
+  $('menu').scrollTop = 0;
+  if (player === undefined) $('menu').querySelector('[data-x]').focus();
+  else {
+    $('n' + player).focus();
+    $('n' + player).select();
+  }
+};
+const drawMenuChoices = () => {
+  const digital = cardsOn();
+  const four = S.n === 4;
+  const choose = (row, kind, chosen) =>
+    document
+      .querySelectorAll(`#${row} button`)
+      .forEach(button => pressed(button, button.dataset[kind] === chosen));
+  choose('modeSeg', 'mode', digital ? 'dig' : 'real');
+  document
+    .querySelectorAll('#faceSeg button')
+    .forEach(button => pressed(button, (button.dataset.face === 'night') === !!S.cnight));
+  const isLoop = boardShape() === 'loop';
+  const insideButton = $('areaSeg').querySelector('[data-area=in]');
+  insideButton.disabled = !isLoop;
+  insideButton.textContent = isLoop ? 'Inside the Loop' : 'Inside (Loop board only)';
+  document
+    .querySelectorAll('#areaSeg button')
+    .forEach(button => pressed(button, (button.dataset.area === 'in') === playAreaInLoop()));
+  $('areaSeg').querySelector('[data-area=side]').disabled = false;
+  choose('seatSeg', 'seat', sideBySide() ? 'side' : 'table');
+  document.querySelectorAll('#seatSeg button').forEach(button => (button.disabled = false));
+  choose('cntSeg', 'cnt', S.cself ? 'self' : 'app');
+  $('realBox').hidden = digital;
+  $('digBox').hidden = !digital;
+  $('dcmL').hidden = !S.cself; // muggins only makes sense when you count yourselves
+  const howYouPlay = digital
+    ? 'The app deals and pegs the play.'
+    : 'You play with real cards and tap in the points.';
+  $('modeN').textContent = howYouPlay + (four ? ' Partners sit opposite and share a score.' : '');
+  $('exS').textContent =
+    [S.fx !== false && 'effects', S.pacer && S.n === 2 && 'pacer', skunkOn() && 'skunk']
+      .filter(Boolean)
+      .join(', ') || 'all off';
+};
+let padSide = 0; // who gets the points
+let typedDigits = '';
+const openPad = side => {
+  if (gameNow().won >= 0) return openWinSheet(false);
+  padSide = side;
+  $('more').className = 'c' + side;
+  typedDigits = '';
+  startHandCounter(side);
+  $('moreT').textContent = S.n === 4 ? shortName(side) + ' team' : playerName(side);
+  drawPad();
+  $('more').showModal();
+  fitWords();
+  const face = { keys: 'keys10', all: 'grid', cards: 'ranks' }[padFace()];
+  $(face).querySelector('button').focus();
+};
+const drawPad = () => {
+  const face = padFace();
+  $('tenkey').hidden = face !== 'keys';
+  $('grid').hidden = face !== 'all';
+  $('cards').hidden = face !== 'cards';
+  $('faces')
+    .querySelectorAll('button')
+    .forEach(button => pressed(button, button.dataset.f === face));
+  if (face === 'cards') return drawHandCounter();
+  const now = gameNow();
+  const score = now.score[padSide] || 0;
+  const points = +typedDigits;
+  $('typedN').textContent = typedDigits || '0';
+  if (!typedDigits) $('typedT').textContent = `added to ${score}`;
+  else if (points + score >= GOAL && !now.out) $('typedT').textContent = 'makes 121, and wins!';
+  else $('typedT').textContent = `makes ${score + points}`;
+  $('keys10')
+    .querySelectorAll('button')
+    .forEach(button => {
+      const key = button.dataset.d;
+      const wouldBe = +(typedDigits + key);
+      button.disabled = key === 'back' || key === 'ok' ? !typedDigits : wouldBe < 1 || wouldBe > 29;
+    });
+};
+const pressPadKey = key => {
+  const button = $('keys10').querySelector(`[data-d="${key}"]`);
+  if (!button || button.disabled) return;
+  if (key === 'ok') {
+    const points = +typedDigits;
+    $('more').close();
+    return add(padSide, points);
+  }
+  typedDigits = key === 'back' ? typedDigits.slice(0, -1) : typedDigits + key;
+  drawPad();
+};
+let fiveCards = [];
+let slotInUse = 0;
+let waitingForSuit = false; // a rank was just tapped: the next rank goes to the next empty place
+let handOrCrib = 'hand';
+let keptStarter = { h: '', c: null }; // h: the deal it belongs to, c: the card
+const firstEmptySlot = () => fiveCards.findIndex(card => !card);
+const dealKey = () => S.games.length + ':' + gameNow().hand;
+const keepStarter = () => {
+  if (fiveCards[4]) keptStarter = { h: dealKey(), c: fiveCards[4] };
+};
+function startHandCounter(side) {
+  const now = gameNow();
+  fiveCards = [null, null, null, null, keptStarter.h === dealKey() ? keptStarter.c : null];
+  slotInUse = 0;
+  waitingForSuit = false;
+  const countingCrib = guideOn() && now.step === now.end && side === sideOf(now.dealer);
+  handOrCrib = countingCrib ? 'crib' : 'hand';
 }
-// The sheet that opens when a game ends, or from the Menu: who won, and the scorecard.
-// the scorecard: opens when a game ends, from the Menu during one, and for past games
-function openScorecard(g,jump){
-  const v=gameNow(),now=!g,won=now?v.won:g.w,score=now?v.snap||v.score:null;
-  $('winSk').hidden=true;
-  if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skunkPicture(low<61?'wink':'sorry',false,low<61?2:1)}
-    const rest=sideNumbers().filter(p=>p!==won),a=p=>{const s=skunkKind(score[p]);return s?`, a ${s}`:''};
-    const pw=won===2&&pacerOn();
-    $('winT').textContent=pw?`${pacerName()} wins!`:S.n===4?`${shortName(won)} team wins!`:`${playerName(won)} wins!`;
-    $('winP').textContent=(pw?sideNumbers().map(p=>`${playerName(p)} ${score[p]}${a(p)}`).join('. ')+'. Nobody takes this one':S.n===3?rest.map(p=>`${playerName(p)} ${score[p]}${a(p)}`).join('. '):`121 to ${score[rest[0]]}${a(rest[0])}`)+(v.out===2?'. Counted out: '+sideNumbers().map(p=>`${shortName(p)} ${v.tot[p]}`).join(', ')+'. '+(()=>{const m=Math.max(...v.tot),top=sideNumbers().filter(p=>v.tot[p]===m);return top.length>1?'Level on total':`${shortName(top[0])} had the higher total`})():'')+'. Games won: '+sideNumbers().map(p=>`${shortName(p)}: ${gamesWon(p,v)}`).join(', ')}
-  else if(now){$('winT').textContent='Scorecard';$('winP').textContent=S.log.length?`Hand ${v.hand}, so far`:'New game'}
-  else if(g.pz){$('winT').textContent='The pacer won';$('winP').textContent=`You finished on ${[].concat(g.s).map(Number).join(' and ')}`}
-  else{$('winT').textContent=`${S.n===4?shortName(g.w)+' team':playerName(g.w)} won`;$('winP').textContent=`121 to ${[].concat(g.s).map(Number).join(' and ')}`}
-  $('card').innerHTML=now?scorecardMarkup(S.log,S.n,S.first):scorecardMarkup(g.log,g.n,g.first||0);
-  $('winB').hidden=!(now&&won>=0);$('keep').hidden=!(now&&won>=0&&won===v.champ&&!v.out&&!(won===2&&pacerOn())&&!(cardsOn()&&S.cg?S.cg.ph==='done'&&!(S.cg.pend||[]).length:guideOn()&&v.step>=v.end));if(!$('win').open)$('win').showModal();$('win').scrollTop=0;if(jump)$('byHand')?.scrollIntoView()}
-function openWinSheet(party=true){const v=gameNow();if(v.won<0||document.querySelector('dialog[open]'))return;openScorecard();if(party&&!v.out)confetti(v.won)}
-// The game and settings kept on the device: a new game, reading a saved one safely, saving.
+const chooseSlot = slot => {
+  slotInUse = slot;
+  waitingForSuit = false;
+  drawPad();
+};
+const goToEmptySlot = () => {
+  const empty = firstEmptySlot();
+  if (empty >= 0) slotInUse = empty;
+};
+const enterRank = rank => {
+  if (waitingForSuit) goToEmptySlot();
+  if (slotInUse < 0) return;
+  fiveCards[slotInUse] = { r: rank, u: -1 };
+  waitingForSuit = true;
+  keepStarter();
+  drawPad();
+};
+const enterSuit = suit => {
+  const card = fiveCards[slotInUse];
+  if (!card) return;
+  card.u = suit;
+  keepStarter();
+  goToEmptySlot();
+  waitingForSuit = false;
+  drawPad();
+};
+function drawHandCounter() {
+  const toGo = fiveCards.filter(card => !card).length;
+  const isFull = !toGo;
+  const ways = handPoints(fiveCards, handOrCrib === 'crib');
+  const total = ways.reduce((sum, [points]) => sum + points, 0);
+  const current = fiveCards[slotInUse];
+  $('slots').innerHTML = fiveCards
+    .map((card, slot) => {
+      const isStarter = slot === 4;
+      const place = isStarter ? 'Starter' : 'Card ' + (slot + 1);
+      const hasSuit = card && card.u >= 0;
+      const classes = [
+        card ? 'full' : '',
+        card && card.u % 2 === 1 ? 'red' : '',
+        slot === slotInUse ? 'cur' : '',
+        isStarter ? 'st' : ''
+      ].join(' ');
+      const spoken = card ? RANKS[card.r] + (hasSuit ? ' of ' + SUIT_NAMES[card.u] : '') : 'empty';
+      const shown = card ? RANKS[card.r] + (hasSuit ? SUIT_MARKS[card.u] : '') : place;
+      return `<button data-slot="${slot}" class="${classes}" aria-label="${place}, ${spoken}">${shown}</button>`;
+    })
+    .join('');
+  $('ranks')
+    .querySelectorAll('button')
+    .forEach(button => {
+      const beingReplaced = waitingForSuit ? -1 : slotInUse;
+      const used = fiveCards.filter(
+        (card, slot) => card && card.r === +button.dataset.r && slot !== beingReplaced
+      ).length;
+      button.disabled = used > 3 || (waitingForSuit && isFull);
+    });
+  $('suits')
+    .querySelectorAll('button')
+    .forEach(button => {
+      const suit = +button.dataset.u;
+      button.disabled =
+        !current ||
+        fiveCards.some((card, slot) => slot !== slotInUse && card && card.r === current.r && card.u === suit);
+      button.className = (suit % 2 ? 'red' : '') + (current && current.u === suit ? ' on' : '');
+    });
+  $('kind')
+    .querySelectorAll('button')
+    .forEach(button => pressed(button, button.dataset.h === handOrCrib));
+  const lines = ways.map(([points, what]) => `<span>${what} <b>(${points})</b></span>`);
+  if (isFull && !ways.length) lines.push('<span>No points in this one.</span>');
+  if (!isFull) {
+    const hint =
+      toGo === 5
+        ? 'Tap a card’s number. Add its suit to check for a flush and the matching Jack.'
+        : toGo + ' to go';
+    lines.push(`<span>${ways.length ? 'So far. ' : ''}${hint}</span>`);
+  } else if (fiveCards.some(card => card.u < 0))
+    lines.push('<span>Add suits to check for a flush or matching Jack.</span>');
+  $('why').innerHTML = lines.join('');
+  $('cadd').disabled = !isFull || !total;
+  if (!isFull) $('cadd').textContent = `${5 - toGo} of 5 cards`;
+  else $('cadd').textContent = total ? `Add ${total}` : 'Nothing to add';
+}
+const seatNumbers = () => [...Array(S.n).keys()];
+let frameDrawnFor = '';
+const drawFrame = () => {
+  pageBody.dataset.n = S.n;
+  pageBody.dataset.k = sideCount();
+  const settings = S.n + S.pal + shapesOn() + ownColours();
+  if (frameDrawnFor === settings) return;
+  frameDrawnFor = settings;
+  const quickPoints = S.n === 3 ? [1, 2, 3] : [1, 2, 3, 4, 5];
+  const padStartsAt = quickPoints.length + 1;
+  $('grid').innerHTML = Array.from({ length: 30 - padStartsAt }, (_, index) => index + padStartsAt)
+    .map(points => `<button data-n="${points}">${points}</button>`)
+    .join('');
+  $('pls').innerHTML = sideNumbers()
+    .map(side => {
+      const buttons = quickPoints.map(
+        points => `<button data-p="${side}" data-n="${points}">+${points}</button>`
+      );
+      return (
+        `<section class="pl" id="pl${side}"><button class="who" data-who="${side}"><span class="nm" id="h${side}"></span>` +
+        `<span class="sub" id="s${side}"></span><span class="sc" id="o${side}"></span></button><div class="keys">${buttons.join('')}` +
+        `<button class="pad" data-p="${side}" data-more>${PAD_ICON}${padStartsAt}+</button></div></section>`
+      );
+    })
+    .join('');
+  const colourNames = sideColourNames();
+  $('names').innerHTML = seatNumbers()
+    .map(seat => {
+      const side = sideOf(seat);
+      let label = `${colourNames[seat]} pegs`;
+      if (S.n === 3) label = `${seat + 1}. ${label}`;
+      if (S.n === 4) label = `${seat + 1}. ${colourNames[side]} team`;
+      return `<label class="c${side}" for="n${seat}">${label}<input id="n${seat}" data-name="${seat}" maxlength="12" autocomplete="off" value="${safeText(S.names[seat])}"></label>`;
+    })
+    .join('');
+  $('pick').innerHTML = seatNumbers()
+    .map(
+      seat =>
+        `<button data-deal="${seat}" style="background:var(--p${sideOf(seat)});color:var(--t${sideOf(seat)})"></button>`
+    )
+    .join('');
+};
+const fitWords = () => {
+  const places = [
+    $('next'),
+    $('nudgeT'),
+    $('moreT'),
+    $('crib').querySelector('b'),
+    ...$('pick').children,
+    ...document.querySelectorAll('.nm b:not(.d),.nm b.d span')
+  ];
+  for (const place of places) {
+    if (!place) continue;
+    place.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(place).fontSize);
+    const isTooBig = () =>
+      place.scrollWidth > place.clientWidth || place.scrollHeight > place.clientHeight + 1;
+    while (place.clientWidth && size > 10 && isTooBig()) {
+      size -= 1;
+      place.style.fontSize = size + 'px';
+    }
+  }
+};
+const drawTopLine = (now, pickingDealer) => {
+  if (pickingDealer) $('handN').textContent = 'New game';
+  else $('handN').textContent = now.out === 1 ? 'Counting out' : 'Hand ' + now.hand;
+  $('crib').hidden = pickingDealer;
+  $('crib').className = 'c' + sideOf(now.dealer);
+  $('crib').innerHTML = `${CARDS_ICON}<b>${safeText(possessiveName(now.dealer))}<i> crib</i></b>`;
+};
+const drawPlayerPanel = (side, now, pickingDealer, streak) => {
+  const isDone = now.won >= 0;
+  const hasCrib = !pickingDealer && side === sideOf(now.dealer);
+  const mayScore = other => !scoringLock(other, now);
+  $('h' + side).innerHTML = (S.n === 4 ? [side, side + 2] : [side])
+    .map(seat => {
+      const name = safeText(playerName(seat));
+      return !pickingDealer && seat === now.dealer
+        ? `<b class="d">${shapeIcon(side)}<span>${name}</span>${CARDS_ICON}</b>`
+        : `<b>${shapeIcon(side)}${name}</b>`;
+    })
+    .join('');
+  let toGo = `${GOAL - now.score[side]} to go`;
+  if (now.out) toGo = side === now.champ ? 'Won at 121' : 'Counting out';
+  else if (now.score[side] >= GOAL) toGo = 'Winner';
+  const games = gamesWon(side, now);
+  let secondLine = games ? `\n${games} won` : '';
+  if (streak && streak.p === side) secondLine = `\n${streak.c} in a row`;
+  $('o' + side).textContent = now.score[side];
+  $('s' + side).textContent = toGo + secondLine;
+  const panel = $('pl' + side);
+  const onlyOneMayScore = mayScore(side) && sideNumbers().filter(mayScore).length === 1;
+  panel.classList.toggle('deal', hasCrib);
+  panel.classList.toggle('rest', !mayScore(side));
+  panel.classList.toggle('now', !isDone && !pickingDealer && guideOn() && onlyOneMayScore);
+  panel.querySelectorAll('.keys button').forEach(button => {
+    const points = button.dataset.n;
+    button.disabled = isDone;
+    button.setAttribute(
+      'aria-label',
+      points ? `${sideName(side)} plus ${points}` : `${sideName(side)}, ${S.n === 3 ? 4 : 6} points or more`
+    );
+  });
+  panel
+    .querySelector('.who')
+    .setAttribute(
+      'aria-label',
+      `${sideName(side)}, ${now.score[side]}, ${toGo}${hasCrib ? ', has the crib' : ''}. Change name`
+    );
+};
+const middleWords = (now, pickingDealer) => {
+  if (now.won >= 0) {
+    const winner =
+      now.won === 2 && pacerOn()
+        ? `${pacerName()} wins`
+        : `${sideName(now.won)} ${S.n === 4 ? 'win' : 'wins'}`;
+    return [winner, 'First to 121. Play again when you’re ready.'];
+  }
+  if (guideOn() || pickingDealer) return guideWords(now);
+  if (now.out === 1)
+    return [`${shortName(now.champ)} won at 121`, 'Add the rest of this hand, then tap Final totals.'];
+  return standingWords(now);
+};
+const drawStep = (now, pickingDealer) => {
+  const isDone = now.won >= 0;
+  const guideIsOff = !guideOn() && !pickingDealer;
+  const [heading, explanation] = middleWords(now, pickingDealer);
+  pageBody.classList.toggle('off', guideIsOff);
+  pageBody.classList.toggle('picking', pickingDealer);
+  pageBody.classList.toggle('over', isDone);
+  $('bar').hidden = $('rulesB').hidden = guideIsOff;
+  const stepOf = `step ${now.step} of ${now.end}`;
+  $('nowL').hidden = guideIsOff || isDone;
+  if (pickingDealer) $('nowL').textContent = 'Before you start';
+  else $('nowL').textContent = now.out === 1 ? `Counting out, ${stepOf}` : `Now, ${stepOf}`;
+  $('then').hidden = guideIsOff || isDone || pickingDealer;
+  $('then').textContent = thenWords(now);
+  const step = S.games.length + ':' + now.hand + ':' + now.step;
+  if (stepOnScreen && step !== stepOnScreen && !guideIsOff && !isDone) {
+    const words = $('say');
+    words.classList.remove('in');
+    void words.offsetWidth;
+    words.classList.add('in');
+  }
+  stepOnScreen = step;
+  $('stepT').textContent = heading;
+  $('stepP').textContent = explanation;
+  $('bar').innerHTML = Array.from({ length: now.end }, (_, index) => {
+    const isPast = index + 1 < now.step;
+    const isCurrent = index + 1 === now.step;
+    return `<div class="${isPast ? 'on' : isCurrent ? 'cur' : ''}"><i></i><span>${stepName(index + 1, now.end)}</span></div>`;
+  }).join('');
+};
+const drawStepButtons = (now, pickingDealer) => {
+  $('pick').hidden = !pickingDealer;
+  $('undo').hidden = $('next').hidden = pickingDealer;
+  $('pick')
+    .querySelectorAll('button')
+    .forEach((button, seat) => {
+      const roomForMore = S.n === 2 && !heldSideways.matches;
+      button.textContent = playerName(seat) + (roomForMore ? ' deals' : '');
+    });
+  if (!pickingDealer) {
+    const last = S.log[S.log.length - 1];
+    const isStep = last.s || last.o;
+    let words = `Undo +${last.n + (last.x || 0)}`;
+    let spoken = `Undo ${shortName(last.p)} +${last.n}`;
+    if (last.h) [words, spoken] = ['Undo hand', 'Undo next hand'];
+    else if (isStep) [words, spoken] = ['Back', 'Back'];
+    $('undoT').textContent = words;
+    $('undo').setAttribute('aria-label', spoken);
+  }
+  const stepsLeft = guideOn() && now.step < now.end;
+  if (now.won >= 0) $('next').textContent = 'Play again';
+  else if (now.out === 1 && !stepsLeft) $('next').textContent = 'Final totals';
+  else $('next').textContent = guideOn() ? nextButtonWords(now) : 'Next hand';
+};
+const drawMenuLists = pickingDealer => {
+  document.querySelectorAll('#seg button').forEach(button => pressed(button, +button.dataset.c === S.n));
+  $('segN').textContent =
+    armedButton[0] === 'c'
+      ? `This starts a new game. Tap ${armedButton[1]} players again to confirm.`
+      : [
+          'Tap a name to change it.',
+          'Enter names in order around the table, going left.',
+          'Go around the table to the left. Partners sit across from each other.'
+        ][S.n - 2];
+  const games = finishedGames();
+  $('gamesS').textContent = games.length
+    ? sideNumbers()
+        .map(side => `${shortName(side)}: ${gamesWon(side)}`)
+        .join(', ')
+    : `none yet with ${S.n}`;
+  const gameButton = (game, index) => {
+    const losers = [].concat(game.s).map(Number);
+    const skunk = S.n !== 3 && skunkKind(losers[0]) ? ', ' + skunkKind(losers[0]) : '';
+    return (
+      `<button data-g="${S.games.indexOf(game)}"${game.log ? '' : ' disabled'}><span>${index + 1}. ${safeText(sideName(game.w))}${skunk}</span>` +
+      `<small>121 to ${losers.join(' and ')}${game.log ? ' ›' : ''}</small></button>`
+    );
+  };
+  $('games').innerHTML = games.length
+    ? `<div id="gameL">${games.map(gameButton).reverse().join('')}</div>`
+    : '<p>Finished games will be listed here.</p>';
+  $('fresh').textContent = armedButton === 'fresh' ? 'Tap to restart' : 'Restart game';
+  $('wipe').textContent = armedButton === 'wipe' ? 'Tap to clear' : 'Clear wins';
+  $('fresh').disabled = pickingDealer;
+  $('wipe').disabled = !S.games.length;
+};
+const drawScreen = () => {
+  showCardTable(); // first, because it settles where the board goes
+  cancelAnimationFrame(countUpFrame);
+  drawFrame();
+  const pickingDealer = !S.log.length;
+  if (pickingDealer) keptStarter = { h: '', c: null };
+  const now = gameNow();
+  const streak = now.won >= 0 ? null : winningStreak();
+  drawTopLine(now, pickingDealer);
+  for (const side of sideNumbers()) drawPlayerPanel(side, now, pickingDealer, streak);
+  drawStep(now, pickingDealer);
+  drawStepButtons(now, pickingDealer);
+  showDistanceToGo(now);
+  if ($('menu').open) drawMenuBoard();
+  fitWords();
+  drawRaceView();
+  if (tableOn() && !cardsOn()) drawRealCardsTable(); // copies words from the parts drawn above
+  drawMenuLists(pickingDealer);
+};
+const andJoin = scores => [].concat(scores).map(Number).join(' and ');
+const resultWords = (now, score, pacerWon) => {
+  const sides = sideNumbers();
+  const losers = sides.filter(side => side !== now.won);
+  const skunk = side => {
+    const kind = skunkKind(score[side]);
+    return kind ? `, a ${kind}` : '';
+  };
+  const scoreOf = side => `${playerName(side)} ${score[side]}${skunk(side)}`;
+  const parts = [];
+  if (pacerWon) parts.push(...sides.map(scoreOf), 'Nobody takes this one');
+  else if (S.n === 3) parts.push(...losers.map(scoreOf));
+  else parts.push(`121 to ${score[losers[0]]}${skunk(losers[0])}`);
+  if (now.out === 2) {
+    const best = Math.max(...now.tot);
+    const highest = sides.filter(side => now.tot[side] === best);
+    parts.push('Counted out: ' + sides.map(side => `${shortName(side)} ${now.tot[side]}`).join(', '));
+    parts.push(highest.length > 1 ? 'Level on total' : `${shortName(highest[0])} had the higher total`);
+  }
+  parts.push('Games won: ' + sides.map(side => `${shortName(side)}: ${gamesWon(side, now)}`).join(', '));
+  return parts.join('. ');
+};
+const canCountOut = now => {
+  const playerWon = now.won >= 0 && now.won === now.champ && !(now.won === 2 && pacerOn());
+  if (!playerWon || now.out) return false;
+  const handIsFinished =
+    cardsOn() && S.cg
+      ? S.cg.ph === 'done' && !(S.cg.pend || []).length // pend: points held back when the game was won
+      : guideOn() && now.step >= now.end;
+  return !handIsFinished;
+};
+const openScorecard = (pastGame, toHands) => {
+  const now = gameNow();
+  const justWon = !pastGame && now.won >= 0;
+  $('winSk').hidden = true;
+  if (justWon) {
+    const score = now.snap || now.score; // as it was at 121, if the hand was counted out after that
+    const lowest = Math.min(...score);
+    if (skunkOn() && lowest < 91) {
+      const isDouble = lowest < 61;
+      $('winSk').hidden = false;
+      $('winSk').innerHTML = skunkPicture(isDouble ? 'wink' : 'sorry', false, isDouble ? 2 : 1);
+    }
+    const pacerWon = now.won === 2 && pacerOn();
+    const winner = pacerWon ? pacerName() : S.n === 4 ? `${shortName(now.won)} team` : playerName(now.won);
+    $('winT').textContent = `${winner} wins!`;
+    $('winP').textContent = resultWords(now, score, pacerWon);
+  } else if (!pastGame) {
+    $('winT').textContent = 'Scorecard';
+    $('winP').textContent = S.log.length ? `Hand ${now.hand}, so far` : 'New game';
+  } else if (pastGame.pz) {
+    $('winT').textContent = 'The pacer won';
+    $('winP').textContent = `You finished on ${andJoin(pastGame.s)}`;
+  } else {
+    const winner = S.n === 4 ? shortName(pastGame.w) + ' team' : playerName(pastGame.w);
+    $('winT').textContent = `${winner} won`;
+    $('winP').textContent = `121 to ${andJoin(pastGame.s)}`;
+  }
+  $('card').innerHTML = pastGame
+    ? scorecardMarkup(pastGame.log, pastGame.n, pastGame.first || 0)
+    : scorecardMarkup(S.log, S.n, S.first);
+  $('winB').hidden = !justWon;
+  $('keep').hidden = !(justWon && canCountOut(now));
+  if (!$('win').open) $('win').showModal();
+  $('win').scrollTop = 0;
+  if (toHands) $('byHand')?.scrollIntoView();
+};
+const openWinSheet = (party = true) => {
+  const now = gameNow();
+  if (now.won < 0 || document.querySelector('dialog[open]')) return;
+  openScorecard();
+  if (party && !now.out) confetti(now.won);
+};
 const KEY='cribbage-board-v1';   // where the game is kept on a device
-// log entries: {p:side,n:points} for a score, {s:1} for the next step, {h:1} for the next hand
-// seats go clockwise; with 4 players seats 0 and 2 are the red side, 1 and 3 the blue side
 const newGame=()=>({n:2,v:5,pal:'theme',theme:'game',shape:'loop',scene:true,cself:true,bg:'#14171d',names:['Player 1','Player 2','Player 3','Player 4'],games:[],log:[],first:0});
 let S=newGame();
 const valid=d=>!!d&&typeof d==='object'&&Array.isArray(d.names)&&d.names.length>=2&&Array.isArray(d.log)&&Array.isArray(d.games);
-// ---- reading a saved game ----
-// Each part is checked on its own. What is sound is kept. What is not goes back to its default, and `mended` says what
-// was put right, so the page can tell the player. A game is never thrown away because one part of it cannot be read.
 let mended=[];
-// one entry in the list of taps: the next step, the next hand, counting out, or points for a side
 const soundTap=(e,tracks)=>!!e&&typeof e==='object'&&(e.s===1||e.h===1||e.o===1||e.o===2||
   (Number.isInteger(e.p)&&e.p>=0&&e.p<tracks&&Number.isFinite(e.n)&&e.n>=0&&(e.x===undefined||Number.isFinite(e.x))));
 const soundTaps=(log,tracks)=>Array.isArray(log)&&log.every(e=>soundTap(e,tracks));
-// a finished game: who won, the players, the loser's score. Its own taps are kept only if every one can be read
 const soundGame=g=>!!g&&typeof g==='object'&&[0,1,2].includes(g.w)&&[undefined,2,3,4].includes(g.n)&&[].concat(g.s).every(Number.isFinite);
-// the card table: the right number of hands, every card a card, and the parts each stage of a hand needs
 const soundCards=(g,players)=>{
   const cardList=a=>Array.isArray(a)&&a.every(c=>Number.isInteger(c)&&c>=0&&c<52),perSeat=a=>Array.isArray(a)&&a.length===players;
   if(!g||typeof g!=='object'||g.n!==players||!['crib','cut','play','count','done'].includes(g.ph))return false;
@@ -4358,9 +4519,8 @@ const adopt=d=>{S=d;mended=[];if(S.cself===undefined)S.cself=true;if(!S.v){S.v=5
     const lastHand=S.log.map(e=>!!e.h).lastIndexOf(true);S.log=lastHand<0?[{s:1},{s:1}]:[...S.log.slice(0,lastHand+1),{s:1}];S.cg=null;mended.push('The cards could not be read, so this hand is dealt again.')}
   else if(!S.cards&&S.cg)S.cg=null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-// What changes the game: points, undo, play again, a new number of players. Every change saves, redraws and moves the pegs.
-let arm='',armT=0;
-const setArm=id=>{clearTimeout(armT);arm=id;if(id)armT=setTimeout(()=>{arm='';drawScreen()},4000)};
+let armedButton='',armT=0;
+const armButton=id=>{clearTimeout(armT);armedButton=id;if(id)armT=setTimeout(()=>{armedButton='';drawScreen()},4000)};
 const change=land=>{hideMessage();save();drawScreen();movePegs(true,()=>{land?.();openWinSheet()})};
 const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shakeBoard(e.n);puffAtPeg(p);if(line)showSkunk(p,line,'','open',true,2800);else warnOfSkunk()});
   const w=gameNow();flyPoints(from,p,e.n);countUpScore(p,v.score[p],w.score[p]);
@@ -4373,9 +4533,7 @@ const undo=()=>{$('win').close();if(cardsOn()&&S.cg)return cgUndo();S.log.pop();
 const again=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
   const pw=v.won===2&&pacerOn();S.games.push(pw?{w:2,pz:1,n:2,s:[...fin],first:S.first,log:S.log}:{w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
   S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];change()};
-const seats=c=>{if(c===S.n)return;if(S.log.length&&arm!=='c'+c){setArm('c'+c);return drawScreen()}setArm('');S.n=c;S.first=0;S.log=[];change()};
-// Digital cards: the deal, the crib, the cut, playing a card, go, counting, the next hand, and its own undo.
-// ---- digital cards: one device lies on the table, each hand sits face down at its player's edge ----
+const seats=c=>{if(c===S.n)return;if(S.log.length&&armedButton!=='c'+c){armButton('c'+c);return drawScreen()}armButton('');S.n=c;S.first=0;S.log=[];change()};
 let cardUndoList=[],peekingUntil={},cgTap=[0,''],seatRotation=[0,0,0],seatShowsNumbers={},cgPend=0,panelPlace=null,seatShowsCards={},boardPlace=[0,0,0,0],toolsOpen=false,extraHeightFor='',extraSeatHeight=0,redrawingTaller=false,cgDown=null,cgPadP=0,cgPadV='';
 function cgDeal(){
   const d=[...Array(52).keys()],r=new Uint32Array(52);crypto.getRandomValues(r);for(let i=51;i>0;i--){const j=r[i]%(i+1);[d[i],d[j]]=[d[j],d[i]]}
@@ -4420,12 +4578,10 @@ function cgCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return
   if(g.ph==='count'||g.ph==='done')return;
   if(g.ph==='crib'&&g.sel[p].includes(c)){cgPend=setTimeout(()=>{if(S.cg&&cardsOn()){later(1000);drawCardTable()}},330);return}
   later(1000);el.classList.add('pk')}
-// Buttons that are made once from the tables when the page opens.
 $('looks').innerHTML=`<button id="sceneB"><i>${TICK_ICON}</i><span>Scenery</span></button>`+BACKGROUNDS.map(({name:n,colour:h})=>`<button data-bg="${h}"><i style="background:${h};color:${brightnessOf(h)<.19?'#fff':'#12161c'}">${TICK_ICON}</i>${n}</button>`).join('')+`<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
 $('ranks').innerHTML=RANKS.slice(1).map((t,i)=>`<button data-r="${i+1}">${t}</button>`).join('');
 $('suits').innerHTML=SUIT_MARKS.map((p,i)=>`<button data-u="${i}" class="${i%2?'red':''}" aria-label="${SUIT_NAMES[i]}">${p}</button>`).join('');
 $('keys10').innerHTML=[1,2,3,4,5,6,7,8,9,'back',0,'ok'].map(k=>`<button data-d="${k}"${k==='back'?' aria-label="Erase"':k==='ok'?' aria-label="Add points"':''}>${k==='back'?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5H9l-6.5 7L9 19h11.5A1.5 1.5 0 0 0 22 17.5v-11A1.5 1.5 0 0 0 20.5 5z"/><path d="m17 9.5-5 5M12 9.5l5 5"/></svg>`:k==='ok'?TICK_ICON:k}</button>`).join('');
-// What each tap, key and switch does on the main screen, the pad and the Menu.
 $('cadd').onclick=()=>{const n=handPoints(fiveCards,handOrCrib==='crib').reduce((a,x)=>a+x[0],0);$('more').close();add(padSide,n,handOrCrib==='crib'?'crib':'hands')};
 document.addEventListener('keydown',e=>{if(!$('more').open||padFace()!=='keys'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='Enter'?(typedDigits&&!e.target.closest('#faces,[data-x]')?'ok':''):e.key==='Backspace'?'back':/^[0-9]$/.test(e.key)?e.key:'';if(k){e.preventDefault();pressPadKey(k)}});
 document.addEventListener('click',e=>{
@@ -4450,7 +4606,6 @@ document.addEventListener('click',e=>{
   else if(t.n){if(t.p&&askIfLocked(+t.p,()=>add(+t.p,+t.n,'',b)))return;if(t.p)padSide=+t.p;$('more').close();add(padSide,+t.n,'',b)}
 });
 $('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target.value;save();drawScreen();movePegs(false,afterMove)});
-// taking something back needs two taps: the first asks, the second (on either button) does it
 $('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();const l=S.log[S.log.length-1];if(!l)return;hideMessage();$('undo').classList.add('arm');
   $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,5000)};$('winU').onclick=undo;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)cgSnap();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>add(p,n,k))}change()};$('again').onclick=again;$('open').onclick=()=>openMenu();
 $('next').onclick=()=>{const v=gameNow();if(v.won>=0)return again();const next=guideOn()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missedCount(v);if(next.h&&pacerOn())next.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(next);change();
@@ -4470,7 +4625,7 @@ $('shp').onchange=e=>{S.shapes=e.target.checked;save();applyLook();drawScreen();
 const rules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
 $('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openScorecard()};
 $('gd').onchange=e=>{S.guide=e.target.checked;save();drawScreen()};
-const twice=(id,fn)=>$(id).onclick=()=>{if(arm===id){setArm('');fn()}else setArm(id);drawScreen()};
+const twice=(id,fn)=>$(id).onclick=()=>{if(armedButton===id){armButton('');fn()}else armButton(id);drawScreen()};
 twice('fresh',()=>{S.log=[];$('menu').close();change()});
 twice('wipe',()=>{S.games=S.games.filter(g=>(g.n||2)!==S.n);save()});
 applyLook();
@@ -4478,17 +4633,14 @@ $('shade').oninput=e=>{S.shade=+e.target.value;save();applyLook()};
 $('mine').onclick=()=>{mixingColour=true;applyLook();$('mix').scrollIntoView({block:'nearest'})};
 $('menu').addEventListener('close',()=>{mixingColour=false;applyLook()});
 ['mixH','mixS','mixL'].forEach((id,i)=>$(id).oninput=e=>{sliderColour[i]=+e.target.value;S.bg=colourFromSliders(...sliderColour);save();slidingNow=true;applyLook();slidingNow=false});
-// full screen is the same screen without the browser around it; hidden where the browser or app has none
 const showFull=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})}catch(e){$('full').hidden=true}};
 document.addEventListener('fullscreenchange',showFull);showFull();
-// phone held sideways: the header's buttons join the Next row
-const low=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
-const place=()=>{const L=low.matches;if(drawnBoard)drawScreen();
+const heldSideways=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
+const place=()=>{const L=heldSideways.matches;if(drawnBoard)drawScreen();
   if(L){$('top').append($('status'),$('tools'));$('tools').prepend($('undo'),$('rulesB'))}
   else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}boardIsWide=null};
-low.addEventListener('change',place);place();
-// What each tap does on the card table.
+heldSideways.addEventListener('change',place);place();
 $('menu').addEventListener('click',e=>{const ab=e.target.closest('[data-area]');if(ab){if(ab.disabled)return;S[S.cards?'cin':'rin']=ab.dataset.area==='in';save();drawScreen();return drawMenuChoices()}
   const fb=e.target.closest('[data-face]');if(fb){S.cnight=fb.dataset.face==='night';save();drawScreen();return drawMenuChoices()}
   const b=e.target.closest('[data-mode],[data-seat],[data-cnt]');if(!b||b.disabled)return;const t=b.dataset,set=(id,v)=>{const c=$(id);if(c.checked!==v){c.checked=v;c.onchange({target:c})}};
@@ -4506,8 +4658,6 @@ const cgClick=e=>{if(e.target.closest('[data-real]'))return;e.stopPropagation();
   else if(a==='pad'){cgPadP=+x;cgPadV='';$('cgPadT').textContent=`${playerName(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${seatRotation[+x]}deg)`;d.showModal()}};
 $('tbl').addEventListener('click',cgClick);$('cgMid').addEventListener('click',cgClick);$('cgTools').addEventListener('click',cgClick);
 document.addEventListener('click',e=>{if(toolsOpen&&!e.target.closest('#cgTools')){toolsOpen=false;if(cardsOn())drawCardTable();else if(tableOn())drawRealCardsTable()}},true);
-// Show: a press brings up the small numbers; held for three seconds the cards turn over and stay until Show is tapped again.
-// Passing the phone (side by side), a player's cards turn back down when their move ends; once they have held Show this game, a tap is enough next time.
 $('tbl').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(!h||h.disabled)return;e.preventDefault();const p=+h.dataset.hold;clearTimeout(cgDown?.T);
   if(seatShowsCards[p]){seatShowsCards[p]=0;return drawCardTable()}
   seatShowsNumbers={[p]:1};$('seat'+p).classList.add('nums');
@@ -4518,12 +4668,9 @@ addEventListener('resize',()=>{if(cardsOn())drawCardTable();else if(tableOn())dr
 $('cgPad').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('cgPad'))return $('cgPad').close();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
   if(k==='ok'){$('cgPad').close();const g=S.cg;if(!g||g.ph!=='count')return;cgSnap();g.chk={x:+cgPadV||0};g.msg=`${shortName(whoCounts())} says ${g.chk.x}.`;if(S.cmug===false){cardUndoList.pop();return cgOpen()}save();return drawCardTable()}
   cgPadV=k==='b'?cgPadV.slice(0,-1):(cgPadV+k).slice(0,2);if(+cgPadV>29)cgPadV='29';$('cgPadN').textContent=cgPadV||'0'});
-// The version, installing as an app, and checking for an update.
-// ---- install as an app (only on the hosted page, where the manifest and offline worker live) ----
-const BUILD='2026-12-28 m';
+const BUILD='2026-12-28 n';
 {const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
-  // the page is one file, so the newest version is whatever the site serves now; the game and settings live in this browser and are untouched by a reload
   if(live){$('upd').hidden=$('ver').hidden=false;$('ver').textContent='Version '+BUILD;
     $('upd').onclick=async()=>{say('Checking…');try{const t=await (await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
         if(m&&m[1]!==BUILD){say('Found version '+m[1]+'. Updating…');try{(await navigator.serviceWorker?.getRegistration())?.update()}catch(e){}setTimeout(()=>location.reload(),600)}else say('You have the latest version.')}
@@ -4534,7 +4681,6 @@ const BUILD='2026-12-28 m';
   addEventListener('appinstalled',()=>{ask=null;b.hidden=true;say('Installed. Look for Cribbage on your home screen.')});
   b.onclick=async()=>{if(ask){const e=ask;ask=null;e.prompt();const r=await e.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')b.hidden=true;else ask=e}
     else say(ios?'On iPhone or iPad: open this page in Safari, tap the Share button, then “Add to Home Screen”.':'Open your browser’s menu and choose “Install app” or “Add to Home screen”.')}}
-// Start-up: read what is saved, draw, and tell the player if something had to be put right. Stays last.
 const hot=window.claude?.hot;
 const start=d=>{
   let raw=null;

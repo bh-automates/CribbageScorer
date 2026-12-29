@@ -1,25 +1,137 @@
 // The guide's words for each step, and the small bar that asks or explains.
-function guideWords(v){
-  const n=S.n,D=playerName(v.dealer),L=playerName((v.dealer+1)%n),Ds=possessiveName(v.dealer),s=v.step,two=n===2;
-  if(s===0)return ['Who deals first?',two&&finishedGames().length?`${playerName(S.first)} lost the last game, so usually deals first.`:'Each of you cuts a card. Lowest deals, and ace is low. Then tap who deals.'];
-  if(s===1)return ['Deal',two?`${D} deals 6 cards each, one at a time, starting with ${L}.`:n===3?`${D} deals 5 cards each, starting with ${L}, then 1 card face down for the crib.`:`${D} deals 5 cards each, one at a time, starting with ${L}.`];
-  if(s===2)return ['Fill the crib',`Keep 4 cards. Each of you puts ${two?2:1} face down in ${Ds} crib.`];
-  if(s===3)return ['Turn the starter',`${L} cuts and ${D} flips the top card. If it’s a Jack, ${D} gets 2.`];
-  if(s===4)return ['Play the cards',two?`${L} goes first. Take turns, up to 31, and score as you play.`:n===3?`${L} goes first, then ${playerName((v.dealer+2)%n)}, then ${D}. Up to 31, scoring as you play.`:`${L} goes first, then around to the left. Up to 31, scoring as you play.`];
-  const team=n===4?` Points go to ${shortName(sideOf(v.counter))}.`:'';
-  if(s===v.end)return ['Count the crib',`Crib plus the starter, all for ${n===4?shortName(sideOf(v.dealer)):D}. Then ${L} deals.`];
-  return [`Count ${possessiveName(v.counter)} hand`,(s===5?`${L} counts first`:v.counter===v.dealer?`Dealer counts ${two?'second':'last'}`:`${playerName(v.counter)} is next`)+': 4 cards plus the starter.'+team]}
+// `now` is always the game as it stands, from gameNow().
+
+// what to do in this step, as [heading, explanation]. Step 0 is before a dealer is picked, steps 1 to 4 are the same for
+// everyone, then there is one step for each hand counted and the last is the crib
+const guideWords = now => {
+  const players = S.n;
+  const two = players === 2;
+  const dealer = playerName(now.dealer);
+  const first = playerName((now.dealer + 1) % players); // sits on the dealer's left: cuts, plays and counts first
+  if (now.step === 0)
+    return [
+      'Who deals first?',
+      two && finishedGames().length
+        ? `${playerName(S.first)} lost the last game, so usually deals first.`
+        : 'Each of you cuts a card. Lowest deals, and ace is low. Then tap who deals.'
+    ];
+  if (now.step === 1) {
+    if (two) return ['Deal', `${dealer} deals 6 cards each, one at a time, starting with ${first}.`];
+    if (players === 3)
+      return [
+        'Deal',
+        `${dealer} deals 5 cards each, starting with ${first}, then 1 card face down for the crib.`
+      ];
+    return ['Deal', `${dealer} deals 5 cards each, one at a time, starting with ${first}.`];
+  }
+  if (now.step === 2)
+    return [
+      'Fill the crib',
+      `Keep 4 cards. Each of you puts ${two ? 2 : 1} face down in ${possessiveName(now.dealer)} crib.`
+    ];
+  if (now.step === 3)
+    return [
+      'Turn the starter',
+      `${first} cuts and ${dealer} flips the top card. If it’s a Jack, ${dealer} gets 2.`
+    ];
+  if (now.step === 4) {
+    if (two) return ['Play the cards', `${first} goes first. Take turns, up to 31, and score as you play.`];
+    if (players === 3) {
+      const second = playerName((now.dealer + 2) % players);
+      return [
+        'Play the cards',
+        `${first} goes first, then ${second}, then ${dealer}. Up to 31, scoring as you play.`
+      ];
+    }
+    return ['Play the cards', `${first} goes first, then around to the left. Up to 31, scoring as you play.`];
+  }
+  if (now.step === now.end) {
+    const whoGetsIt = players === 4 ? shortName(sideOf(now.dealer)) : dealer;
+    return ['Count the crib', `Crib plus the starter, all for ${whoGetsIt}. Then ${first} deals.`];
+  }
+  const whoseTurn =
+    now.step === 5
+      ? `${first} counts first`
+      : now.counter === now.dealer
+        ? `Dealer counts ${two ? 'second' : 'last'}`
+        : `${playerName(now.counter)} is next`;
+  const team = players === 4 ? ` Points go to ${shortName(sideOf(now.counter))}.` : '';
+  return [`Count ${possessiveName(now.counter)} hand`, `${whoseTurn}: 4 cards plus the starter.${team}`];
+};
+
 // guide off: the middle says how the game stands instead of what to do
-function standingWords(v){
-  const top=Math.max(...v.score),lead=sideNumbers().filter(p=>v.score[p]===top),next=Math.max(...v.score.filter(x=>x<top),0),L=playerName((v.dealer+1)%S.n);
-  return [lead.length>1?lead.length===sideCount()?`Tied at ${top}`:`${lead.map(shortName).join(' and ')} tied at ${top}`:`${shortName(lead[0])} leads by ${top-next}`,`${L} plays first and counts first.`]}
+const standingWords = now => {
+  const best = Math.max(...now.score);
+  const leaders = sideNumbers().filter(side => now.score[side] === best);
+  const nextBest = Math.max(...now.score.filter(score => score < best), 0);
+  let heading;
+  if (leaders.length === 1) heading = `${shortName(leaders[0])} leads by ${best - nextBest}`;
+  else if (leaders.length === sideCount()) heading = `Tied at ${best}`;
+  else heading = `${leaders.map(shortName).join(' and ')} tied at ${best}`;
+  return [heading, `${playerName((now.dealer + 1) % S.n)} plays first and counts first.`];
+};
+
 // the button names what you are finishing; what comes after it is small print underneath
-const nextButtonWords=v=>v.step>=v.end?'Next hand':['','Done dealing','Crib is filled','Starter is turned','Done playing'][v.step]||'Done counting';
-const thenWords=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?v.out===1?'who had the higher total':`${playerName((v.dealer+1)%n)} deals`:s<4?['','fill the crib','turn the starter','play the cards'][s]:s===v.end-1?'count the crib':`count ${possessiveName((v.dealer+s-3)%n)} hand`)};
-const stepName=(i,end)=>i===1?'Deal':i===2||i===end?'Crib':i===3?'Cut':i===4?'Play':'Count';
-let messageTimer=0,stepOnScreen='';
-const hideMessage=()=>{hideSkunk();clearTimeout(messageTimer);messageAction=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
-let unlockedStep='',messageAction=null;
-const askIfLocked=(p,go)=>{const v=gameNow(),l=scoringLock(p,v);if(!l)return false;hideMessage();
-  $('nudgeT').textContent=l[0];$('nudgeB').hidden=!l[1];$('nudgeB').textContent=l[1];messageAction=l[2]?()=>{unlockedStep=stepKey(v)+':'+p;drawScreen();go()}:()=>$('next').click();
-  $('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,6000);return true};
+const nextButtonWords = now => {
+  if (now.step >= now.end) return 'Next hand';
+  return (
+    ['', 'Done dealing', 'Crib is filled', 'Starter is turned', 'Done playing'][now.step] || 'Done counting'
+  );
+};
+const thenWords = now => {
+  const seatFromDealer = places => (now.dealer + places) % S.n;
+  if (now.step >= now.end)
+    return now.out === 1 ? 'Then: who had the higher total' : `Then: ${playerName(seatFromDealer(1))} deals`;
+  if (now.step < 4) return 'Then: ' + ['', 'fill the crib', 'turn the starter', 'play the cards'][now.step];
+  if (now.step === now.end - 1) return 'Then: count the crib';
+  return `Then: count ${possessiveName(seatFromDealer(now.step - 3))} hand`;
+};
+// one word for the row of steps
+const stepName = (step, end) => {
+  if (step === 1) return 'Deal';
+  if (step === 2 || step === end) return 'Crib';
+  if (step === 3) return 'Cut';
+  return step === 4 ? 'Play' : 'Count';
+};
+
+// ---- the small bar ----
+// It asks before taking something back, or says why a button is locked. messageAction is what its button does. Without
+// one the button takes back the last tap
+let messageTimer = 0;
+let messageAction = null;
+let stepOnScreen = ''; // the step last drawn, so that a new one can slide in
+let unlockedStep = ''; // the step and side a player has chosen to score in out of turn
+
+const hideMessage = () => {
+  hideSkunk();
+  clearTimeout(messageTimer);
+  messageAction = null;
+  $('nudge').hidden = true;
+  $('nudgeB').hidden = false;
+  $('nudgeB').textContent = 'Back';
+  $('undo').classList.remove('arm');
+};
+
+// Is scoring locked for this side in this step? If so, say why in the bar and give back true. The bar's button either
+// unlocks it and does `scoreIt` after all, or moves on to the next step
+const askIfLocked = (side, scoreIt) => {
+  const now = gameNow();
+  const lock = scoringLock(side, now);
+  if (!lock) return false;
+  const [reason, buttonWords, canUnlock] = lock;
+  hideMessage();
+  $('nudgeT').textContent = reason;
+  $('nudgeB').hidden = !buttonWords;
+  $('nudgeB').textContent = buttonWords;
+  messageAction = canUnlock
+    ? () => {
+        unlockedStep = stepKey(now) + ':' + side;
+        drawScreen();
+        scoreIt();
+      }
+    : () => $('next').click();
+  $('nudge').hidden = false;
+  fitWords();
+  messageTimer = setTimeout(hideMessage, 6000);
+  return true;
+};

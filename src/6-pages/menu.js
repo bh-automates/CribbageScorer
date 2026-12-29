@@ -1,11 +1,96 @@
-// The Menu: opening it, its little preview board, and the digital-cards choices.
-let sliderColour=[0,0,0],mixingColour=false,slidingNow=false;
+// The Menu: opening it, its little preview board, and the choices for how you play.
+
+// the "Your color" sliders: the hue, richness and brightness they show, whether they were opened from a ready-made
+// background, and whether one is being slid right now
+let sliderColour = [0, 0, 0];
+let mixingColour = false;
+let slidingNow = false;
+
 // the little board in the Menu: shows the colours, the track and, when they are on, the peg shapes
-const drawMenuBoard=()=>{const ks=sideNumbers(),at=i=>18+i*11+Math.floor(i/5)*7,row=(y,p,n)=>`<path d="M14 ${y}H326" stroke="var(--edge)" stroke-width="17" stroke-linecap="round"/><path d="M14 ${y}H326" stroke="var(--lane)" stroke-width="15" stroke-linecap="round"/><path d="M14 ${y}H${at(n)}" stroke="var(--p${p})" stroke-width="15" stroke-linecap="round"/>${Array.from({length:25},(_,i)=>`<circle cx="${at(i)}" cy="${y}" r="2.6" fill="var(--hole)"/>`).join('')}<g transform="translate(${at(n)} ${y})">${pegShape(p,shapesOn()?7.5:8,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2"`)}</g>`;
-  $('peek').setAttribute('viewBox',`0 0 340 ${16+ks.length*18}`);$('peek').innerHTML=ks.map(p=>row(17+p*18,p,[9,5,13][p])).join('')};
-const openMenu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guideOn();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('dc').checked=!!S.cards;$('dc').disabled=S.n===4;$('dcs').checked=!!S.cself;$('dcv').checked=!!S.cside;$('dcm').checked=S.cmug!==false;drawMenuChoices();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
-function drawMenuChoices(){const on=cardsOn(),four=S.n===4,P=(sel,v)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===v||b.dataset.seat===v||b.dataset.cnt===v));
-  P('#modeSeg button',on?'dig':'real');document.querySelectorAll('#faceSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.face==='night')===!!S.cnight));{const lp=boardShape()==='loop',inb=$('areaSeg').querySelector('[data-area=in]');inb.disabled=!lp;inb.textContent=lp?'Inside the Loop':'Inside (Loop board only)';document.querySelectorAll('#areaSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.area==='in')===playAreaInLoop()))}P('#seatSeg button',sideBySide()?'side':'table');document.querySelectorAll('#seatSeg button').forEach(b=>b.disabled=false);$('areaSeg').querySelector('[data-area=side]').disabled=false;P('#cntSeg button',S.cself?'self':'app');
-  $('realBox').hidden=on;$('digBox').hidden=!on;$('dcmL').hidden=!S.cself;
-  $('modeN').textContent=four&&!on?'You play with real cards and tap in the points. Partners sit opposite and share a score.':on?(four?'The app deals and pegs the play. Partners sit opposite and share a score.':'The app deals and pegs the play.'):'You play with real cards and tap in the points.';
-  $('exS').textContent=[S.fx!==false&&'effects',S.pacer&&S.n===2&&'pacer',skunkOn()&&'skunk'].filter(Boolean).join(', ')||'all off'}
+const drawMenuBoard = () => {
+  const sides = sideNumbers();
+  const holeAt = index => 18 + index * 11 + Math.floor(index / 5) * 7; // a wider gap after every five
+  const row = side => {
+    const y = 17 + side * 18;
+    const peg = holeAt([9, 5, 13][side]);
+    const line = (from, to, colour, width) =>
+      `<path d="M${from} ${y}H${to}" stroke="var(--${colour})" stroke-width="${width}" stroke-linecap="round"/>`;
+    const holes = Array.from(
+      { length: 25 },
+      (_, index) => `<circle cx="${holeAt(index)}" cy="${y}" r="2.6" fill="var(--hole)"/>`
+    );
+    const pegColours = `fill="var(--p${side})" stroke="var(--s${side})" stroke-width="2"`;
+    return (
+      line(14, 326, 'edge', 17) +
+      line(14, 326, 'lane', 15) +
+      line(14, peg, 'p' + side, 15) +
+      holes.join('') +
+      `<g transform="translate(${peg} ${y})">${pegShape(side, shapesOn() ? 7.5 : 8, pegColours)}</g>`
+    );
+  };
+  $('peek').setAttribute('viewBox', `0 0 340 ${16 + sides.length * 18}`);
+  $('peek').innerHTML = sides.map(row).join('');
+};
+
+// open the Menu with every switch as it is set. player: go straight to this player's name
+const openMenu = player => {
+  for (let index = 0; index < S.n; index++) $('n' + index).value = S.names[index];
+  $('gd').checked = guideOn();
+  $('fx').checked = S.fx !== false;
+  $('sk').checked = skunkOn();
+  $('pc').checked = !!S.pacer;
+  $('pc').disabled = S.n !== 2;
+  $('dc').checked = !!S.cards;
+  $('dc').disabled = S.n === 4;
+  $('dcs').checked = !!S.cself;
+  $('dcv').checked = !!S.cside;
+  $('dcm').checked = S.cmug !== false;
+  drawMenuChoices();
+  $('menu').showModal();
+  $('menu').scrollTop = 0;
+  if (player === undefined) $('menu').querySelector('[data-x]').focus();
+  else {
+    $('n' + player).focus();
+    $('n' + player).select();
+  }
+};
+
+// how you play: real or digital cards, the seating, the play area, the cards' faces and who counts
+const drawMenuChoices = () => {
+  const digital = cardsOn();
+  const four = S.n === 4;
+  // press the button in this row whose data-… says what is chosen
+  const choose = (row, kind, chosen) =>
+    document
+      .querySelectorAll(`#${row} button`)
+      .forEach(button => pressed(button, button.dataset[kind] === chosen));
+  choose('modeSeg', 'mode', digital ? 'dig' : 'real');
+  document
+    .querySelectorAll('#faceSeg button')
+    .forEach(button => pressed(button, (button.dataset.face === 'night') === !!S.cnight));
+
+  const isLoop = boardShape() === 'loop';
+  const insideButton = $('areaSeg').querySelector('[data-area=in]');
+  insideButton.disabled = !isLoop;
+  insideButton.textContent = isLoop ? 'Inside the Loop' : 'Inside (Loop board only)';
+  document
+    .querySelectorAll('#areaSeg button')
+    .forEach(button => pressed(button, (button.dataset.area === 'in') === playAreaInLoop()));
+  $('areaSeg').querySelector('[data-area=side]').disabled = false;
+
+  choose('seatSeg', 'seat', sideBySide() ? 'side' : 'table');
+  document.querySelectorAll('#seatSeg button').forEach(button => (button.disabled = false));
+  choose('cntSeg', 'cnt', S.cself ? 'self' : 'app');
+
+  $('realBox').hidden = digital;
+  $('digBox').hidden = !digital;
+  $('dcmL').hidden = !S.cself; // muggins only makes sense when you count yourselves
+  const howYouPlay = digital
+    ? 'The app deals and pegs the play.'
+    : 'You play with real cards and tap in the points.';
+  $('modeN').textContent = howYouPlay + (four ? ' Partners sit opposite and share a score.' : '');
+  $('exS').textContent =
+    [S.fx !== false && 'effects', S.pacer && S.n === 2 && 'pacer', skunkOn() && 'skunk']
+      .filter(Boolean)
+      .join(', ') || 'all off';
+};
