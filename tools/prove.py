@@ -89,6 +89,38 @@ BREAKS = [
     ('cards', 'the cards on the table are lost when the page reopens',
      "const adopt=d=>{S=d;", "const adopt=d=>{S=d;delete S.cg;", 'a card game that is closed and reopened carries on'),
 
+    ('game', 'the scorecard and the real-cards button row share a style name again',
+     ".rtb{display:flex;gap:6px}", ".rtb,.rb{display:flex;gap:6px}", 'the scorecard reads properly'),
+    ('game', 'the real-cards button row loses its row',
+     ".rtb{display:flex;gap:6px}", ".rtb{display:grid;gap:6px}", 'around the table, Undo, the rules and the next step'),
+
+    ('saves', 'a save from before colour sets is taken as it is',
+     "if(typeof S.pal!=='string')S.pal='classic';", "", 'a game saved by the first version opens'),
+    ('saves', 'taps that cannot be read are let through',
+     "if(firstBad>=0){S.log=S.log.slice(0,firstBad);", "if(false){S.log=S.log.slice(0,firstBad);", 'damaged saved data never leaves a blank page'),
+    ('saves', 'the game is cut at a bad tap without a word',
+     "S.log=S.log.slice(0,firstBad);mended.push('The game went back to the last tap that could be read.')}", "S.log=S.log.slice(0,firstBad)}", 'when part of a save had to be put right the page says'),
+    ('saves', 'a bad tap empties the whole game',
+     "S.log=S.log.slice(0,firstBad);mended", "S.log=[];mended", 'a score for a player who is not there'),
+    ('saves', 'the text that could not be read is thrown away',
+     "if(raw!==null)try{localStorage.setItem(KEY+'-unread',raw)}catch(e){}", "", 'what could not be read is kept on the device'),
+    ('saves', 'finished games that cannot be read are let through',
+     "const games=S.games.filter(soundGame);", "const games=S.games;", 'an empty finished game is left out'),
+    ('saves', 'a finished game keeps taps that cannot be read',
+     "if(g.log!==undefined&&!soundTaps(g.log,g.n===3?3:2))delete g.log;", "", 'a finished game whose taps cannot be read'),
+    ('saves', 'names that are not text are kept',
+     "if(typeof S.names[i]!=='string')S.names[i]='Player '+(i+1);", "if(S.names[i]===undefined)S.names[i]='Player '+(i+1);", 'names that are not text become'),
+    ('saves', 'a card table that cannot be read loses the whole game',
+     "S.log=lastHand<0?[{s:1},{s:1}]:[...S.log.slice(0,lastHand+1),{s:1}];", "S.log=[{s:1},{s:1}];", 'a half-saved card table'),
+    ('saves', 'a dealer who is not at the table is kept',
+     "S.first=((S.first|0)%S.n+S.n)%S.n;", "S.first=(S.first|0)%S.n;", 'a dealer who is not at the table'),
+    ('saves', 'the card table is not checked, and there is no last resort',
+     [("if(!g||typeof g!=='object'||g.n!==players||!['crib','cut','play','count','done'].includes(g.ph))return false;", "return true;"),
+      ("S=newGame();mended=['The saved game could not be shown, so a new one was started.'];look();draw();build()}", "throw e}")],
+     None, 'damaged saved data never leaves a blank page'),
+    ('saves', 'a theme name every object answers to is taken for a theme',
+     "const themeId=()=>Object.hasOwn(THEMES,S.theme)?S.theme:'classic'", "const themeId=()=>THEMES[S.theme]?S.theme:'classic'", 'when part of a save had to be put right the page says'),
+
     ('boards', 'on the classic board the pegs sit one hole further than the score',
      "+off((n-1)%30)}});", "+off(n%30)}});", 'on every one of them, score N is on hole N'),
     ('boards', 'on the loop and the hill the pegs sit one hole further than the score',
@@ -162,9 +194,11 @@ def one(b):
             os.remove(os.path.join(copy, put))
         else:
             page = open(os.path.join(copy, PAGE), encoding='utf-8').read()
-            if page.count(find) != 1:
-                return 'STALE', what, f'the text to change is in {PAGE} {page.count(find)} times, not once: {find[:70]!r}'
-            open(os.path.join(copy, PAGE), 'w', encoding='utf-8').write(page.replace(find, put))
+            for a, b in (find if isinstance(find, list) else [(find, put)]):          # most breaks change one place, a few need two
+                if page.count(a) != 1:
+                    return 'STALE', what, f'the text to change is in {PAGE} {page.count(a)} times, not once: {a[:70]!r}'
+                page = page.replace(a, b)
+            open(os.path.join(copy, PAGE), 'w', encoding='utf-8').write(page)
         run = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'check.py'), group], env={**os.environ, 'CHECK_ROOT': copy}, capture_output=True, text=True)
         fails = [line[7:] for line in run.stdout.splitlines() if line.startswith('  FAIL ')]
         hit = [f for f in fails if f.startswith(must)]

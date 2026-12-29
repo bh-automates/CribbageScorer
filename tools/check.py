@@ -16,8 +16,9 @@ The groups, and what each one checks:
   buttons  the score buttons and the 6+ pad move the right peg
   counter  the hand counter on known hands, including a 29 and a zero
   undo     Undo asks first, and puts back exactly what was there
-  game     a whole scripted game to 121, for 2, 3 and 4 players
+  game     a whole scripted game to 121, for 2, 3 and 4 players, and the scorecard reads properly
   reopen   a game that is closed and reopened carries on where it was
+  saves    a game saved by an older version still works, and damaged saved data never leaves a blank page
   boards   every theme on every board draws, and score N lands on hole N
   cards    digital cards: a deal is 52 different cards; pegging scores fifteens, pairs, runs, 31, go and
            last card; in "you count, app checks" the claim shows before the app's count
@@ -498,10 +499,40 @@ class Checks:
                         f"kept {({x: last.get(x) for x in ('w', 'n', 's')})}, expected {g['kept']}; first dealer {s['first']}, expected {first}; top says {pg.inner_text('#handN')!r}; errors {pg.errors}")
             pg.context.close()
 
+    def scorecard(self):
+        """The scorecard's three parts sit one under the other, and the real-cards table keeps its row of buttons."""
+        won = [{'s': 1}] + [e for h in ((29, 24), (29, 28), (29, 20), (29, 8)) for e in ({'p': 0, 'n': h[0]}, {'p': 1, 'n': h[1]}, {'h': 1})] + [{'p': 0, 'n': 5}]
+        measure = """(()=>{const box=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)},s=document.getElementById('byHand');
+return {section:box(s),parts:[...s.children].map(e=>[e.tagName.toLowerCase()+(e.className?'.'+e.className:''),...box(e)]),sections:[...document.querySelectorAll('#card>section')].map(box)}})()"""
+        with self.part('the scorecard reads properly'):
+            wrong = []
+            for where in ('a phone held upright', 'a desktop'):
+                pg = self.page(game(2, log=won), SIZES[where])
+                pg.click('#o0')
+                pg.wait_for_timeout(150)
+                m = pg.evaluate(measure)
+                left, _, right, _ = m['section']
+                parts = m['parts']
+                stacked_up = all(b[2] >= a[4] - 1 for a, b in zip(parts, parts[1:]))                   # each part starts below the one before
+                full = all(p[3] - p[1] >= 0.85 * (right - left) for p in parts if p[0].startswith(('div', 'dl')))   # the bars and the facts use the whole width
+                apart = all(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1] for i, a in enumerate(m['sections']) for b in m['sections'][i + 1:])
+                if not (stacked_up and full and apart and len(parts) == 4) or pg.errors:
+                    wrong.append(f"{where}: one under the other {stacked_up}, full width {full}, sections apart {apart}; Points by hand is {m['section']}, its parts {parts}; errors {pg.errors}")
+                pg.context.close()
+            self.ok('the scorecard reads properly: the race, Points by hand and its facts sit one under the other at full width', not wrong, wrong)
+        with self.part('around the table, Undo, the rules and the next step sit in a row of full-size buttons'):
+            pg = self.page(game(2, rside=False, log=[{'s': 1}, {'s': 1}, {'s': 1}, {'s': 1}, {'p': 0, 'n': 12}]), SIZES['a desktop'])
+            row = pg.evaluate("""(()=>{const r=document.querySelector('#cgMid .rtb');if(!r)return null;const b=[...r.children].map(e=>e.getBoundingClientRect());
+return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44),inRow:b.every(x=>Math.abs(x.top-b[0].top)<2)}})()""")
+            self.ok('around the table, Undo, the rules and the next step sit in a row of full-size buttons',
+                    row == {'flex': 'flex', 'n': 3, 'tall': True, 'inRow': True} and not pg.errors, f'{row}, errors {pg.errors}')
+            pg.context.close()
+
     def games(self):
         self.whole_game(2, True)
         self.whole_game(3, True)
         self.whole_game(4, False)
+        self.scorecard()
 
     # ---- reopen ----
     def reopen(self):
@@ -535,6 +566,98 @@ class Checks:
             self.ok('and it can be played on from there', self.shown(pg, 3) == [3, 3, 3] and pg.inner_text('#stepT') == 'Count Player 3’s hand' and not pg.errors,
                     f"scores {self.shown(pg, 3)}, step {pg.inner_text('#stepT')!r}, errors {pg.errors}")
             pg.context.close()
+
+    # ---- saves ----
+    def saves(self):
+        """What is already on the device may come from an older version, or be damaged. The page has to cope with both."""
+        banner = lambda pg: pg.inner_text('#alert').replace('\n', ' ').strip()
+        drawn = lambda pg: (pg.evaluate(BOARD) or {}).get('tracks')
+        # what the first version saved, 19 to 22 December 2026: no colour set, theme, board shape or scenery. The second is older still
+        olds = {'the first version': {'n': 2, 'v': 5, 'bg': '#14171d', 'names': ['Ann', 'Bob', 'Player 3', 'Player 4'], 'games': [], 'log': [{'s': 1}, {'p': 0, 'n': 7}], 'first': 0},
+                'the first version with the old green table': {'n': 2, 'bg': '#12503a', 'names': ['Ann', 'Bob'], 'games': [{'w': 0, 's': 80}], 'log': [], 'first': 1}}
+        for which, old in olds.items():
+            with self.part(f'a game saved by {which} opens and can change its number of players'):
+                pg = self.page(old)
+                said, look, first = banner(pg), None, self.shown(pg, 2)
+                seen = []
+                pg.click('#open')
+                look = pg.inner_text('#themeS')
+                for n in (3, 4, 2):
+                    pg.click(f'#seg [data-c="{n}"]')
+                    if old['log']:
+                        pg.click(f'#seg [data-c="{n}"]')       # in the middle of a game it asks first
+                    seen.append((n, pg.evaluate("document.querySelectorAll('#pls .pl').length"), drawn(pg), pg.evaluate("document.querySelectorAll('#names input').length")))
+                    pg.click('#menu .top [data-x]')
+                    pg.click('#open')                          # the Menu must open again
+                _, s = self.kept(pg)
+                self.ok(f'a game saved by {which} opens with its scores and its classic look, and can change its number of players',
+                        seen == [(3, 3, 3, 3), (4, 2, 2, 4), (2, 2, 2, 2)] and first == ([7, 0] if old['log'] else [0, 0]) and look == 'Classic, classic board'
+                        and s['pal'] == 'classic' and len(s['games']) == len(old['games']) and said == '' and pg.evaluate("document.getElementById('menu').open") and not pg.errors,
+                        f"players, panels, tracks, name boxes: {seen}; scores at first {first}; look {look!r}; colour set saved as {s.get('pal')!r}; message {said!r}; errors {pg.errors}")
+                pg.context.close()
+
+        # damaged saves. Each: what is on the device, how many tracks the board must have, and the words the page must say (or none)
+        play = [{'s': 1}, {'s': 1}, {'s': 1}, {'s': 1}, {'p': 0, 'n': 12}, {'p': 1, 'n': 7}]
+        done = {'w': 0, 'n': 2, 's': 88, 'first': 0}
+        shapes = {
+            'text that is not a saved game': ('{oops', 2, 'could not be read, so a new one was started'),
+            'a number where the game should be': ('7', 2, 'could not be read, so a new one was started'),
+            'a list where the game should be': ('[1,2]', 2, 'could not be read, so a new one was started'),
+            'a score for a player who is not there': (game(2, log=play + [{'p': 7, 'n': 3}, {'p': 0, 'n': 2}]), 2, 'went back to the last tap that could be read'),
+            'an empty entry in the list of taps': (game(3, log=play + [None]), 3, 'went back to the last tap that could be read'),
+            'points that are not a number': (game(2, log=play + [{'p': 0, 'n': 'x'}]), 2, 'went back to the last tap that could be read'),
+            'an empty finished game': (game(2, log=list(play), games=[done, None, {'w': 0}]), 2, 'finished game that could not be read was left out'),
+            'a finished game whose taps cannot be read': (game(2, log=list(play), games=[{**done, 'log': [{'p': 9, 'n': 1}]}]), 2, ''),
+            'names that are not text': (game(4, names=[None, 5, 'Cy'], log=list(play)), 2, ''),
+            'a half-saved card table': (game(2, cards=True, log=play + [{'h': 1}, {'s': 1}, {'s': 1}, {'s': 1}, {'p': 1, 'n': 2}], cg={'n': 2, 'ph': 'play'}), 2, 'cards could not be read, so this hand is dealt again'),
+            'a card table with a card that does not exist': (game(3, cards=True, log=[{'s': 1}, {'s': 1}], cg={'n': 3, 'ph': 'crib', 'hands': [[1, 2, 3, 4, 99], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14]], 'keep': [], 'crib': [0],
+                                                                 'deck': [], 'st': -1, 'sel': [[], [], []], 'sent': [False] * 3, 'seq': [], 'cnt': 0, 'turn': -1, 'pass': [False] * 3, 'last': -1, 'rs': False, 'ci': 0, 'msg': ''}),
+                                                             3, 'cards could not be read, so this hand is dealt again'),
+            'a theme, board and colours that do not exist': (game(2, theme='constructor', shape='zzz', pal='toString', bg='red', shade='dark', own=[1], pad='?', log=list(play)), 2, ''),
+            'a dealer who is not at the table': (game(2, first=-7, log=list(play)), 2, ''),
+        }
+        blank, quiet, kept = [], [], []
+        seen = {}
+        for what, (text, tracks, words) in shapes.items():
+            with self.part(f'damaged saved data: {what}'):
+                pg = self.page(text)
+                said, raw = banner(pg), text if isinstance(text, str) else json.dumps(text)
+                _, s = self.kept(pg)
+                # the page must be whole, and the game must go on from here
+                dig = bool(s and s.get('cards'))
+                panels = pg.evaluate("document.querySelectorAll(document.body.classList.contains('cards')?'#tbl .seat':'#pls .pl').length")
+                before = len((s or {'log': []})['log'])
+                pg.click('[data-cg^="deal"], #pick [data-deal="0"]' if not before else '.seat [data-card]' if dig else '#next')
+                _, after = self.kept(pg)
+                on = bool(after) and (dig or len(after['log']) == before + 1)
+                seen[what] = (s, said, after)
+                if pg.errors or drawn(pg) != tracks or not panels or not on or 'undefined' in self.screen(pg) or 'null' in self.screen(pg):
+                    blank.append(f'{what}: errors {pg.errors[:1]}, tracks {drawn(pg)}, panels or seats {panels}, a tap still works: {on}, screen {self.screen(pg)[:80]!r}')
+                if (words not in said) if words else said:
+                    quiet.append(f'{what}: the page said {said!r}, expected {words!r}')
+                if words and pg.evaluate(f"localStorage.getItem('{KEY}-unread')") != raw:
+                    kept.append(what)
+                pg.context.close()
+        self.ok(f'damaged saved data never leaves a blank page: {len(shapes)} kinds of damage, and each one draws a board that can be played on', not blank and len(seen) == len(shapes), blank[:4])
+        self.ok('when part of a save had to be put right the page says which part, and says nothing when it had not', not quiet, quiet[:4])
+        self.ok('what could not be read is kept on the device beside the game, so nothing is lost', not kept, f'not kept for: {kept}')
+        got = lambda what: seen.get(what, ({}, ''))[0] or {}                 # as it was saved when the page opened
+        later = lambda what: seen.get(what, ({}, '', {}))[2] or {}           # after one more tap: a quiet repair is saved with the next tap
+        s = got('a score for a player who is not there')
+        self.ok('a score for a player who is not there: the game goes back to the last tap that could be read, with its scores', s.get('log') == play, f"taps kept: {s.get('log')}")
+        s = got('an empty finished game')
+        self.ok('an empty finished game is left out; the other finished games and the game in play stay', s.get('games') == [done] and s.get('log') == play, f"finished games kept: {s.get('games')}, taps kept: {len(s.get('log', []))} of {len(play)}")
+        s = later('a finished game whose taps cannot be read')
+        self.ok('a finished game whose taps cannot be read stays in the list of wins, without its scorecard', s.get('games') == [done], f"kept: {s.get('games')}")
+        s = later('names that are not text')
+        self.ok('names that are not text become Player 1, Player 2, and the real names stay', s.get('names') == ['Player 1', 'Player 2', 'Cy', 'Player 4'], f"names: {s.get('names')}")
+        s = got('a half-saved card table')
+        cg = s.get('cg') or {'hands': [], 'crib': [], 'deck': [], 'st': -1}
+        self.ok('a half-saved card table: the scores of the hands before stay, and this hand is dealt again as a whole deck',
+                s.get('log') == play + [{'h': 1}, {'s': 1}] and sorted(self.all_cards(cg)[0]) == list(range(52)) and cg.get('ph') == 'crib',
+                f"taps kept: {s.get('log')}; cards on the table: {len(set(self.all_cards(cg)[0]))}")
+        s = later('a dealer who is not at the table')
+        self.ok('a dealer who is not at the table becomes one who is', s.get('first') in (0, 1), f"first dealer: {s.get('first')}")
 
     # ---- boards ----
     def boards(self):
@@ -805,7 +928,7 @@ def files(failed):
     return 2
 
 
-GROUPS = ['opens', 'buttons', 'counter', 'undo', 'game', 'reopen', 'boards', 'cards', 'files']
+GROUPS = ['opens', 'buttons', 'counter', 'undo', 'game', 'reopen', 'saves', 'boards', 'cards', 'files']
 
 
 def main():
@@ -831,7 +954,7 @@ def main():
             browser = p.chromium.launch(proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
             c = Checks(browser, f'http://127.0.0.1:{port}/index.html')
             for group, check in (('opens', c.opens), ('buttons', c.buttons), ('counter', c.counter), ('undo', c.undo), ('game', c.games),
-                                 ('reopen', c.reopen), ('boards', c.boards), ('cards', c.cards)):
+                                 ('reopen', c.reopen), ('saves', c.saves), ('boards', c.boards), ('cards', c.cards)):
                 if group in run:
                     check()
             if 'files' in run:
