@@ -112,6 +112,15 @@ const hideMessage = () => {
   $('undo').classList.remove('arm');
 };
 
+// Show the bar with these words, for so many milliseconds. The button beside them is set before this, because the words
+// shrink to fit the room it leaves
+const showMessage = (words, showFor) => {
+  $('nudgeT').textContent = words;
+  $('nudge').hidden = false;
+  fitWords();
+  messageTimer = setTimeout(hideMessage, showFor);
+};
+
 // Is scoring locked for this side in this step? If so, say why in the bar and give back true. The bar's button either
 // unlocks it and does `scoreIt` after all, or moves on to the next step
 const askIfLocked = (side, scoreIt) => {
@@ -120,7 +129,6 @@ const askIfLocked = (side, scoreIt) => {
   if (!lock) return false;
   const [reason, buttonWords, canUnlock] = lock;
   hideMessage();
-  $('nudgeT').textContent = reason;
   $('nudgeB').hidden = !buttonWords;
   $('nudgeB').textContent = buttonWords;
   messageAction = canUnlock
@@ -130,8 +138,6 @@ const askIfLocked = (side, scoreIt) => {
         scoreIt();
       }
     : () => $('next').click();
-  $('nudge').hidden = false;
-  fitWords();
-  messageTimer = setTimeout(hideMessage, 6000);
+  showMessage(reason, 6000);
   return true;
 };

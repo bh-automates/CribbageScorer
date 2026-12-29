@@ -913,6 +913,24 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             pg.context.close()
 
     # ---- files ----
+    def update(self):
+        """"Check for update" with a newer page on the site, with this same page, and with no connection."""
+        page, said = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(), {}
+        newer = re.sub(r"const BUILD='[^']+'", "const BUILD='2099-01-01 z'", page, count=1)
+        for what, served in (('newer', newer), ('same', page), ('none', None)):
+            pg = self.page()
+            pg.route('**/*?u=*', lambda route: route.abort() if served is None else route.fulfill(body=served, content_type='text/html; charset=utf-8'))
+            pg.evaluate('window.notReloaded=true')
+            pg.click('#open')
+            pg.click('#upd')
+            pg.wait_for_timeout(300)
+            said[what] = pg.inner_text('#instP')
+            pg.wait_for_timeout(900)
+            said[what] += ' reloaded' if not pg.evaluate('window.notReloaded') else ''
+            pg.context.close()
+        good = said['newer'] == 'Found version 2099-01-01 z. Updating… reloaded' and said['same'] == 'You have the latest version.' and said['none'].startswith('No connection')
+        self.ok('"Check for update" finds a newer version and loads it, and says so when there is none or no connection', good, said)
+
     def outside(self):
         pg = self.page()                                       # a first visit, in case no other group was run
         pg.wait_for_timeout(300)
@@ -997,6 +1015,7 @@ def main():
                 if group in run:
                     check()
             if 'files' in run:
+                c.update()
                 c.outside()
             browser.close()
             failed += c.failed

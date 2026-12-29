@@ -6,6 +6,10 @@
 
 The files are numbered because these are the only lines that do something when the page opens, so their order matters. `9-start.js` stays last. No workbook equivalent.
 
+Every file here is readable: full names and a comment for each step. After a change, format with
+`npx prettier --write "src/7-shell/*.js"`. The line with `BUILD` in `8-install.js` keeps its exact form: phones with an older
+version look for it.
+
 | File | What it holds |
 | --- | --- |
 | `1-saved-game.js` | The game and settings kept on the device: a new game, reading a saved one safely, saving. |
@@ -13,7 +17,7 @@ The files are numbered because these are the only lines that do something when t
 | `3-card-moves.js` | Digital cards: the deal, the crib, the cut, playing a card, go, counting, the next hand, and its own undo. |
 | `5-fill-the-page.js` | Buttons that are made once from the tables when the page opens. |
 | `6-taps.js` | What each tap, key and switch does on the main screen, the pad and the Menu. |
-| `7-card-taps.js` | What each tap does on the card table. |
+| `7-card-taps.js` | What each tap does on the card table, and the Menu's buttons for how you play. |
 | `8-install.js` | The version, installing as an app, and checking for an update. |
 | `9-start.js` | Start-up: read what is saved, draw, and tell the player if something had to be put right. Stays last. |
 

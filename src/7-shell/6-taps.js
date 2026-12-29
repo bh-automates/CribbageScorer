@@ -1,63 +1,429 @@
 // What each tap, key and switch does on the main screen, the pad and the Menu.
-$('cadd').onclick=()=>{const n=handPoints(fiveCards,handOrCrib==='crib').reduce((a,x)=>a+x[0],0);$('more').close();addPoints(padSide,n,handOrCrib==='crib'?'crib':'hands')};
-document.addEventListener('keydown',e=>{if(!$('more').open||padFace()!=='keys'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='Enter'?(typedDigits&&!e.target.closest('#faces,[data-x]')?'ok':''):e.key==='Backspace'?'back':/^[0-9]$/.test(e.key)?e.key:'';if(k){e.preventDefault();pressPadKey(k)}});
-document.addEventListener('click',e=>{
-  if(e.target.tagName==='DIALOG'){e.target.close();return}
-  const rw=e.target.closest('.hb [data-row]');if(rw){const d=$('hd'+rw.dataset.row),o=d.hidden;d.hidden=!o;d.parentNode.querySelector(`.hn[data-row="${rw.dataset.row}"]`).setAttribute('aria-expanded',o);return}
-  const b=e.target.closest('button');if(!b)return;const t=b.dataset;
-  if('x' in t)b.closest('dialog').close();
-  else if(t.c){changePlayers(+t.c);drawMenuBoard();$('pc').disabled=S.n!==2;$('dc').disabled=S.n===4;drawMenuChoices()}
-  else if(t.deal){S.first=+t.deal;S.log.push({s:1});gameChanged()}
-  else if(t.who){if(e.target.closest('.sc')&&S.log.length)openScorecard(null,true);else openMenu(+t.who)}
-  else if(b.id==='sceneB'){S.scene=true;save();applyLook();drawBoard()}
-  else if(t.bg){const was=sceneryOn();S.bg=t.bg;S.scene=false;save();applyLook();if(was)drawBoard()}
-  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...colourSet().colours].map((c,i)=>OWN_COLOURS.some(w=>w.colour===c)?c:OWN_COLOURS[[0,5,2][i]].colour);S.pal=t.pal;delete S.shapes;save();applyLook();drawScreen();drawBoard()}
-  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...ownColours()],c=OWN_COLOURS[i].colour,j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();applyLook();drawScreen();drawBoard()}
-  else if(t.theme){S.theme=t.theme;S.shape=THEMES[t.theme].shape;S.scene=t.theme!=='classic';save();applyLook();drawScreen();drawBoard()}
-  else if(t.shape){S.shape=t.shape;save();applyLook();drawBoard()}
-  else if('more' in t){if(!askIfLocked(+t.p,()=>openPad(+t.p)))openPad(+t.p)}
-  else if(t.g)openScorecard(S.games[+t.g]);
-  else if(t.f){S.pad=t.f;save();drawPad()}
-  else if(t.slot)chooseSlot(+t.slot);else if(t.r)enterRank(+t.r);else if(t.u)enterSuit(+t.u);else if(t.h){handOrCrib=t.h;drawPad()}
-  else if(t.d)pressPadKey(t.d);
-  else if(t.n){if(t.p&&askIfLocked(+t.p,()=>addPoints(+t.p,+t.n,'',b)))return;if(t.p)padSide=+t.p;$('more').close();addPoints(padSide,+t.n,'',b)}
+// Most of it is the same three steps: change a setting in S, save, and draw again what depends on it.
+
+// ---- buttons that carry what they do ----
+// A button's data-… says what a tap on it does, and the name of that data-… is the name here. The first name in this list
+// that the button has is the one that counts
+const buttonTaps = {
+  x: button => button.closest('dialog').close(),
+  c: button => {
+    changePlayers(+button.dataset.c);
+    drawMenuBoard();
+    $('pc').disabled = S.n !== 2;
+    $('dc').disabled = S.n === 4;
+    drawMenuChoices();
+  },
+  deal: button => {
+    S.first = +button.dataset.deal;
+    S.log.push({ s: 1 });
+    gameChanged();
+  },
+  // a player's panel: the score opens the scorecard, the rest their name in the Menu
+  who: (button, target) => {
+    if (target.closest('.sc') && S.log.length) openScorecard(null, true);
+    else openMenu(+button.dataset.who);
+  },
+
+  // the Menu's pickers
+  bg: button => {
+    const hadScenery = sceneryOn();
+    S.bg = button.dataset.bg;
+    S.scene = false;
+    save();
+    applyLook();
+    if (hadScenery) drawBoard();
+  },
+  pal: button => {
+    const chosen = button.dataset.pal;
+    // your own colours start from the set in use. A colour that cannot be picked by hand becomes one that can
+    if (chosen === 'own' && S.pal !== 'own')
+      S.own = [...colourSet().colours].map((colour, side) =>
+        OWN_COLOURS.some(own => own.colour === colour) ? colour : OWN_COLOURS[[0, 5, 2][side]].colour
+      );
+    S.pal = chosen;
+    delete S.shapes; // each set says itself whether it comes with shapes
+    save();
+    applyLook();
+    drawScreen();
+    drawBoard();
+  },
+  own: button => {
+    const [side, index] = button.dataset.own.split(',').map(Number);
+    const colours = [...ownColours()];
+    const chosen = OWN_COLOURS[index].colour;
+    // two sides never share a colour: whoever had this one gets the other's
+    const hadIt = colours.indexOf(chosen);
+    if (hadIt >= 0 && hadIt !== side) colours[hadIt] = colours[side];
+    colours[side] = chosen;
+    S.own = colours;
+    save();
+    applyLook();
+    drawScreen();
+    drawBoard();
+  },
+  theme: button => {
+    const chosen = button.dataset.theme;
+    S.theme = chosen;
+    S.shape = THEMES[chosen].shape;
+    S.scene = chosen !== 'classic';
+    save();
+    applyLook();
+    drawScreen();
+    drawBoard();
+  },
+  shape: button => {
+    S.shape = button.dataset.shape;
+    save();
+    applyLook();
+    drawBoard();
+  },
+
+  // points, the pad and the hand counter
+  more: button => {
+    const side = +button.dataset.p;
+    if (!askIfLocked(side, () => openPad(side))) openPad(side);
+  },
+  g: button => openScorecard(S.games[+button.dataset.g]),
+  f: button => {
+    S.pad = button.dataset.f;
+    save();
+    drawPad();
+  },
+  slot: button => chooseSlot(+button.dataset.slot),
+  r: button => enterRank(+button.dataset.r),
+  u: button => enterSuit(+button.dataset.u),
+  h: button => {
+    handOrCrib = button.dataset.h;
+    drawPad();
+  },
+  d: button => pressPadKey(button.dataset.d),
+  // a number: on a panel it says whose (data-p), in the pad's list it is for whoever the pad was opened for
+  n: button => {
+    const points = +button.dataset.n;
+    if (button.dataset.p) {
+      const side = +button.dataset.p;
+      if (askIfLocked(side, () => addPoints(side, points, '', button))) return;
+      padSide = side;
+    }
+    $('more').close();
+    addPoints(padSide, points, '', button);
+  }
+};
+
+document.addEventListener('click', event => {
+  const target = event.target;
+  if (target.tagName === 'DIALOG') {
+    target.close(); // a tap beside a sheet closes it
+    return;
+  }
+  // the scorecard's "Points by hand": open or close the scores of one hand
+  const bar = target.closest('.hb [data-row]');
+  if (bar) {
+    const row = bar.dataset.row;
+    const detail = $('hd' + row);
+    const opens = detail.hidden;
+    detail.hidden = !opens;
+    detail.parentNode.querySelector(`.hn[data-row="${row}"]`).setAttribute('aria-expanded', opens);
+    return;
+  }
+  const button = target.closest('button');
+  if (!button) return;
+  if (button.id === 'sceneB') {
+    S.scene = true;
+    save();
+    applyLook();
+    drawBoard();
+    return;
+  }
+  const name = Object.keys(buttonTaps).find(key => key in button.dataset);
+  if (name) buttonTaps[name](button, target);
 });
-$('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target.value;save();drawScreen();movePegs(false,afterMove)});
+
+// ---- the pad ----
+$('cadd').onclick = () => {
+  const isCrib = handOrCrib === 'crib';
+  const points = handPoints(fiveCards, isCrib).reduce((sum, [each]) => sum + each, 0);
+  $('more').close();
+  addPoints(padSide, points, isCrib ? 'crib' : 'hands');
+};
+// a real keyboard works the 10 keys too
+document.addEventListener('keydown', event => {
+  if (!$('more').open || padFace() !== 'keys' || event.ctrlKey || event.metaKey || event.altKey) return;
+  let key = '';
+  if (/^[0-9]$/.test(event.key)) key = event.key;
+  else if (event.key === 'Backspace') key = 'back';
+  // Enter adds the points, unless it is meant for the button it is on
+  else if (event.key === 'Enter' && typedDigits && !event.target.closest('#faces,[data-x]')) key = 'ok';
+  if (!key) return;
+  event.preventDefault();
+  pressPadKey(key);
+});
+
+// ---- Undo and Next ----
 // taking something back needs two taps: the first asks, the second (on either button) does it
-$('undo').onclick=()=>{if($('undo').classList.contains('arm'))return takeBackLastTap();const l=S.log[S.log.length-1];if(!l)return;hideMessage();$('undo').classList.add('arm');
-  $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,5000)};$('winU').onclick=takeBackLastTap;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)rememberForUndo();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>addPoints(p,n,k))}gameChanged()};$('again').onclick=playAgain;$('open').onclick=()=>openMenu();
-$('next').onclick=()=>{const v=gameNow();if(v.won>=0)return playAgain();const next=guideOn()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missedCount(v);if(next.h&&pacerOn())next.z=pacerMove(v);S.log.push(next);gameChanged();
-  if(next.z){const w=gameNow(),rel=sideNumbers().map(p=>{const d=w.pace-w.score[p];return d?`${Math.abs(d)} ${d>0?'ahead of':'behind'} ${shortName(p)}`:`level with ${shortName(p)}`}).join(', ');if(w.won<0)showBanner(2,`${pacerName()} moves ${next.z}`,`Now on ${w.pace}: ${rel}`)}
-  if(miss){$('nudgeT').textContent=miss;$('nudge').hidden=false;fitWords();messageTimer=setTimeout(hideMessage,7000)}
-  if(next.h){const z=winningStreak(),c=comeback();if(z)flashWords(z.p,`${shortName(z.p)}: ${z.c} hands in a row!`);if(c)showBanner(c.p,`${shortName(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);warnOfSkunk()}};
-$('nudgeB').onclick=e=>{e.stopPropagation();if(messageAction){const f=messageAction;hideMessage();f()}else takeBackLastTap()};
-$('raceB').onclick=()=>showRaceView($('race').hidden);
-$('board').addEventListener('click',e=>{if(!e.target.closest('button'))showRaceView($('race').hidden)});
-$('fx').onchange=e=>{S.fx=e.target.checked;save()};
-$('pc').onchange=e=>{S.pacer=e.target.checked;save();drawScreen();drawBoard()};
-$('dc').onchange=e=>{S.cards=e.target.checked;if(S.cards){S.cself=true;$('dcs').checked=true}else S.cg=null;cardUndoList=[];drawMenuChoices();save();applyLook();drawScreen();drawBoard()};
-$('dcs').onchange=e=>{S.cself=e.target.checked;if(S.cg)delete S.cg.chk;drawMenuChoices();save();drawScreen()};
-$('dcv').onchange=e=>{S.cside=e.target.checked;save();drawScreen()};$('dcm').onchange=e=>{S.cmug=e.target.checked;save();drawScreen()};
-let skunkHelloTimer=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)hideSkunk();const h=$('skHi');clearTimeout(skunkHelloTimer);h.innerHTML=skunkPicture(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skunkHelloTimer=setTimeout(()=>{h.hidden=true},2400)};
-$('shp').onchange=e=>{S.shapes=e.target.checked;save();applyLook();drawScreen();drawBoard()};
-const openRules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
-$('rulesB').onclick=openRules;$('howto').onclick=openRules;$('cardB').onclick=()=>{$('menu').close();openScorecard()};
-$('gd').onchange=e=>{S.guide=e.target.checked;save();drawScreen()};
-const needsTwoTaps=(id,fn)=>$(id).onclick=()=>{if(armedButton===id){armButton('');fn()}else armButton(id);drawScreen()};
-needsTwoTaps('fresh',()=>{S.log=[];$('menu').close();gameChanged()});
-needsTwoTaps('wipe',()=>{S.games=S.games.filter(g=>(g.n||2)!==S.n);save()});
-applyLook();
-$('shade').oninput=e=>{S.shade=+e.target.value;save();applyLook()};
-$('mine').onclick=()=>{mixingColour=true;applyLook();$('mix').scrollIntoView({block:'nearest'})};
-$('menu').addEventListener('close',()=>{mixingColour=false;applyLook()});
-['mixH','mixS','mixL'].forEach((id,i)=>$(id).oninput=e=>{sliderColour[i]=+e.target.value;S.bg=colourFromSliders(...sliderColour);save();slidingNow=true;applyLook();slidingNow=false});
-// full screen is the same screen without the browser around it; hidden where the browser or app has none
-const drawFullScreenButton=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
-$('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})}catch(e){$('full').hidden=true}};
-document.addEventListener('fullscreenchange',drawFullScreenButton);drawFullScreenButton();
-// phone held sideways: the header's buttons join the Next row
-const heldSideways=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
-const placeHeaderButtons=()=>{const L=heldSideways.matches;if(drawnBoard)drawScreen();
-  if(L){$('top').append($('status'),$('tools'));$('tools').prepend($('undo'),$('rulesB'))}
-  else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}boardIsWide=null};
-heldSideways.addEventListener('change',placeHeaderButtons);placeHeaderButtons();
+$('undo').onclick = () => {
+  if ($('undo').classList.contains('arm')) return takeBackLastTap();
+  const last = S.log[S.log.length - 1];
+  if (!last) return;
+  let question = `Take back ${shortName(last.p)} +${last.n}?`;
+  if (last.h) question = 'Go back to the last hand?';
+  else if (last.o) question = last.o === 1 ? 'Stop counting out?' : 'Go back to counting?';
+  else if (last.s) question = 'Go back one step?';
+  hideMessage();
+  $('undo').classList.add('arm');
+  $('nudgeB').textContent = 'Yes, undo';
+  showMessage(question, 5000);
+};
+$('nudgeB').onclick = event => {
+  event.stopPropagation();
+  if (!messageAction) return takeBackLastTap();
+  const action = messageAction; // hiding the bar forgets it
+  hideMessage();
+  action();
+};
+
+$('next').onclick = () => {
+  const before = gameNow();
+  if (before.won >= 0) return playAgain();
+  let next = { h: 1 };
+  if (guideOn() && before.step < before.end) next = { s: 1 };
+  else if (before.out === 1) next = { o: 2 };
+  if (next.h && pacerOn()) next.z = pacerMove(before);
+  const question = missedCount(before);
+  S.log.push(next);
+  gameChanged();
+
+  if (next.z) {
+    const now = gameNow();
+    const places = sideNumbers().map(side => {
+      const ahead = now.pace - now.score[side];
+      if (!ahead) return `level with ${shortName(side)}`;
+      return `${Math.abs(ahead)} ${ahead > 0 ? 'ahead of' : 'behind'} ${shortName(side)}`;
+    });
+    if (now.won < 0)
+      showBanner(2, `${pacerName()} moves ${next.z}`, `Now on ${now.pace}: ${places.join(', ')}`);
+  }
+  if (question) showMessage(question, 7000);
+  if (next.h) {
+    const streak = winningStreak();
+    const chaser = comeback();
+    if (streak) flashWords(streak.p, `${shortName(streak.p)}: ${streak.c} hands in a row!`);
+    if (chaser)
+      showBanner(
+        chaser.p,
+        `${shortName(chaser.p)} is closing in`,
+        `${chaser.was} behind two hands ago, ${chaser.now} behind now`
+      );
+    warnOfSkunk();
+  }
+};
+
+// ---- the win sheet ----
+$('winU').onclick = takeBackLastTap;
+$('again').onclick = playAgain;
+// "Keep counting this hand": the points held back when the game was won are added now
+$('keep').onclick = () => {
+  $('win').close();
+  const digital = cardsOn() && S.cg;
+  if (digital) rememberForUndo();
+  S.log.push({ o: 1 });
+  if (digital) {
+    const heldBack = S.cg.pend || [];
+    delete S.cg.pend;
+    heldBack.forEach(([side, points, kind]) => addPoints(side, points, kind));
+  }
+  gameChanged();
+};
+
+// ---- the board ----
+const switchBoardAndRace = () => showRaceView($('race').hidden);
+$('raceB').onclick = switchBoardAndRace;
+$('board').addEventListener('click', event => {
+  if (!event.target.closest('button')) switchBoardAndRace();
+});
+
+// ---- the Menu: names and switches ----
+$('open').onclick = () => openMenu();
+$('names').addEventListener('input', event => {
+  S.names[+event.target.dataset.name] = event.target.value;
+  save();
+  drawScreen();
+  movePegs(false, afterMove);
+});
+$('gd').onchange = event => {
+  S.guide = event.target.checked;
+  save();
+  drawScreen();
+};
+$('fx').onchange = event => {
+  S.fx = event.target.checked;
+  save();
+};
+$('pc').onchange = event => {
+  S.pacer = event.target.checked;
+  save();
+  drawScreen();
+  drawBoard();
+};
+$('shp').onchange = event => {
+  S.shapes = event.target.checked;
+  save();
+  applyLook();
+  drawScreen();
+  drawBoard();
+};
+// the skunk says hello, or looks sorry to go
+let skunkHelloTimer = 0;
+$('sk').onchange = event => {
+  S.skunk = event.target.checked;
+  save();
+  if (!S.skunk) hideSkunk();
+  const hello = $('skHi');
+  clearTimeout(skunkHelloTimer);
+  hello.innerHTML = skunkPicture(S.skunk ? 'open' : 'sorry', true, 0);
+  hello.hidden = false;
+  hello.classList.remove('go');
+  void hello.offsetWidth; // makes the browser start the animation from the beginning
+  hello.classList.add('go');
+  skunkHelloTimer = setTimeout(() => {
+    hello.hidden = true;
+  }, 2400);
+};
+
+// digital cards: on or off, who counts, passing the phone, muggins. 7-card-taps.js has the buttons that set these
+$('dc').onchange = event => {
+  S.cards = event.target.checked;
+  if (S.cards) {
+    S.cself = true; // digital cards start as "you count, app checks"
+    $('dcs').checked = true;
+  } else S.cg = null;
+  cardUndoList = [];
+  drawMenuChoices();
+  save();
+  applyLook();
+  drawScreen();
+  drawBoard();
+};
+$('dcs').onchange = event => {
+  S.cself = event.target.checked;
+  if (S.cg) delete S.cg.chk;
+  drawMenuChoices();
+  save();
+  drawScreen();
+};
+$('dcv').onchange = event => {
+  S.cside = event.target.checked;
+  save();
+  drawScreen();
+};
+$('dcm').onchange = event => {
+  S.cmug = event.target.checked;
+  save();
+  drawScreen();
+};
+
+// the rules open at the step the game is in. Every count has the same rules, and the crib has its own
+const openRules = () => {
+  const now = gameNow();
+  let current = now.step;
+  if (now.step >= 5) current = now.step === now.end ? 6 : 5;
+  document.querySelectorAll('#rules .in>details').forEach((rule, index) => (rule.open = index === current));
+  $('menu').close();
+  $('rules').showModal();
+  $('rules').scrollTop = 0;
+};
+$('rulesB').onclick = openRules;
+$('howto').onclick = openRules;
+$('cardB').onclick = () => {
+  $('menu').close();
+  openScorecard();
+};
+
+// the first tap asks, the second does it
+const needsTwoTaps = (id, action) => {
+  $(id).onclick = () => {
+    if (armedButton === id) {
+      armButton('');
+      action();
+    } else armButton(id);
+    drawScreen();
+  };
+};
+needsTwoTaps('fresh', () => {
+  S.log = [];
+  $('menu').close();
+  gameChanged();
+});
+needsTwoTaps('wipe', () => {
+  S.games = S.games.filter(game => (game.n || 2) !== S.n);
+  save();
+});
+
+// ---- the Menu's sliders ----
+applyLook(); // they need their first values
+$('shade').oninput = event => {
+  S.shade = +event.target.value;
+  save();
+  applyLook();
+};
+$('mine').onclick = () => {
+  mixingColour = true;
+  applyLook();
+  $('mix').scrollIntoView({ block: 'nearest' });
+};
+$('menu').addEventListener('close', () => {
+  mixingColour = false;
+  applyLook();
+});
+['mixH', 'mixS', 'mixL'].forEach((id, index) => {
+  $(id).oninput = event => {
+    sliderColour[index] = +event.target.value;
+    S.bg = colourFromSliders(...sliderColour);
+    save();
+    slidingNow = true; // so the sliders stay where the finger is
+    applyLook();
+    slidingNow = false;
+  };
+});
+
+// ---- full screen ----
+// the same screen without the browser around it; the button is hidden where the browser or app has none
+const drawFullScreenButton = () => {
+  const isFull = !!document.fullscreenElement;
+  $('full').innerHTML = isFull ? FULL_SCREEN_ICONS.exit : FULL_SCREEN_ICONS.full;
+  $('full').setAttribute('aria-label', isFull ? 'Exit full screen' : 'Full screen');
+  $('full').hidden = !document.fullscreenEnabled;
+};
+const hideFullScreenButton = () => {
+  $('full').hidden = true;
+};
+$('full').onclick = () => {
+  try {
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    change?.catch?.(hideFullScreenButton);
+  } catch (error) {
+    hideFullScreenButton();
+  }
+};
+document.addEventListener('fullscreenchange', drawFullScreenButton);
+drawFullScreenButton();
+
+// ---- the header's buttons ----
+// with the phone held sideways they join the Next row
+const heldSideways = matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
+const placeHeaderButtons = () => {
+  if (drawnBoard) drawScreen();
+  if (heldSideways.matches) {
+    $('top').append($('status'), $('tools'));
+    $('tools').prepend($('undo'), $('rulesB'));
+  } else {
+    $('hd').append($('status'), $('tools'));
+    $('acts').prepend($('undo'));
+    $('undo').after($('rulesB'));
+  }
+  boardIsWide = null; // the board may lie the other way now
+};
+heldSideways.addEventListener('change', placeHeaderButtons);
+placeHeaderButtons();

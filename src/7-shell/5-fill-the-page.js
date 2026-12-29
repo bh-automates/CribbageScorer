@@ -1,5 +1,28 @@
 // Buttons that are made once from the tables when the page opens.
-$('looks').innerHTML=`<button id="sceneB"><i>${TICK_ICON}</i><span>Scenery</span></button>`+BACKGROUNDS.map(({name:n,colour:h})=>`<button data-bg="${h}"><i style="background:${h};color:${brightnessOf(h)<.19?'#fff':'#12161c'}">${TICK_ICON}</i>${n}</button>`).join('')+`<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
-$('ranks').innerHTML=RANKS.slice(1).map((t,i)=>`<button data-r="${i+1}">${t}</button>`).join('');
-$('suits').innerHTML=SUIT_MARKS.map((p,i)=>`<button data-u="${i}" class="${i%2?'red':''}" aria-label="${SUIT_NAMES[i]}">${p}</button>`).join('');
-$('keys10').innerHTML=[1,2,3,4,5,6,7,8,9,'back',0,'ok'].map(k=>`<button data-d="${k}"${k==='back'?' aria-label="Erase"':k==='ok'?' aria-label="Add points"':''}>${k==='back'?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5H9l-6.5 7L9 19h11.5A1.5 1.5 0 0 0 22 17.5v-11A1.5 1.5 0 0 0 20.5 5z"/><path d="m17 9.5-5 5M12 9.5l5 5"/></svg>`:k==='ok'?TICK_ICON:k}</button>`).join('');
+
+// the Menu's backgrounds: the theme's scenery, the plain ones, and a colour of your own
+$('looks').innerHTML =
+  `<button id="sceneB"><i>${TICK_ICON}</i><span>Scenery</span></button>` +
+  BACKGROUNDS.map(({ name, colour }) => {
+    const tickColour = isDark(colour) ? '#fff' : '#12161c';
+    return `<button data-bg="${colour}"><i style="background:${colour};color:${tickColour}">${TICK_ICON}</i>${name}</button>`;
+  }).join('') +
+  `<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
+
+// the hand counter's ranks and suits
+$('ranks').innerHTML = RANKS.slice(1)
+  .map((rank, index) => `<button data-r="${index + 1}">${rank}</button>`)
+  .join('');
+$('suits').innerHTML = SUIT_MARKS.map(
+  (mark, suit) =>
+    `<button data-u="${suit}" class="${suit % 2 ? 'red' : ''}" aria-label="${SUIT_NAMES[suit]}">${mark}</button>`
+).join('');
+
+// the 10 keys
+$('keys10').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'back', 0, 'ok']
+  .map(key => {
+    if (key === 'back') return `<button data-d="back" aria-label="Erase">${ERASE_ICON}</button>`;
+    if (key === 'ok') return `<button data-d="ok" aria-label="Add points">${TICK_ICON}</button>`;
+    return `<button data-d="${key}">${key}</button>`;
+  })
+  .join('');

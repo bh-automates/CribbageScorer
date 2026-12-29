@@ -53,7 +53,7 @@ sentence on what changed for the players, push to `main`, wait for GitHub's run.
 
 ## Known leftovers, and what only a real phone can confirm
 
-- Stages 3 to 6 are readable: full names, formatted with `npx prettier --write "src/[3-6]-*/*.js"`. `7-shell` is still
-  compact. `styles` is three files, not one per part. What is saved keeps its short names (`S`, `S.log`, `S.cg`): `4-model` says what each means.
+- Every stage is readable: full names, formatted with `npx prettier --write "src/[3-7]-*/*.js"`. `styles` is
+  three files, not one per part. What is saved keeps its short names (`S`, `S.log`, `S.cg`): `4-model` says what each means.
 - A phone only: double tap and press-and-hold on cards, the buzz while holding Show, installing, opening with no
   signal, full screen, how the board reads lying flat between two people.
