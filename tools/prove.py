@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Proves the checks work: breaks a copy of the app in one place at a time and shows that the right check fails.
 
-    python3 tools/prove.py            every break (about 6 minutes)
+    python3 tools/prove.py            every break (about 7 minutes)
     python3 tools/prove.py cards      only the breaks for the groups named
 
-The app itself is never touched. Each break is made in a throw-away copy, and tools/check.py is pointed at that copy.
+The app itself is never touched. Each break is made in the built page of a throw-away copy, and tools/check.py is
+pointed at that copy. The text to find is a piece of a line in src/, exactly as it is written there.
 A check that still passes on a broken app is not checking anything, so "MISSED" here means the check needs work.
-"STALE" means the line a break changes is no longer in index.html: the code has moved on and the break needs updating.
+"STALE" means the text a break changes is no longer in the page: the code has moved on and the break needs updating.
 
 Add a break in the same push as a new check: what goes wrong in plain words, the text to find, what to put
 there, and the start of the name of the check that must fail.
@@ -50,7 +51,7 @@ BREAKS = [
     ('counter', 'any Jack scores, whatever the starter',
      "c.r===11&&c.u===st.u))out.push([1,", "c.r===11))out.push([1,", 'the hand counter finds 0 in 2S 4H 6C JD with QS'),
     ('counter', 'a hand with no points is given one',
-     "return out}\nconst gap5", "if(!out.length&&have.length===5)out.push([1,'A point']);return out}\nconst gap5", 'the hand counter finds 0 in 2S 4H 6C 8D'),
+     "out.push([1,'Jack matches starter']);\n  return out}", "out.push([1,'Jack matches starter']);\n  if(!out.length&&have.length===5)out.push([1,'A point']);return out}", 'the hand counter finds 0 in 2S 4H 6C 8D'),
     ('counter', '"Add" gives the points to the other player',
      "$('more').close();add(who,n,mode==='crib'?'crib':'hands')", "$('more').close();add(1-who,n,mode==='crib'?'crib':'hands')", '"Add" in the hand counter'),
 
@@ -175,8 +176,10 @@ BREAKS = [
     ('cards', 'turning digital cards on picks "App counts for you"',
      "if(S.cards){S.cself=true;$('dcs').checked=true}", "if(S.cards){S.cself=false;$('dcs').checked=false}", 'turning digital cards on in the Menu'),
 
+    ('files', 'the page is changed by hand and src/ is not',
+     "<title>Cribbage board</title>", "<title>Cribbage</title>", 'the published page matches src/'),
     ('files', 'the page asks a service that is not on the list',
-     "look();draw();build();const ro=", "fetch('https://example.com/hello').catch(()=>{});look();draw();build();const ro=", 'the page only asks the services in ALLOWED'),
+     "  try{look();draw();build()}", "  fetch('https://example.com/hello').catch(()=>{});try{look();draw();build()}", 'the page only asks the services in ALLOWED'),
     ('files', 'the page grows by a third',
      "</script>", "</script><!--" + os.urandom(30000).hex() + "-->", 'the page is '),
     ('files', 'an icon the install card names is deleted',
@@ -190,6 +193,7 @@ def one(b):
         for f in os.listdir(ROOT):
             if os.path.isfile(os.path.join(ROOT, f)):
                 shutil.copy(os.path.join(ROOT, f), copy)
+        shutil.copytree(os.path.join(ROOT, 'src'), os.path.join(copy, 'src'))
         if find is None:
             os.remove(os.path.join(copy, put))
         else:

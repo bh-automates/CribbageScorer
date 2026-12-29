@@ -22,7 +22,7 @@ The groups, and what each one checks:
   boards   every theme on every board draws, and score N lands on hole N
   cards    digital cards: a deal is 52 different cards; pegging scores fifteens, pairs, runs, 31, go and
            last card; in "you count, app checks" the claim shows before the app's count
-  files    the page stays small, only the listed services are asked, and the files the page names exist
+  files    the published page matches src/, stays small, asks only the listed services, and the files it names exist
 
 tools/prove.py breaks a copy of the app in one place at a time and shows that the right check fails.
 """
@@ -918,6 +918,11 @@ def files(failed):
         if not good:
             failed.append(name)
 
+    n = 2
+    if os.path.exists(os.path.join(ROOT, 'build.py')):
+        built = subprocess.run([sys.executable, 'build.py', '--check'], cwd=ROOT, capture_output=True, text=True)
+        ok('the published page matches src/', built.returncode == 0, (built.stderr or built.stdout).strip()[-300:])
+        n = 3
     kb = len(gzip.compress(open(os.path.join(ROOT, 'index.html'), 'rb').read(), 9)) / 1024
     ok(f'the page is {kb:.0f} KB over the wire (limit {MAX_GZIP_KB})', kb <= MAX_GZIP_KB, 'if the growth is wanted, raise MAX_GZIP_KB in tools/check.py')
     named = set(re.findall(r"'([\w.-]+\.(?:html|png|webmanifest))'", open(os.path.join(ROOT, 'sw.js')).read()))
@@ -925,7 +930,7 @@ def files(failed):
     named |= set(re.findall(r'(?:href|src)="([\w.-]+\.(?:png|webmanifest|js))"', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())) | {'sw.js'}
     missing = sorted(f for f in named if not os.path.exists(os.path.join(ROOT, f)))
     ok(f'every file the page, the offline helper and the install card name is in the repo ({len(named)} files)', not missing, f'missing: {missing}')
-    return 2
+    return n
 
 
 GROUPS = ['opens', 'buttons', 'counter', 'undo', 'game', 'reopen', 'saves', 'boards', 'cards', 'files']

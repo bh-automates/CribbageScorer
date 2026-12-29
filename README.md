@@ -19,6 +19,7 @@ A cribbage board and scorekeeper to use with a real deck of cards, for 2, 3 or 4
 
 ## Files
 
-- `index.html` is the whole app: one file with no build step. Edit it and push to `main`, and the live page updates in a minute or two.
+- `index.html` is the whole app as it is served. It is built from `src/` by `python3 build.py --publish`. Change `src/`, never `index.html`. Push to `main`, and the live page updates in a minute or two.
+- `src/` holds the code in stage folders: tables, model, parts, pages, shell.
 - `tools/check.py` runs the saved checks in a real browser with made-up games: `python3 tools/check.py`. GitHub runs them after every push.
 - `AGENTS.md` is the map: where each part of the app is, and the commands. `docs/` holds the review of 28 December 2026.

@@ -1,0 +1,4 @@
+// A playing card: face up, face down, and the small ones in a seat's header.
+const cFace=c=>`<span class="cf${cU(c)%2?' red':''}"><b>${RK[cR(c)]}</b>${PIP[cU(c)]}${PIP[cU(c)].replace('class="pip"','class="pip gh"')}</span>`,cShow=(c,cls='',w)=>`<span class="cd up ${cls}"${w?` style="--cw:${w}px"`:''} role="img" aria-label="${RK[cR(c)]} of ${SN[cU(c)]}">${cFace(c)}</span>`,cBack=(w,lab)=>`<span class="cd" style="--cw:${w}px" role="img" aria-label="${lab}"></span>`;
+const cMini=(c,st)=>`<span class="mc${cU(c)%2?' red':''}${st?' st':''}" role="img" aria-label="${st?'Starter: ':''}${RK[cR(c)]} of ${SN[cU(c)]}"><b>${RK[cR(c)]}</b>${PIP[cU(c)]}</span>`;
+const cStart=c=>`<span class="sp${cU(c)%2?' red':''}" role="img" aria-label="Starter: ${RK[cR(c)]} of ${SN[cU(c)]}">${RK[cR(c)]}<i>${'♠♥♣♦'[cU(c)]}</i></span>`;

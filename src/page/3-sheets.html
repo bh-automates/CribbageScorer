@@ -1,0 +1,77 @@
+<dialog id="cgPad" aria-labelledby="cgPadT"><div class="in"><h2 id="cgPadT"></h2><p id="cgPadN">0</p><div id="cgPadK"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="b" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="solid">Check</button></div></div></dialog>
+<dialog id="more" aria-labelledby="moreT"><div class="in"><div class="mtop"><h2 id="moreT"></h2><div class="seg faces" id="faces"><button data-f="keys">10-key</button><button data-f="all">All</button><button data-f="cards">Cards</button></div><button class="plain sq" data-x aria-label="Cancel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div id="tenkey"><p id="typed" aria-live="polite"><b id="typedN"></b><span id="typedT"></span></p><div id="keys10"></div></div>
+<div class="grid" id="grid"></div>
+<div id="cards"><div id="cl"><div id="slots"></div><div id="why" aria-live="polite"></div><button class="solid" id="cadd"></button></div>
+<div id="cr"><div id="ranks"></div><div id="suits"></div><div class="seg" id="kind"><button data-h="hand">Hand</button><button data-h="crib">Crib</button></div></div></div></div></dialog>
+
+<dialog id="menu" aria-labelledby="menuT"><div class="in">
+<div class="top"><h2 id="menuT">Players</h2><button class="plain" data-x>Done</button></div>
+<div class="seg" id="seg"><button data-c="2">2 players</button><button data-c="3">3 players</button><button data-c="4">4 players</button></div>
+<p class="note" id="segN" aria-live="polite"></p>
+<div class="names" id="names"></div>
+<p class="lab"><b>How you play</b></p>
+<div class="seg two2" id="modeSeg"><button data-mode="real">Real cards, app keeps score</button><button data-mode="dig">Digital cards, app deals</button></div>
+<p class="note" id="modeN"></p>
+<div id="layBox"><p class="lab"><b>Seating</b></p><div class="seg two2" id="seatSeg"><button data-seat="table">Around the table</button><button data-seat="side">Side by side</button></div>
+<p class="lab"><b>Play area</b></p><div class="seg two2" id="areaSeg"><button data-area="side">Beside the board</button><button data-area="in">Inside the Loop</button></div></div>
+<div id="realBox"><label class="chk" for="gd"><input type="checkbox" id="gd">Guide us through each hand</label></div>
+<div id="digBox">
+<p class="lab"><b>Counting hands</b></p><div class="seg two2" id="cntSeg"><button data-cnt="self">You count, app checks</button><button data-cnt="app">App counts for you</button></div>
+<label class="chk" for="dcm" id="dcmL"><input type="checkbox" id="dcm">Muggins: others can take points you miss</label>
+<p class="lab"><b>Card faces</b></p><div class="seg two2" id="faceSeg"><button data-face="light">Light</button><button data-face="night">Night</button></div>
+</div>
+<div hidden><input type="checkbox" id="dc"><input type="checkbox" id="dcv"><input type="checkbox" id="dcs"><span id="dcvL"></span><span id="dcsL"></span></div>
+<details id="extras"><summary>Extras<span class="s" id="exS"></span></summary>
+<label class="chk" for="fx"><input type="checkbox" id="fx">Effects: shake, fly-ins and confetti</label>
+<label class="chk" for="pc"><input type="checkbox" id="pc">Play against a pacer (two players)</label>
+<label class="chk" for="sk" id="skL"><input type="checkbox" id="sk">Skunk: waves, warnings and stink clouds<span id="skHi" hidden></span></label>
+</details>
+<details open><summary>Theme and board<span class="s" id="themeS"></span></summary>
+<p class="lab"><b>Theme</b></p><div id="themes"></div>
+<p class="lab"><b>Holidays</b></p><div id="hols"></div>
+<p class="lab"><b>Board shape</b></p><div class="seg" id="shapeSeg"><button data-shape="classic">Classic</button><button data-shape="loop">Loop</button><button data-shape="hill">Hill</button></div>
+</details>
+<details><summary>Colors<span class="s" id="lookS"></span></summary>
+<p class="lab"><b>Player colors</b></p><div id="pal"></div>
+<div id="ownBox" hidden></div>
+<label class="chk" for="shp"><input type="checkbox" id="shp">Shapes on pegs: circle, square, triangle</label>
+<svg id="peek" viewBox="0 0 340 52" aria-hidden="true"></svg>
+<p class="lab"><b>Background</b></p><div id="looks"></div>
+<div id="mix"><p class="note" id="mixN"></p>
+<label class="shade" for="mixH"><b>Color</b></label><input type="range" class="rng" id="mixH" min="0" max="360">
+<label class="shade" for="mixS"><b>Richness</b></label><input type="range" class="rng" id="mixS" min="0" max="100">
+<label class="shade" for="mixL"><b>Brightness</b><span>darker to lighter</span></label><input type="range" class="rng" id="mixL" min="8" max="100"></div>
+<label class="shade" for="shade" id="shadeL"><b>Board shade</b><span id="shadeS"></span></label>
+<input type="range" class="rng" id="shade" min="20" max="92" step="1">
+</details>
+<details><summary>Games played<span class="s" id="gamesS"></span></summary><div id="games"></div></details>
+<div class="two"><button class="plain" id="cardB">Scorecard</button><button class="plain" id="howto">How to play</button></div>
+<button class="plain" id="inst" hidden>Install as an app</button><button class="plain" id="upd" hidden>Check for update</button><p id="instP" hidden></p><p id="ver" hidden></p>
+<div class="two"><button class="plain" id="fresh"></button><button class="plain" id="wipe"></button></div>
+</div></dialog>
+
+<dialog id="rules" aria-labelledby="rulesT"><div class="in">
+<div class="top"><h2 id="rulesT">How to play a hand</h2><button class="plain" data-x>Done</button></div>
+<p>First to 121 wins on the spot, even in the middle of a count. That is why the counting order matters.</p>
+<details><summary>Who deals first<span class="s">start of a game</span></summary><p>Each of you cuts a card from the deck. The lowest card deals, and ace is low. If you tie, cut again. After that, the deal <span class="a2">swaps every hand. For another game, the loser usually deals first.</span><span class="a34">passes to the left every hand.</span><span class="a4"> Partners sit across from each other and share one score.</span></p></details>
+<details><summary>1. Deal<span class="s"><span class="a2">6 cards each</span><span class="a34">5 cards each</span></span></summary><p>The dealer shuffles and deals <span class="a2">6 cards each, face down, one at a time, starting with the other player.</span><span class="a34">5 cards each, face down, one at a time, starting with the player on their left.</span><span class="a3"> Then the dealer puts 1 card from the deck face down to start the crib.</span></p></details>
+<details><summary>2. Fill the crib<span class="s"><span class="a2">2 cards each</span><span class="a34">1 card each</span></span></summary><p>Look at your cards, keep the best 4, and put the <span class="a2">other 2 cards</span><span class="a34">other card</span> face down. <span class="a2">Those 4 cards together are</span><span class="a3">With the card dealt earlier, those 4 cards are</span><span class="a4">Those 4 cards together are</span> the crib, an extra hand that belongs to the dealer. Nobody looks at it until the end.</p><p>On your own crib, give it good cards. <span class="a4">Do the same on your partner’s. </span>On an opponent’s crib, avoid giving away 5s and pairs.</p></details>
+<details><summary>3. Turn the starter<span class="s">one shared card</span></summary><p><span class="a2">The player who didn’t deal</span><span class="a34">The player on the dealer’s left</span> cuts the deck, and the dealer turns over the top card. It stays face up and counts as a fifth card in every hand and the crib. Don’t use it during play.</p><p>If it’s a Jack, the dealer scores 2 right away.</p></details>
+<details><summary>4. Play the cards<span class="s">up to 31</span></summary><p><span class="a2">The player who didn’t deal goes first.</span><span class="a34">The player on the dealer’s left goes first, and play keeps moving left.</span> Take turns laying one card face up in front of you, and say the running total out loud. Face cards are 10 and aces are 1. The total can’t go past 31.</p><p>If you can’t play without passing 31, say “go”. <span class="a2">The other player keeps</span><span class="a34">Everyone else keeps</span> laying cards while they can. Whoever laid the last card scores 1, or 2 if it lands on exactly 31. Then start again from 0, and <span class="a2">the player who didn’t lay that last card</span><span class="a34">the player to the left of whoever laid that last card</span> leads.</p>
+<table><tr><th>Score as you play</th><th>Points</th></tr><tr><td>Total is exactly 15</td><td>2</td></tr><tr><td>Total is exactly 31</td><td>2</td></tr><tr><td>Go, or the very last card</td><td>1</td></tr><tr><td>Matching the card just played</td><td>2</td></tr><tr><td>Third, then fourth in a row alike</td><td>6, 12</td></tr><tr><td>Last 3 or more cards make a run, in any order</td><td>1 a card</td></tr></table>
+<h3>Example<span class="a34"> with two players</span></h3><p>Player 1 lays 8. Player 2 lays 7, total 15, and scores 2. Player 1 lays 9, total 24: 7, 8, 9 is a run, so Player 1 scores 3. Player 2 lays 7, total 31, and scores 2. Start again from 0, and Player 1 leads.</p>
+<p>Keep your cards in front of you. You pick them back up to count.</p></details>
+<details><summary>5 <span class="a2">and 6</span><span class="a3">to 7</span><span class="a4">to 8</span>. Count the hands<span class="s">dealer goes last</span></summary><p>Pick your 4 cards back up and count them with the starter. <span class="a2">The player who didn’t deal counts first, then the dealer.</span><span class="a34">The player on the dealer’s left counts first, then around to the dealer, who counts last.</span><span class="a4"> Partners’ points go on the same track.</span> The same card can be used in more than one combination.</p>
+<table><tr><th>Score in a hand</th><th>Points</th></tr><tr><td>Each combination adding to 15</td><td>2</td></tr><tr><td>Pair</td><td>2</td></tr><tr><td>Three of a kind</td><td>6</td></tr><tr><td>Four of a kind</td><td>12</td></tr><tr><td>Run of three or more</td><td>1 a card</td></tr><tr><td>All 4 hand cards in one suit</td><td>4</td></tr><tr><td>Same suit with the starter too</td><td>5</td></tr><tr><td>Jack in your hand matching the starter’s suit</td><td>1</td></tr></table>
+<h3>Try these three, mixed suits</h3>
+<details><summary>2, 7, 8, 9 with starter K<span class="s">answer</span></summary><p><b>5 points.</b> 7 + 8 is 15 for 2. The run 7, 8, 9 is 3.</p></details>
+<details><summary>3, 5, 10, K with starter 5<span class="s">answer</span></summary><p><b>10 points.</b> Each 5 makes 15 with the 10 and with the King: four 15s for 8. The pair of 5s is 2.</p></details>
+<details><summary>4, 5, 6, 6 with starter J<span class="s">answer</span></summary><p><b>14 points.</b> 5 + J is 15, and 4 + 5 + 6 is 15 twice: 6. The pair of 6s is 2. The run 4, 5, 6 counts twice, once with each 6: 6.</p></details></details>
+<details><summary><span class="a2">7</span><span class="a3">8</span><span class="a4">9</span>. Count the crib<span class="s">dealer’s bonus hand</span></summary><p>The dealer turns the crib over and counts it with the starter, the same way as a hand. The points all go to the dealer<span class="a4">’s team</span>. One difference: a flush only counts if all 5 cards match, for 5.</p><p>Then gather the cards, and the <span class="a2">other player</span><span class="a34">player on the dealer’s left</span> deals the next hand.</p></details>
+</div></dialog>
+
+<dialog id="win" aria-labelledby="winT"><div class="in"><div class="top wt"><div id="winSk" hidden></div><div><h2 id="winT"></h2><p id="winP"></p></div><button class="plain sq" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div id="card"></div>
+<div class="two" id="winB"><button class="plain" id="keep">Keep counting this hand</button><button class="plain" id="winU">Undo last</button><button class="solid" id="again">Play again</button></div></div></dialog>
+
