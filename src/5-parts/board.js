@@ -14,8 +14,8 @@ function track(raw){
   return {L,at(x,off=0){x=Math.max(0,Math.min(L,x));let lo=1,hi=c.length-1;while(lo<hi){const m=lo+hi>>1;c[m]<x?lo=m+1:hi=m}const a=p[lo-1],b=p[lo],l=c[lo]-c[lo-1],t=(x-c[lo-1])/l,tx=(b[0]-a[0])/l,ty=(b[1]-a[1])/l;return [a[0]+(b[0]-a[0])*t-ty*off,a[1]+(b[1]-a[1])*t+tx*off]}}}
 function build(){
   const box=$('board'),W=box.clientWidth,H=box.clientHeight;if(W<50||H<50)return;
-  if(shapeOf()!=='classic')return buildT(box,W,H);
-  const ps=LN(),k=ps.length,flat=way=W>H*(way===null?1.15:way?.92:1.35),A=flat?W:H,Bd=flat?H:W,top=flat?9:0,col=(Bd-top)/4;
+  if(boardShape()!=='classic')return buildT(box,W,H);
+  const ps=trackNumbers(),k=ps.length,flat=way=W>H*(way===null?1.15:way?.92:1.35),A=flat?W:H,Bd=flat?H:W,top=flat?9:0,col=(Bd-top)/4;
   const d=Math.min(col*(k===3?.107:.15),22),lane=d*1.6,wide=(k-1)*d,deep=d+6+2*wide,m=Math.max(deep+lane/2+5,2.3*(A-lane-8)/37.1+lane/2+4);  // room for the turns, and for the start holes
   const span=A-2*m,g=span/32.5,r=Math.min(g*.3,lane*.27),drop=Math.min(g*3.1,m-lane*.62-3),stub=g*2.3;
   const P=(a,b)=>flat?[a,b]:[b,H-a],f=q=>q.map(x=>x.toFixed(2)).join(' ');
@@ -37,7 +37,7 @@ function build(){
   T+=mark(2,['double','skunk'])+mark(3,['skunk'])+endMark(fin,P(m-g*.75,mid(3)-tag),P(m-g*.75,mid(3)+tag));
   const gapH=col-2*tag-2,under=scenery(W,H,[],null,{n:3,size:gapH,at:(c,f)=>P(m+f*(A-2*m),top+col*(c+1))});
   const pr=Math.max(7.5,Math.min(lane*.64,15));
-  const peg=(p,i)=>scene()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
+  const peg=(p,i)=>sceneryOn()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${shapesOn()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(shapesOn()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
   $('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" id="svg">${under}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${paths.map((D,p)=>`<path d="${D}" stroke="var(--edge)" stroke-width="${lane+2.5}"/><path id="l${p}" d="${D}" stroke="var(--lane)" stroke-width="${lane}"/>`).join('')}${paths.map((D,p)=>`<path id="t${p}" d="${D}" stroke="var(--p${p})" stroke-width="${lane}"/>`).join('')}</g>
   <circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(lane*.62,9)-1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(r*1.4,3)}" fill="var(--lane)"/>
@@ -49,18 +49,18 @@ function build(){
     const fix=(total-stub-tail-4*span)/(raw[0]+raw[1]+raw[2]);
     return n=>{if(n>=GOAL)return total;if(n<1)return stub-(n<0?2.3:1.3)*g;const c=Math.floor((n-1)/30);return stub+c*span+raw.slice(0,c).reduce((a,b)=>a+b*fix,0)+off((n-1)%30)}});
   G={lenAt,k,pr,W,H};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
-  if(scene()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
-  hero(view());move(false,after);
+  if(sceneryOn()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
+  hero(gameNow());move(false,after);
 }
 function buildT(box,W,H){
-  const ps=LN(),k=ps.length,kind=shapeOf(),f=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);way=W>H*(way===null?1.15:way?.92:1.35);
+  const ps=trackNumbers(),k=ps.length,kind=boardShape(),f=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);way=W>H*(way===null?1.15:way?.92:1.35);
   let tr,d,spots=[],txt=null,pos=null,gg=0,gaps=null,inner=null;
   if(kind==='loop'){
     d=Math.max(4,Math.min(Math.min(W,H)*(k===3?.024:.031),k===3?11:14));const lane=d*1.6,tag=(k-1)*d+lane/2,pad=tag+5,R=Math.max(tag+lane,Math.min(W,H)*.2);
     tr=track(loopP(pad,pad,W-pad,H-pad,R,Math.max(lane*2.8,36)));
-    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().showsDistance,wall=scene()&&(theme().place.inSky||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
-    const hz=scene()&&HZ(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
-    spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(SPREAD())spots=[];
+    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=sceneryOn()&&theme().showsDistance,wall=sceneryOn()&&(theme().place.inSky||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
+    const hz=sceneryOn()&&groundLine(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
+    spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(spreadOnLoop())spots=[];
   }else{
     const fitd=gp=>Math.max(3.2,Math.min(gp*.3/((k-1)+.8),k===3?10:13));d=fitd((H-40)/3.3);
     const lane=d*1.6,tag=(k-1)*d+lane/2,yb=H-tag-19,span=yb-(15+tag),rise=span*.07,gap=(span-4*rise)/3,e=gap/2+tag+5,x0=Math.max(e,3.1*(W-2*e)/32.5+7),row=Math.hypot(W-2*x0,rise),g=row/32.5,stub=2.7*g,turn=Math.PI*gap/2;
@@ -79,7 +79,7 @@ function buildT(box,W,H){
     return `<path d="M${f(u)}L${f(w)}" stroke="var(--bg)" stroke-width="6"/><path d="M${f(u)}L${f(w)}" stroke="var(--on)" stroke-width="3.4"/><path d="M${f(tr.at(x,tag))}L${f(tr.at(x,-tag))}" stroke="var(--cut)" stroke-width="3.4"/>`+(g<6.5?'':word(pos(n)+g*(lab(pos(n)+g*1.4,5).anc==='middle'?3.9:1.4),t,11))};
   T+=mark(61,'double skunk')+mark(91,'skunk');
   T+=endMark(fin,tr.at(pos(120)+g*.75,tag),tr.at(pos(120)+g*.75,-tag));
-  const peg=(p,i)=>scene()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
+  const peg=(p,i)=>sceneryOn()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${shapesOn()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(shapesOn()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
   $('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" id="svg">${scenery(W,H,spots,txt,gaps,inner)}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${lanes.map((l,p)=>`<path d="${l.D}" stroke="var(--edge)" stroke-width="${lane+2.5}"/><path id="l${p}" d="${l.D}" stroke="var(--lane)" stroke-width="${lane}"/>`).join('')}${lanes.map((l,p)=>`<path id="t${p}" d="${l.D}" stroke="var(--p${p})" stroke-width="${lane}"/>`).join('')}</g>
   <circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(lane*.62,9)-1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(r*1.4,3)}" fill="var(--lane)"/>
@@ -87,28 +87,28 @@ function buildT(box,W,H){
   ${T}${ps.map(p=>peg(p,0)+peg(p,1)).join('')}${pacerOn()?PZT:''}</svg>`);
   const lenAt=lanes.map(l=>n=>{if(n>=GOAL)return l.cum[N];const x=pos(n)/tr.L*N,i=Math.floor(x);return l.cum[i]+(l.cum[Math.min(N,i+1)]-l.cum[i])*(x-i)});
   G={lenAt,k,pr,W,H,inner};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
-  if(scene()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
-  hero(view());move(false,after);
+  if(sceneryOn()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
+  hero(gameNow());move(false,after);
 }
 function paint(v){
   for(const p of v.pegs.keys()){
     const line=$('l'+p),lead=v.k[p]%2;
     $('t'+p).setAttribute('stroke-dasharray',Math.max(...shown[p])+' 99999');
-    for(const i of [0,1]){const q=line.getPointAtLength(shown[p][i]);$('g'+p+i).setAttribute('transform',`translate(${q.x} ${q.y}) scale(${(i===lead?1:.5)*(lift[p+''+i]||1)})`);$('g'+p+i).classList.toggle('bk',i!==lead);$('x'+p+i).textContent=i===lead&&!(p===2&&pacerOn())?letter(p):''}
+    for(const i of [0,1]){const q=line.getPointAtLength(shown[p][i]);$('g'+p+i).setAttribute('transform',`translate(${q.x} ${q.y}) scale(${(i===lead?1:.5)*(lift[p+''+i]||1)})`);$('g'+p+i).classList.toggle('bk',i!==lead);$('x'+p+i).textContent=i===lead&&!(p===2&&pacerOn())?pegLetter(p):''}
     const a=$('g'+p+lead),b=$('g'+p+(1-lead));if(b.compareDocumentPosition(a)&2)b.after(a);
   }
   // the pacer's score rides beside its token, on the side away from the players' lanes
   const tg=$('pzT');if(tg&&pacerOn()&&v.pegs[2]){const ln=$('l2'),L=ln.getTotalLength(),x=shown[2][v.k[2]%2],q=ln.getPointAtLength(x),a=ln.getPointAtLength(Math.max(0,x-3)),b=ln.getPointAtLength(Math.min(L,x+3)),l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/l,ny=(b.x-a.x)/l;
     const o=$('l1').getPointAtLength(x/L*$('l1').getTotalLength()),t=String(v.pace),w=11+t.length*7.4,D=G.pr+13,sg=(q.x+nx*D-o.x)**2+(q.y+ny*D-o.y)**2>=(q.x-nx*D-o.x)**2+(q.y-ny*D-o.y)**2?1:-1;
     const cx=Math.max(w/2+2,Math.min(G.W-w/2-2,q.x+sg*nx*(D+(Math.abs(nx)>.5?w/2-9:0)))),cy=Math.max(11,Math.min(G.H-11,q.y+sg*ny*D));
-    tg.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);tg.firstChild.setAttribute('x',-w/2);tg.firstChild.setAttribute('width',w);tg.lastChild.textContent=t;tg.setAttribute('aria-label',`${pName()} on ${t}`)}
+    tg.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);tg.firstChild.setAttribute('x',-w/2);tg.firstChild.setAttribute('width',w);tg.lastChild.textContent=t;tg.setAttribute('aria-label',`${pacerName()} on ${t}`)}
 }
 function move(anim,then){
   cancelAnimationFrame(raf);after=then;if(!G)return;
-  if(G.k!==LN().length){way=null;return build()}
+  if(G.k!==trackNumbers().length){way=null;return build()}
   const end=()=>{after=null;then?.()};
-  lift={};const v=view(),to=v.pegs.map((q,p)=>q.map(G.lenAt[p]));
-  $('svg').setAttribute('aria-label',K().map(p=>`${side(p)} at ${v.score[p]}`).join(', ')+', first to 121');
+  lift={};const v=gameNow(),to=v.pegs.map((q,p)=>q.map(G.lenAt[p]));
+  $('svg').setAttribute('aria-label',sideNumbers().map(p=>`${sideName(p)} at ${v.score[p]}`).join(', ')+', first to 121');
   if(!anim||shown.length!==to.length||matchMedia('(prefers-reduced-motion:reduce)').matches){shown=to;paint(v);end();return}
   // a peg that scores runs up to the old front peg, then hops one hole at a time; anything else (undo) just slides
   const tracks=to.map((q,p)=>q.map((x,i)=>{const at=shown[p][i],n=v.pegs[p][i],was=v.pegs[p][1-i];if(Math.abs(x-at)<.5)return null;

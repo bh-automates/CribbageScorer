@@ -24,6 +24,6 @@ function skShow(p,n,say,eye,wave,ms){
 const skHide=()=>{clearTimeout(skT);$('skunk').hidden=true};
 // in danger: someone is within 15 of winning and this player is still behind a skunk line; once a hand
 function skWarn(){
-  const v=view();if(!skunkOn()||v.won>=0||v.out)return;const top=Math.max(...v.score,v.pace);if(top<GOAL-15)return;
-  const at=K().filter(p=>v.score[p]<91&&v.score[p]<top).sort((a,b)=>v.score[a]-v.score[b])[0],key=S.games.length+':'+v.hand;if(at===undefined||warned===key)return;warned=key;
-  const need=(v.score[at]<61?61:91)-v.score[at];skShow(at,v.score[at],`${need} more, ${brief(at)}…`,'wink',false,3600)}
+  const v=gameNow();if(!skunkOn()||v.won>=0||v.out)return;const top=Math.max(...v.score,v.pace);if(top<GOAL-15)return;
+  const at=sideNumbers().filter(p=>v.score[p]<91&&v.score[p]<top).sort((a,b)=>v.score[a]-v.score[b])[0],key=S.games.length+':'+v.hand;if(at===undefined||warned===key)return;warned=key;
+  const need=(v.score[at]<61?61:91)-v.score[at];skShow(at,v.score[at],`${need} more, ${shortName(at)}…`,'wink',false,3600)}

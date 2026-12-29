@@ -1103,116 +1103,608 @@ const THEMES = {
   }
 };
 // Digital cards: what a card is worth, whose turn it is, who counts next.
-const cR=c=>c%13+1,cU=c=>c/13|0,cV=c=>Math.min(10,cR(c)),cTxt=c=>RANKS[cR(c)]+'♠♥♣♦'[cU(c)],cSort=a=>a.sort((x,y)=>cR(x)-cR(y)||x-y);
-const cgNm=p=>S.n===4?name(p):brief(p),cgTm=p=>brief(p)+(S.n===4?' team':''),cgNeed=()=>S.n===2?2:1,cgOver=()=>view().won>=0;
-const cgNextTurn=after=>{const g=S.cg;for(let i=1;i<=g.n;i++){const q=(after+i)%g.n;if(g.hands[q].length&&!g.pass[q])return q}return -1};
-const cgCan=p=>S.cg.hands[p].some(c=>S.cg.cnt+cV(c)<=31);
-// counting: each hand from the dealer's left, the dealer's hand, then the crib
-const cgWho=()=>{const g=S.cg,D=view().dealer;return g.ci<g.n?(D+1+g.ci)%g.n:D};
-const cgTally=()=>{const g=S.cg,cr=g.ci>=g.n,cs=cSort([...(cr?g.crib:g.keep[cgWho()])]),o=c=>({r:cR(c),u:cU(c)}),t=tally([...cs.map(o),o(g.st)],cr);return {cs,cr,t,n:t.reduce((a,x)=>a+x[0],0)}};
-const cgTakeN=n=>{const k=S.cg.chk;return k&&k.mug!==undefined?Math.min(k.x,n):n};
-// seats around the phone: sideways, players sit at the ends (and the long edge for a third); upright, at top and bottom (and the left side)
-// in side-by-side play (the phone is passed around) only the player whose move it is can look at or touch their cards
-const cgActive=()=>{const g=S.cg;if(!S.cside||!g)return -1;if(g.ph==='play')return g.turn;if(g.ph==='crib'){const D=view().dealer;for(let i=1;i<=g.n;i++){const q=(D+i)%g.n;if(!g.sent[q])return q}}return -1};
-const cgLocked=p=>{const a=cgActive();return a>=0&&a!==p};
+// A card is a number from 0 to 51 (3-tables/cards.js). S.cg is the card table, and its short names are saved on every
+// device, so they stay: n the players, ph the stage of the hand (crib, cut, play, count, done), hands, keep (each
+// hand's four cards, kept for the count), crib, deck, st the starter, seq the pile being played, cnt its count, turn,
+// pass (who has said go), last (who laid the last card), sent (who has filled the crib), ci (how many hands have been
+// counted), chk (a count a player has claimed: x the number, open once the app has shown its own, mug who called muggins).
+
+const cardRank = card => (card % 13) + 1; // 1 to 13, ace low
+const cardSuit = card => (card / 13) | 0; // 0 to 3, in the order of SUIT_NAMES
+const cardValue = card => Math.min(10, cardRank(card)); // face cards count 10
+const cardText = card => RANKS[cardRank(card)] + '♠♥♣♦'[cardSuit(card)];
+
+// lowest rank first. The list itself is put in order
+const sortCards = cards => cards.sort((a, b) => cardRank(a) - cardRank(b) || a - b);
+
+// a seat is always called by its player's name, also in a team
+const seatName = seat => playerName(seat);
+const sideOrTeamName = side => shortName(side) + (S.n === 4 ? ' team' : '');
+const cribCardsEach = () => (S.n === 2 ? 2 : 1);
+const gameIsOver = () => gameNow().won >= 0;
+
+// the next seat after `after` that still has cards and has not said go. -1: nobody can play
+const nextToPlay = after => {
+  const table = S.cg;
+  for (let step = 1; step <= table.n; step++) {
+    const seat = (after + step) % table.n;
+    if (table.hands[seat].length && !table.pass[seat]) return seat;
+  }
+  return -1;
+};
+
+// the seat holds a card that would not take the count past 31
+const canPlayACard = seat => S.cg.hands[seat].some(card => S.cg.cnt + cardValue(card) <= 31);
+
+// counting goes from the dealer's left round to the dealer, who then counts the crib
+const whoCounts = () => {
+  const table = S.cg;
+  const dealer = gameNow().dealer;
+  return table.ci < table.n ? (dealer + 1 + table.ci) % table.n : dealer;
+};
+
+// the hand or crib being counted. cs: its cards in order. cr: it is the crib. t: every way it scores (hand-points.js).
+// n: the total
+const handBeingCounted = () => {
+  const table = S.cg;
+  const isCrib = table.ci >= table.n;
+  const cards = sortCards([...(isCrib ? table.crib : table.keep[whoCounts()])]);
+  const forCounting = card => ({ r: cardRank(card), u: cardSuit(card) });
+  const ways = handPoints([...cards.map(forCounting), forCounting(table.st)], isCrib);
+  return { cs: cards, cr: isCrib, t: ways, n: ways.reduce((sum, way) => sum + way[0], 0) };
+};
+
+// what the counter takes: all the app found, unless muggins was called. Then only what they claimed
+const pointsToTake = found => {
+  const claim = S.cg.chk;
+  return claim && claim.mug !== undefined ? Math.min(claim.x, found) : found;
+};
+
+// Passing the phone (side by side), only the player whose move it is can look at or touch their cards.
+// The seat whose move it is, or -1 when everyone may look: around the table, or nothing to do
+const seatOnTurn = () => {
+  const table = S.cg;
+  if (!S.cside || !table) return -1;
+  if (table.ph === 'play') return table.turn;
+  if (table.ph === 'crib') {
+    const dealer = gameNow().dealer;
+    for (let step = 1; step <= table.n; step++) {
+      const seat = (dealer + step) % table.n;
+      if (!table.sent[seat]) return seat;
+    }
+  }
+  return -1;
+};
+const seatMustWait = seat => {
+  const onTurn = seatOnTurn();
+  return onTurn >= 0 && onTurn !== seat;
+};
 // The guide: which side can score in each step, and a count that was stepped past with no points.
-// stepping past a count with no points for that player gets a quiet check, never a stop
-const missed=v=>{if(!guided()||v.step<5||v.won>=0)return '';const p=sideOf(v.counter);for(let i=S.log.length-1;i>=0;i--){const e=S.log[i];if(e.s||e.h||e.o)break;if(e.p===p)return ''}return v.step===v.end?`${poss(v.dealer)} crib: no points?`:`${poss(v.counter)} hand: no points?`};
-// with the guide on, a side can only score in a step where it can earn points; a locked key explains itself and offers the way on
-const stepKey=v=>S.games.length+':'+v.hand+':'+v.step;
-const lock=(p,v)=>{if(!guided()||v.won>=0)return null;const s=v.step,D=sideOf(v.dealer);
-  if(!S.log.length)return ['Tap who deals first',''];
-  if(s===1||s===2)return ['No points in this step',doneText(v)];
-  if(s===3&&p!==D)return [`Cut: only ${brief(D)} can score`,doneText(v)];
-  if(s>4&&p!==sideOf(v.counter)&&freed!==stepKey(v)+':'+p)return [s===v.end?`This is ${poss(v.dealer)} crib`:`This is ${poss(v.counter)} hand`,'Add anyway',1];
-  return null};
+// `now` is the game as it stands (gameNow() in score.js).
+
+// Stepping past a count with no points for that player gets a quiet question, never a stop.
+// Gives the question, or '' when points were entered or there is nothing to ask
+const missedCount = now => {
+  if (!guideOn() || now.step < 5 || now.won >= 0) return '';
+  const counting = sideOf(now.counter);
+  // look back through the taps of this step for points to the side that is counting
+  for (let i = S.log.length - 1; i >= 0; i--) {
+    const tap = S.log[i];
+    if (tap.s || tap.h || tap.o) break;
+    if (tap.p === counting) return '';
+  }
+  return now.step === now.end
+    ? `${possessiveName(now.dealer)} crib: no points?`
+    : `${possessiveName(now.counter)} hand: no points?`;
+};
+
+// one name for this step of this hand of this game
+const stepKey = now => S.games.length + ':' + now.hand + ':' + now.step;
+
+// With the guide on, a side can only score in a step where it can earn points.
+// Gives null when the side may score. Otherwise: why not, what the button beside the reason says, and 1 when that
+// button adds the points anyway
+const scoringLock = (side, now) => {
+  if (!guideOn() || now.won >= 0) return null;
+  const step = now.step;
+  const dealerSide = sideOf(now.dealer);
+  if (!S.log.length) return ['Tap who deals first', ''];
+  if (step === 1 || step === 2) return ['No points in this step', doneText(now)];
+  if (step === 3 && side !== dealerSide)
+    return [`Cut: only ${shortName(dealerSide)} can score`, doneText(now)];
+  // a count belongs to one side, unless "Add anyway" has freed this side for this step
+  if (step > 4 && side !== sideOf(now.counter) && freed !== stepKey(now) + ':' + side) {
+    const whose =
+      step === now.end
+        ? `This is ${possessiveName(now.dealer)} crib`
+        : `This is ${possessiveName(now.counter)} hand`;
+    return [whose, 'Add anyway', 1];
+  }
+  return null;
+};
 // Points in a hand or a crib.
-// ---- hand counter: five cards (four in hand or crib, then the starter), each {r:1-13,u:suit 0-3 or -1} ----
-// every way the cards score, as [points, what]
-function tally(cs,crib){
-  const out=[],have=cs.filter(Boolean),val=c=>Math.min(10,c.r),R=c=>RANKS[c.r];
-  for(let m=1;m<1<<have.length;m++){const g=have.filter((_,i)=>m>>i&1);if(g.length>1&&g.reduce((a,c)=>a+val(c),0)===15)out.push([2,g.sort((a,b)=>a.r-b.r).map(R).join('+')+' = 15'])}
-  const n=Array(15).fill(0);have.forEach(c=>n[c.r]++);
-  n.forEach((x,i)=>{if(x>1)out.push([x*(x-1),(x===2?'Pair of ':x===3?'Three ':'Four ')+({1:'Aces',11:'Jacks',12:'Queens',13:'Kings'}[i]||RANKS[i]+'s')])});
-  for(let i=1;i<14;){let j=i,w=1;while(n[j]){w*=n[j];j++}if(j-i>2)out.push([(j-i)*w,'Run '+RANKS.slice(i,j).join(' ')+(w>1?' ×'+w:'')]);i=j+1}
-  const h=cs.slice(0,4),st=cs[4];
-  if(h.every(c=>c&&c.u>=0&&c.u===h[0].u)){if(st&&st.u===h[0].u)out.push([5,'Flush']);else if(!crib)out.push([4,'Flush'])}
-  if(st&&st.u>=0&&h.some(c=>c&&c.r===11&&c.u===st.u))out.push([1,'Jack matches starter']);
-  return out}
-// Points for a card as it is played.
-// points for the card just played: fifteen, thirty-one, pairs and runs at the end of the pile
-function cgPeg(seq,cnt){const rs=seq.map(x=>cR(x.c)),L=rs.length,out=[];
-  if(cnt===15)out.push([2,'fifteen']);if(cnt===31)out.push([2,'thirty-one']);
-  let k=1;while(k<L&&rs[L-1-k]===rs[L-1])k++;if(k>1)out.push([k*(k-1),k===2?'a pair':k===3?'three of a kind':'four of a kind']);
-  for(let m=L;m>2;m--){const t=rs.slice(-m),u=new Set(t);if(u.size===m&&Math.max(...t)-Math.min(...t)===m-1){out.push([m,'a run of '+m]);break}}
-  return out}
+// A card here is { r, u }: r its rank from 1 to 13 (ace 1, Jack 11, Queen 12, King 13), u its suit from 0 to 3, or -1
+// when no suit was given. cards holds the four cards of the hand or crib, then the starter. An empty place is skipped,
+// so the count can be shown while the cards are still being tapped in.
+// Gives back every way the cards score, as [points, what it is], in the order the hand counter shows them.
+function handPoints(cards, isCrib) {
+  const found = [];
+  const held = cards.filter(Boolean);
+  const value = card => Math.min(10, card.r); // face cards count 10
+  const rankText = card => RANKS[card.r];
+
+  // fifteens: every group of two or more cards that adds up to 15 scores 2. `pick` runs through every group
+  for (let pick = 1; pick < 1 << held.length; pick++) {
+    const group = held.filter((_, i) => (pick >> i) & 1);
+    if (group.length > 1 && group.reduce((sum, card) => sum + value(card), 0) === 15) {
+      const names = group.sort((a, b) => a.r - b.r).map(rankText);
+      found.push([2, names.join('+') + ' = 15']);
+    }
+  }
+
+  // how many cards there are of each rank
+  const ofRank = Array(15).fill(0);
+  held.forEach(card => ofRank[card.r]++);
+
+  // alike: two score 2, three score 6, four score 12 (2 for every pair among them)
+  ofRank.forEach((count, rank) => {
+    if (count > 1) {
+      const kind = count === 2 ? 'Pair of ' : count === 3 ? 'Three ' : 'Four ';
+      const plural = { 1: 'Aces', 11: 'Jacks', 12: 'Queens', 13: 'Kings' }[rank] || RANKS[rank] + 's';
+      found.push([count * (count - 1), kind + plural]);
+    }
+  });
+
+  // runs: three or more ranks in a row score 1 a card. Two cards of one rank in the run make the run twice
+  for (let first = 1; first < 14;) {
+    let after = first;
+    let ways = 1;
+    while (ofRank[after]) {
+      ways *= ofRank[after];
+      after++;
+    }
+    const length = after - first;
+    if (length > 2) {
+      const names = RANKS.slice(first, after).join(' ');
+      found.push([length * ways, 'Run ' + names + (ways > 1 ? ' ×' + ways : '')]);
+    }
+    first = after + 1;
+  }
+
+  const fourCards = cards.slice(0, 4);
+  const starterCard = cards[4];
+  // flush: the four cards in one suit score 4, or 5 when the starter matches. In the crib only all five count
+  if (fourCards.every(card => card && card.u >= 0 && card.u === fourCards[0].u)) {
+    if (starterCard && starterCard.u === fourCards[0].u) found.push([5, 'Flush']);
+    else if (!isCrib) found.push([4, 'Flush']);
+  }
+  // a Jack among the four cards, of the same suit as the starter, scores 1
+  const starterHasSuit = starterCard && starterCard.u >= 0;
+  if (starterHasSuit && fourCards.some(card => card && card.r === 11 && card.u === starterCard.u)) {
+    found.push([1, 'Jack matches starter']);
+  }
+  return found;
+}
+// Points for a card as it is played, in digital cards.
+// pile: the cards played since the count last started from 0, in order, each { p: the seat, c: the card }. The last one
+// is the card just played. count: what the pile adds up to.
+// Gives back [points, what it is] for each thing the card scored.
+function peggingPoints(pile, count) {
+  const ranks = pile.map(played => cardRank(played.c));
+  const length = ranks.length;
+  const found = [];
+  if (count === 15) found.push([2, 'fifteen']);
+  if (count === 31) found.push([2, 'thirty-one']);
+
+  // alike: how many cards at the end of the pile share a rank. Two score 2, three score 6, four score 12
+  let alike = 1;
+  while (alike < length && ranks[length - 1 - alike] === ranks[length - 1]) alike++;
+  if (alike > 1) {
+    const what = alike === 2 ? 'a pair' : alike === 3 ? 'three of a kind' : 'four of a kind';
+    found.push([alike * (alike - 1), what]);
+  }
+
+  // a run: the longest stretch at the end of the pile, three cards or more, whose ranks are in a row in any order
+  for (let size = length; size > 2; size--) {
+    const lastCards = ranks.slice(-size);
+    const different = new Set(lastCards);
+    if (different.size === size && Math.max(...lastCards) - Math.min(...lastCards) === size - 1) {
+      found.push([size, 'a run of ' + size]);
+      break;
+    }
+  }
+  return found;
+}
 // Who is playing: names, sides and teams.
-const own=w=>w+(/s$/i.test(w)?'’':'’s');
-const name=i=>String(S.names[i]).trim()||'Player '+(i+1),poss=i=>own(name(i));
-const sides=()=>S.n===3?3:2,K=()=>[...Array(sides()).keys()],sideOf=i=>S.n===4?i%2:i;
-const side=p=>S.n===4?`${name(p)} & ${name(p+2)}`:name(p),brief=p=>S.n===4?COLN()[p]:name(p);
-const letter=p=>S.n===4?'RB'[p]:/^Player \d$/.test(name(p))?name(p).slice(-1):Array.from(name(p))[0].toUpperCase();
+// A seat is a player, 0 to 3, going left around the table. A side is a track on the board: with four players seats 0
+// and 2 share side 0 and seats 1 and 3 share side 1. Otherwise each seat is its own side.
+
+// "Ann" gives "Ann’s", "James" gives "James’"
+const possessive = word => word + (/s$/i.test(word) ? '’' : '’s');
+
+// a seat's name, or "Player 2" when it was left empty
+const playerName = seat => String(S.names[seat]).trim() || 'Player ' + (seat + 1);
+const possessiveName = seat => possessive(playerName(seat));
+
+const sideCount = () => (S.n === 3 ? 3 : 2);
+const sideNumbers = () => [...Array(sideCount()).keys()];
+const sideOf = seat => (S.n === 4 ? seat % 2 : seat);
+
+// a side in full: "Ann & Cy" for a team
+const sideName = side => (S.n === 4 ? `${playerName(side)} & ${playerName(side + 2)}` : playerName(side));
+
+// a side in short: a team goes by the name of its colour
+const shortName = side => (S.n === 4 ? sideColourNames()[side] : playerName(side));
+
+// the letter on a peg: R or B for the two teams, the number of an unnamed player, otherwise the name's first letter
+const pegLetter = side =>
+  S.n === 4
+    ? 'RB'[side]
+    : /^Player \d$/.test(playerName(side))
+      ? playerName(side).slice(-1)
+      : Array.from(playerName(side))[0].toUpperCase();
 // The game as it stands, worked out from the list of taps: scores, pegs, hand, step, dealer, winner.
-const view=()=>{
-  const k=sides(),pz=pacerOn(),v={score:Array(k).fill(0),tot:Array(k).fill(0),pegs:LN().map(()=>[0,-1]),k:Array(k+(pz?1:0)).fill(0),pace:0,hand:1,step:S.log.length&&!S.log[0].s?1:0,end:5+S.n,out:0,champ:-1,snap:null};
-  for(const e of S.log){
-    if(e.o){v.out=e.o;continue}   // o:1 keep counting after a win, o:2 the count-out is finished
-    if(e.h){v.hand++;v.step=1;if(pz&&e.z&&v.champ<0){v.pace=Math.min(GOAL,v.pace+e.z);v.k[2]++;v.pegs[2][v.k[2]%2]=v.pace;if(v.pace>=GOAL){v.champ=2;v.snap=[...v.score]}}continue}
-    if(e.s){v.step=Math.min(v.end,v.step+1);continue}
-    v.score[e.p]=Math.min(GOAL,v.score[e.p]+e.n);v.tot[e.p]+=e.n+(e.x||0);
-    v.k[e.p]++;v.pegs[e.p][v.k[e.p]%2]=v.score[e.p];   // the back peg leapfrogs the front one
-    if(v.champ<0&&v.score[e.p]>=GOAL){v.champ=e.p;v.snap=[...v.score]}
+// Nothing here is saved. It is worked out again every time, so taking back a tap is just removing it from the list.
+//
+// One entry in the list of taps (S.log) is one of:
+//   { p, n }    n points for side p. x: points past 121 that were not pegged. k: where they came from (play, hands, crib)
+//   { s: 1 }    on to the next step of the hand
+//   { h: 1 }    on to the next hand. z: how far the pacer moved
+//   { o: 1 }    someone has won and the hand is being counted out. { o: 2 }: the count-out is finished
+// These short names are saved on every device, so they stay as they are.
+//
+// What gameNow() gives back:
+//   score      each side's score, 121 at most. While counting out: its total past 121
+//   tot        each side's total, counting points past 121
+//   pegs       for each track, the two holes its pegs are in
+//   k          how many times each track has moved, which says which of its pegs is in front
+//   pace       the pacer's score
+//   hand       the number of the hand
+//   step, end  the step of the guide (0 before a dealer is picked), and the last step, counting the crib
+//   dealer     the seat that deals
+//   counter    the seat whose hand is being counted (-1: nobody's)
+//   champ      the first side to 121 (-1: nobody yet; 2 with two players: the pacer)
+//   snap       the scores at that moment
+//   out        1 while the hand is counted out after a win, 2 when that is done, otherwise 0
+//   won        the winner once the game is over (-1 while it is open)
+const gameNow = () => {
+  const sides = sideCount();
+  const pacing = pacerOn();
+  const now = {
+    score: Array(sides).fill(0),
+    tot: Array(sides).fill(0),
+    pegs: trackNumbers().map(() => [0, -1]),
+    k: Array(sides + (pacing ? 1 : 0)).fill(0),
+    pace: 0,
+    hand: 1,
+    step: S.log.length && !S.log[0].s ? 1 : 0,
+    end: 5 + S.n,
+    out: 0,
+    champ: -1,
+    snap: null
+  };
+  for (const tap of S.log) {
+    if (tap.o) {
+      now.out = tap.o;
+      continue;
+    }
+    if (tap.h) {
+      now.hand++;
+      now.step = 1;
+      // the pacer moves at the end of each hand, until someone has won
+      if (pacing && tap.z && now.champ < 0) {
+        now.pace = Math.min(GOAL, now.pace + tap.z);
+        now.k[2]++;
+        now.pegs[2][now.k[2] % 2] = now.pace;
+        if (now.pace >= GOAL) {
+          now.champ = 2;
+          now.snap = [...now.score];
+        }
+      }
+      continue;
+    }
+    if (tap.s) {
+      now.step = Math.min(now.end, now.step + 1);
+      continue;
+    }
+    // points for a side: its score stops at 121, its total does not
+    now.score[tap.p] = Math.min(GOAL, now.score[tap.p] + tap.n);
+    now.tot[tap.p] += tap.n + (tap.x || 0);
+    now.k[tap.p]++;
+    now.pegs[tap.p][now.k[tap.p] % 2] = now.score[tap.p]; // the back peg leapfrogs the front one
+    if (now.champ < 0 && now.score[tap.p] >= GOAL) {
+      now.champ = tap.p;
+      now.snap = [...now.score];
+    }
   }
-  v.dealer=(S.first+v.hand-1)%S.n;
-  v.won=v.out===1?-1:v.champ;   // while the hand is being counted out the game is still open; 2 with two players means the pacer got there first
-  if(v.out)v.score=v.tot;       // counting out shows grand totals; the pegs stay at 121
-  v.counter=v.step>4&&v.step<v.end?(v.dealer+v.step-4)%S.n:v.step===v.end?v.dealer:-1;
-  return v};
-const skunk=n=>n<61?'double skunk':n<91?'skunk':'';
-const past=()=>S.games.filter(g=>(g.n||2)===S.n);
-const wins=(p,v)=>past().filter(g=>g.w===p).length+(v&&v.won===p?1:0);
+  // the deal passes to the left every hand
+  now.dealer = (S.first + now.hand - 1) % S.n;
+  // while the hand is being counted out the game is still open
+  now.won = now.out === 1 ? -1 : now.champ;
+  // counting out shows grand totals; the pegs stay at 121
+  if (now.out) now.score = now.tot;
+  // from step 5 the hands are counted: each seat from the dealer's left, the dealer last, then the dealer's crib
+  if (now.step > 4 && now.step < now.end) now.counter = (now.dealer + now.step - 4) % S.n;
+  else now.counter = now.step === now.end ? now.dealer : -1;
+  return now;
+};
+
+// how far behind the skunk lines a losing score is: under 61 is a double skunk, under 91 a skunk
+const skunkKind = score => (score < 61 ? 'double skunk' : score < 91 ? 'skunk' : '');
+
+// the finished games with this number of players (the first version saved no number: those had two players)
+const finishedGames = () => S.games.filter(game => (game.n || 2) === S.n);
+
+// the games a side has won, counting the one in play when `now` says that side has just won it
+const gamesWon = (side, now) =>
+  finishedGames().filter(game => game.w === side).length + (now && now.won === side ? 1 : 0);
 // The story of a game for the scorecard: points by hand, where they came from, streaks, comebacks and the lead.
-// ---- the story of a game, worked out from its log ----
-function story(log,n,first){
-  const k=n===3?3:2,ks=[...Array(k).keys()],outG=log.some(e=>e.o),row=h=>({pts:Array(k).fill(0),dealer:(first+h)%n,ent:ks.map(()=>[])}),rows=[row(0)],src=ks.map(()=>({play:0,hands:0,crib:0,other:0})),tot=Array(k).fill(0),end=5+n;
-  let step=log.length&&!log[0].s?1:0,best=null,lead=-1,swaps=0,gap={n:0,p:0};
-  for(const e of log){
-    if(e.o)continue;if(e.h){rows.push(row(rows.length));step=1;continue}if(e.s){step=Math.min(end,step+1);continue}
-    const kind=e.k||(step===3||step===4?'play':step>4&&step<end?'hands':step===end?'crib':'other');
-    const en=e.n+(outG?e.x||0:0);tot[e.p]+=en;rows[rows.length-1].pts[e.p]+=en;src[e.p][kind]+=en;rows[rows.length-1].ent[e.p].push([e.k?{play:'Play',hands:'Hand',crib:'Crib'}[e.k]:step===3?'Cut':step===4?'Play':step>4&&step<end?'Hand':step===end?'Crib':'Entered',en]);
-    if(!best||en>best.n)best={n:en,p:e.p,kind};
-    const o=Math.max(...tot.filter((_,p)=>p!==e.p)),d=tot[e.p]-o;
-    if(d>0){if(lead>=0&&lead!==e.p)swaps++;lead=e.p}if(d>gap.n)gap={n:d,p:e.p};
+// Worked out from the list of taps, like the score. log: the taps. players: 2, 3 or 4. firstDealer: the seat that
+// dealt the first hand.
+//
+// What gameStory() gives back:
+//   ks       the sides, by number
+//   rows     one per hand: pts each side's points in it, dealer the seat that dealt it, ent every score entered for
+//            each side as [where it came from, points]
+//   src      for each side, its points from play, hands, crib and other
+//   tot      each side's total
+//   best     the biggest single score: n the points, p the side, kind where it came from
+//   swaps    how many times the lead changed hands
+//   gap      the biggest lead: n the points, p the side
+//   win      for each hand, the side that took the most points in it (-1: a tie, or nobody scored)
+//   run(h)   the streak that ends at hand h: p the side, c how many hands in a row it took
+//   streak   the longest streak of the game
+function gameStory(log, players, firstDealer) {
+  const sides = players === 3 ? 3 : 2;
+  const sideList = [...Array(sides).keys()];
+  // when the hand was counted on after a win, points past 121 count too
+  const countedOut = log.some(tap => tap.o);
+  const newHand = number => ({
+    pts: Array(sides).fill(0),
+    dealer: (firstDealer + number) % players,
+    ent: sideList.map(() => [])
+  });
+  const hands = [newHand(0)];
+  const from = sideList.map(() => ({ play: 0, hands: 0, crib: 0, other: 0 }));
+  const totals = Array(sides).fill(0);
+  const lastStep = 5 + players;
+  let step = log.length && !log[0].s ? 1 : 0;
+  let best = null;
+  let leader = -1;
+  let leadChanges = 0;
+  let biggestLead = { n: 0, p: 0 };
+
+  for (const tap of log) {
+    if (tap.o) continue;
+    if (tap.h) {
+      hands.push(newHand(hands.length));
+      step = 1;
+      continue;
+    }
+    if (tap.s) {
+      step = Math.min(lastStep, step + 1);
+      continue;
+    }
+
+    // where the points came from: the tap says so (digital cards), or the step of the guide does
+    const counting = step > 4 && step < lastStep;
+    const kind =
+      tap.k ||
+      (step === 3 || step === 4 ? 'play' : counting ? 'hands' : step === lastStep ? 'crib' : 'other');
+    const label = tap.k
+      ? { play: 'Play', hands: 'Hand', crib: 'Crib' }[tap.k]
+      : step === 3
+        ? 'Cut'
+        : step === 4
+          ? 'Play'
+          : counting
+            ? 'Hand'
+            : step === lastStep
+              ? 'Crib'
+              : 'Entered';
+    const points = tap.n + (countedOut ? tap.x || 0 : 0);
+    const thisHand = hands[hands.length - 1];
+    totals[tap.p] += points;
+    thisHand.pts[tap.p] += points;
+    from[tap.p][kind] += points;
+    thisHand.ent[tap.p].push([label, points]);
+    if (!best || points > best.n) best = { n: points, p: tap.p, kind };
+
+    // the lead: how far this side is ahead of the best of the others
+    const bestOfOthers = Math.max(...totals.filter((_, side) => side !== tap.p));
+    const ahead = totals[tap.p] - bestOfOthers;
+    if (ahead > 0) {
+      if (leader >= 0 && leader !== tap.p) leadChanges++;
+      leader = tap.p;
+    }
+    if (ahead > biggestLead.n) biggestLead = { n: ahead, p: tap.p };
   }
-  const win=rows.map(q=>{const m=Math.max(...q.pts);return m&&q.pts.filter(x=>x===m).length===1?q.pts.indexOf(m):-1});
-  const run=(upto)=>{let c=0,p=-1;for(let i=upto;i>=0&&win[i]>=0&&(p<0||win[i]===p);i--){p=win[i];c++}return {p,c}};
-  let streak={p:-1,c:0};win.forEach((_,i)=>{const z=run(i);if(z.c>streak.c)streak=z});
-  return {rows,src,tot,best,swaps,gap,win,run,streak,ks}}
-// a side that has closed the gap two hands in a row, by 10 or more in all, and is still behind
-function comeback(){
-  const t=story(S.log,S.n,S.first),R=t.rows.length-1;if(R<3)return null;
-  const def=h=>{const c=t.ks.map(p=>t.rows.slice(0,h).reduce((a,q)=>a+q.pts[p],0)),m=Math.max(...c);return c.map(x=>m-x)},a=def(R-2),b=def(R-1),c=def(R);let best=null;
-  for(const p of t.ks)if(a[p]>b[p]&&b[p]>c[p]&&c[p]>0&&a[p]-c[p]>=10&&(!best||a[p]-c[p]>best.d))best={p,d:a[p]-c[p],was:a[p],now:c[p]};
-  return best}
-// the last side to hold the lead outright
-const lastLead=log=>{const tot=Array(sides()).fill(0);let l=-1;for(const e of log){if(e.s||e.h||e.o)continue;tot[e.p]+=e.n;const m=Math.max(...tot);if(tot.filter(x=>x===m).length===1)l=tot.indexOf(m)}return l};
-// the side that took the most points in each of the last three or more finished hands
-const hot3=()=>{const t=story(S.log,S.n,S.first),z=t.run(t.rows.length-2);return z.c>2?z:null};
+
+  // who took each hand
+  const winners = hands.map(row => {
+    const most = Math.max(...row.pts);
+    return most && row.pts.filter(points => points === most).length === 1 ? row.pts.indexOf(most) : -1;
+  });
+  const streakEndingAt = lastHand => {
+    let count = 0;
+    let side = -1;
+    for (let i = lastHand; i >= 0 && winners[i] >= 0 && (side < 0 || winners[i] === side); i--) {
+      side = winners[i];
+      count++;
+    }
+    return { p: side, c: count };
+  };
+  let longest = { p: -1, c: 0 };
+  winners.forEach((_, i) => {
+    const streak = streakEndingAt(i);
+    if (streak.c > longest.c) longest = streak;
+  });
+
+  return {
+    rows: hands,
+    src: from,
+    tot: totals,
+    best,
+    swaps: leadChanges,
+    gap: biggestLead,
+    win: winners,
+    run: streakEndingAt,
+    streak: longest,
+    ks: sideList
+  };
+}
+
+// A side that has closed the gap two hands in a row, by 10 or more in all, and is still behind.
+// Gives back p the side, d how much it has closed, was and now how far behind it was and is. null: there is none
+function comeback() {
+  const story = gameStory(S.log, S.n, S.first);
+  const lastHand = story.rows.length - 1;
+  if (lastHand < 3) return null;
+  // how far each side was behind the leader after so many hands
+  const behindAfter = handCount => {
+    const totals = story.ks.map(side =>
+      story.rows.slice(0, handCount).reduce((sum, row) => sum + row.pts[side], 0)
+    );
+    const most = Math.max(...totals);
+    return totals.map(total => most - total);
+  };
+  const twoBack = behindAfter(lastHand - 2);
+  const oneBack = behindAfter(lastHand - 1);
+  const latest = behindAfter(lastHand);
+  let best = null;
+  for (const side of story.ks) {
+    const closed = twoBack[side] - latest[side];
+    const closing = twoBack[side] > oneBack[side] && oneBack[side] > latest[side];
+    if (closing && latest[side] > 0 && closed >= 10 && (!best || closed > best.d)) {
+      best = { p: side, d: closed, was: twoBack[side], now: latest[side] };
+    }
+  }
+  return best;
+}
+
+// the last side to hold the lead outright, going by the points pegged. -1: nobody has yet
+const lastLeader = log => {
+  const totals = Array(sideCount()).fill(0);
+  let leader = -1;
+  for (const tap of log) {
+    if (tap.s || tap.h || tap.o) continue;
+    totals[tap.p] += tap.n;
+    const most = Math.max(...totals);
+    if (totals.filter(total => total === most).length === 1) leader = totals.indexOf(most);
+  }
+  return leader;
+};
+
+// the side that took the most points in each of the last three or more finished hands, or null
+const winningStreak = () => {
+  const story = gameStory(S.log, S.n, S.first);
+  const streak = story.run(story.rows.length - 2);
+  return streak.c > 2 ? streak : null;
+};
 // What the saved settings mean, with a safe answer when one is missing or not known.
-const plainBg=()=>/^#[0-9a-f]{6}$/i.test(S.bg)?S.bg.toLowerCase():BACKGROUNDS[0].colour,bgOf=()=>S.scene&&Object.hasOwn(THEMES,S.theme||'classic')?THEMES[S.theme||'classic'].background:plainBg();
-// board shade runs from 20 (near black) to 92 (near white); until someone moves it, it suits the background
-const shade=()=>Number.isFinite(S.shade)?Math.min(92,Math.max(20,S.shade)):lum(bgOf())<.19?35:72;
-const tpal=()=>{const t=theme();return {name:'Match the theme',colours:t.pegs,colourNames:t.pegNames}};
-const own3=()=>Array.isArray(S.own)&&S.own.length===3&&S.own.every(h=>OWN_COLOURS.some(w=>w.colour===h))?S.own:COLOUR_SETS.classic.colours;
-const pal=()=>S.pal==='theme'?tpal():S.pal==='own'?{name:'Your own',colours:own3(),colourNames:own3().map(h=>OWN_COLOURS.find(w=>w.colour===h).name)}:Object.hasOwn(COLOUR_SETS,S.pal)?COLOUR_SETS[S.pal]:COLOUR_SETS.classic;
-const safe=()=>typeof S.shapes==='boolean'?S.shapes:!!pal().shapes,COLN=()=>pal().colourNames;  // safe(): a shape for each player as well as a colour
-const themeId=()=>Object.hasOwn(THEMES,S.theme)?S.theme:'classic',theme=()=>THEMES[themeId()],scene=()=>!!S.scene,cardsOn=()=>!!S.cards,tSide=()=>S.cards?!!S.cside:S.rside!==false,tIn=()=>!!(S.cards?S.cin:S.rin)&&shapeOf()==='loop',tblOn=()=>cardsOn()||!tSide()||tIn(),shapeOf=()=>['classic','loop','hill'].includes(S.shape)?S.shape:'classic',skin=()=>scene()||themeId()!=='classic';
-const HZ=()=>{const c=theme().place;return shapeOf()==='loop'&&c.groundOnLoop||c.ground},SPREAD=()=>scene()&&shapeOf()==='loop'&&!!theme().place.groundOnLoop;
-const pacerOn=()=>!!S.pacer&&S.n===2,pacer=()=>PACERS[themeId()==='classic'&&scene()?'rocket':theme().pacer],pName=()=>'The '+pacer().name,LN=()=>pacerOn()?[0,1,2]:K();
-const calm=()=>S.fx===false||matchMedia('(prefers-reduced-motion:reduce)').matches;
-const skunkOn=()=>S.skunk!==false;
-const guided=()=>S.guide!==false;
-const face=()=>['all','cards'].includes(S.pad)?S.pad:'keys';
+// S is the saved game and its settings (7-shell/1-saved-game.js). Its short names are saved on every device, so they
+// stay as they are: n the number of players, pal the colour set, bg the plain background, own the colours picked,
+// shapes, shade, scene, theme, shape, guide, fx the effects, skunk, pacer, pad, cards (digital cards), cside and rside
+// (sitting side by side, with digital and with real cards), cin and rin (the play area inside the loop).
+
+// ---- the look ----
+
+// the plain background picked in the Menu, or the default when what is saved is not a colour
+const plainBackground = () => (/^#[0-9a-f]{6}$/i.test(S.bg) ? S.bg.toLowerCase() : BACKGROUNDS[0].colour);
+
+// the colour behind everything: the theme's when its scenery is on, otherwise the plain one
+const pageBackground = () =>
+  S.scene && Object.hasOwn(THEMES, S.theme || 'classic')
+    ? THEMES[S.theme || 'classic'].background
+    : plainBackground();
+
+// the track's shade runs from 20 (near black) to 92 (near white). Until someone moves it, it suits the background
+const trackShade = () =>
+  Number.isFinite(S.shade) ? Math.min(92, Math.max(20, S.shade)) : lum(pageBackground()) < 0.19 ? 35 : 72;
+
+const themeId = () => (Object.hasOwn(THEMES, S.theme) ? S.theme : 'classic');
+const theme = () => THEMES[themeId()];
+const sceneryOn = () => !!S.scene;
+const boardShape = () => (['classic', 'loop', 'hill'].includes(S.shape) ? S.shape : 'classic');
+
+// the track wears the theme's colours, not a plain grey
+const themedTrack = () => sceneryOn() || themeId() !== 'classic';
+
+// where the ground starts on this board, as a share of the height. Nothing: the theme has no ground
+const groundLine = () => {
+  const place = theme().place;
+  return (boardShape() === 'loop' && place.groundOnLoop) || place.ground;
+};
+
+// on the loop board, a theme with a ground spreads its pictures over the middle
+const spreadOnLoop = () => sceneryOn() && boardShape() === 'loop' && !!theme().place.groundOnLoop;
+
+// ---- the peg colours ----
+
+const themeColourSet = () => {
+  const row = theme();
+  return { name: 'Match the theme', colours: row.pegs, colourNames: row.pegNames };
+};
+
+// the three colours picked under "Pick your own", or the classic ones when what is saved is not three of those offered
+const ownColours = () =>
+  Array.isArray(S.own) &&
+  S.own.length === 3 &&
+  S.own.every(colour => OWN_COLOURS.some(row => row.colour === colour))
+    ? S.own
+    : COLOUR_SETS.classic.colours;
+
+// the colour set in use: the theme's, your own, or one from the table (the classic one when the saved name is not known)
+const colourSet = () => {
+  if (S.pal === 'theme') return themeColourSet();
+  if (S.pal === 'own') {
+    const colours = ownColours();
+    return {
+      name: 'Your own',
+      colours,
+      colourNames: colours.map(colour => OWN_COLOURS.find(row => row.colour === colour).name)
+    };
+  }
+  return Object.hasOwn(COLOUR_SETS, S.pal) ? COLOUR_SETS[S.pal] : COLOUR_SETS.classic;
+};
+
+// a shape for each side as well as a colour: what the player chose, or what the colour set asks for
+const shapesOn = () => (typeof S.shapes === 'boolean' ? S.shapes : !!colourSet().shapes);
+const sideColourNames = () => colourSet().colourNames;
+
+// ---- how the game is played ----
+
+// digital cards: the app deals
+const cardsOn = () => !!S.cards;
+
+// sitting side by side, not around the table. Real cards start side by side, digital cards around the table
+const sideBySide = () => (S.cards ? !!S.cside : S.rside !== false);
+
+// the play area sits inside the loop board
+const playAreaInLoop = () => !!(S.cards ? S.cin : S.rin) && boardShape() === 'loop';
+
+// the table is drawn, with a seat for each player
+const tableOn = () => cardsOn() || !sideBySide() || playAreaInLoop();
+
+const guideOn = () => S.guide !== false;
+const skunkOn = () => S.skunk !== false;
+
+// no shakes, fly-ins or confetti: switched off in the Menu, or the device asks for less motion
+const effectsOff = () => S.fx === false || matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// which face of the pad opens: the 10 keys, every number, or the hand counter
+const padFace = () => (['all', 'cards'].includes(S.pad) ? S.pad : 'keys');
+
+// ---- the pacer: with two players, a third track that nobody plays ----
+
+const pacerOn = () => !!S.pacer && S.n === 2;
+
+// its token: the theme's, or the rocket under the classic starry night
+const pacer = () => PACERS[themeId() === 'classic' && sceneryOn() ? 'rocket' : theme().pacer];
+const pacerName = () => 'The ' + pacer().name;
+
+// the tracks on the board, by number: one for each side, and the pacer's when it is on
+const trackNumbers = () => (pacerOn() ? [0, 1, 2] : sideNumbers());
 // Colour sums: mixing, brightness, and the greys of the track.
 // the custom sliders work in hue, richness and brightness, and always begin at the colour in use
 const toHex=(h,s,v)=>{s/=100;v/=100;const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return '#'+f(5)+f(3)+f(1)};
@@ -1228,26 +1720,26 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 // looks the same every time), n a place along a length, dots a field of dots, ridge a line of hills, pines a wood.
 const BACKDROPS={
   classic({W,H,q,n,dots,ridge,pines}){let o='';o+=dots(Math.round(W*H/1300),'#fff',1.2)+ridge(H*.96,H*.12,6,'#0c1230');;return o},
-  hike({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=`<circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.09}" fill="#ffe07a"/><circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.14}" fill="#ffe07a" opacity=".3"/>`+ridge(H*(g-.2),H*.32,3,'#8fb0cc')+ridge(H*g,H*.2,5,'#6dbb63')+`<rect y="${H*(g+.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W*.1} ${H}Q${W*.4} ${H*(g+.3)} ${W*.55} ${H*(g+.12)}T${W*.8} ${H*(g+.02)}" stroke="#d9c08a" stroke-width="${Math.max(6,H*.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;return o},
-  camp({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=dots(Math.round(W*H/2400),'#ffe9c4',1.1,g-.06)+ridge(H*g,H*.16,7,'#1a1622')+ridge(H*(g+.02),H*.07,13,'#0f1a12')+`<rect y="${H*g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.3}" ry="${H*(1-g)*.34}" fill="#2a3524"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.16}" ry="${H*(1-g)*.2}" fill="#f47a20" opacity=".13"/>`;return o},
-  cabin({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ(),w=g-.17,sx=W*.68;o+=`<circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.12}" fill="#ffe29a"/>`+ridge(H*w,H*.2,4,'#4b3a78')+ridge(H*w,H*.1,7,'#3a2c60')+
+  hike({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=`<circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.09}" fill="#ffe07a"/><circle cx="${W*.12}" cy="${H*.14}" r="${Math.min(W,H)*.14}" fill="#ffe07a" opacity=".3"/>`+ridge(H*(g-.2),H*.32,3,'#8fb0cc')+ridge(H*g,H*.2,5,'#6dbb63')+`<rect y="${H*(g+.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W*.1} ${H}Q${W*.4} ${H*(g+.3)} ${W*.55} ${H*(g+.12)}T${W*.8} ${H*(g+.02)}" stroke="#d9c08a" stroke-width="${Math.max(6,H*.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;return o},
+  camp({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=dots(Math.round(W*H/2400),'#ffe9c4',1.1,g-.06)+ridge(H*g,H*.16,7,'#1a1622')+ridge(H*(g+.02),H*.07,13,'#0f1a12')+`<rect y="${H*g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.3}" ry="${H*(1-g)*.34}" fill="#2a3524"/><ellipse cx="${W*.46}" cy="${H*(g+(1-g)*.55)}" rx="${W*.16}" ry="${H*(1-g)*.2}" fill="#f47a20" opacity=".13"/>`;return o},
+  cabin({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine(),w=g-.17,sx=W*.68;o+=`<circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H*w}" r="${Math.min(W,H)*.12}" fill="#ffe29a"/>`+ridge(H*w,H*.2,4,'#4b3a78')+ridge(H*w,H*.1,7,'#3a2c60')+
       `<rect y="${H*w}" width="${W}" height="${H*.2}" fill="#2f78b8"/><rect y="${H*w}" width="${W}" height="${H*.025}" fill="#7fc0e8" opacity=".7"/>`+Array.from({length:6},(_,i)=>`<path d="M${(sx-18-i*4+q()*10).toFixed(0)} ${(H*(w+.035+i*.022)).toFixed(0)}h${(30+i*6+q()*10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`).join('')+Array.from({length:Math.round(W/40)},()=>`<path d="M${n(W)} ${n(H*.13,H*(w+.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`).join('')+
       `<path d="M0 ${H*g}Q${W*.3} ${H*(g-.035)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#2f6a3f"/><path d="M0 ${H*(g+.12)}Q${W*.4} ${H*(g+.06)} ${W} ${H*(g+.14)}V${H}H0Z" fill="#285a36"/>`;return o},
   race({W,H,q,n,dots,ridge,pines}){let o='';o+=`<path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${W}M0 ${H-4}H${W}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>`+dots(Math.round(W*H/2200),'#0b0d10',2.4);;return o},
   golf({W,H,q,n,dots,ridge,pines}){let o='';o+=Array.from({length:Math.ceil(W/44)},(_,i)=>i%2?'':`<rect x="${i*44}" width="44" height="${H}" fill="#fff" opacity=".05"/>`).join('')+dots(Math.round(W*H/5200),'#215c33',16);;return o},
-  snow({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=ridge(H*(g+.02),H*.14,4,'#cfe2f1')+`<ellipse cx="${W*.22}" cy="${H*(g+.3)}" rx="${W*.55}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.8}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.38}" fill="#f6fbff"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1800),'#fff',1.9);return o},
+  snow({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=ridge(H*(g+.02),H*.14,4,'#cfe2f1')+`<ellipse cx="${W*.22}" cy="${H*(g+.3)}" rx="${W*.55}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.8}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.38}" fill="#f6fbff"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1800),'#fff',1.9);return o},
   game({W,H,q,n,dots,ridge,pines}){let o='';o+=Array.from({length:Math.round(H/11)},(_,i)=>{const y=i*11+q()*6;return `<path d="M0 ${y.toFixed(0)}C${W*.3} ${(y+q()*14-7).toFixed(0)} ${W*.6} ${(y+q()*14-7).toFixed(0)} ${W} ${(y+q()*8-4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1+q()*1.6).toFixed(1)}" fill="none" opacity=".45"/>`}).join('')+`<ellipse cx="${W*.5}" cy="${H*.45}" rx="${W*.5}" ry="${H*.5}" fill="#f2b05e" opacity=".08"/>`;;return o},
   regatta({W,H,q,n,dots,ridge,pines}){let o='';o+=`<circle cx="${W*.86}" cy="${H*.1}" r="${Math.min(W,H)*.09}" fill="#ffd98a" opacity=".85"/>`+Array.from({length:Math.round(W*H/2600)},()=>`<path d="M${n(W)} ${n(H)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`).join('');;return o},
   woods({W,H,q,n,dots,ridge,pines}){let o='';o+=`<path d="M${W*.55} 0L${W*.2} ${H}H${W*.38}L${W*.62} 0ZM${W*.75} 0L${W*.55} ${H}H${W*.7}L${W*.82} 0Z" fill="#f4f0b0" opacity=".06"/>`+pines(Math.round(W*H/3800),'#1b3325',1.2)+pines(Math.round(W*H/6000),'#28492f',1)+dots(Math.round(W/40),'#e8f2a0',1.5);;return o},
-  thanks({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ(),lf=['#c8401e','#e8730c','#f5a623','#a8501e','#d9a01c'];
+  thanks({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine(),lf=['#c8401e','#e8730c','#f5a623','#a8501e','#d9a01c'];
     o+=`<circle cx="${W*.84}" cy="${H*.16}" r="${Math.min(W,H)*.09}" fill="#fff6d0"/>`+Array.from({length:Math.ceil(W/(Math.min(W,H)*.15))+1},(_,i)=>{const u=Math.min(W,H),x=i*u*.15+q()*u*.04,r0=u*(.065+q()*.055);return `<rect x="${(x-2).toFixed(0)}" y="${(H*g-r0).toFixed(0)}" width="4" height="${r0.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(H*g-r0*1.4).toFixed(0)}" r="${r0.toFixed(0)}" fill="${lf[i%5]}"/>`}).join('')+
       `<rect y="${H*g}" width="${W}" height="${H}" fill="#d8b44a"/><rect y="${H*g}" width="${W}" height="${H*.05}" fill="#b9d46a"/>`+Array.from({length:7},(_,i)=>`<path d="M0 ${(H*(g+.09+i*i*.012+i*.03)).toFixed(0)}H${W}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`).join('')+
       Array.from({length:26},()=>{const x=+n(W),y=+n(H*.98),c=lf[Math.floor(q()*5)],z=((.7+q()*.7)*Math.min(W,H)/240).toFixed(2);return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${c}" stroke="${c}" stroke-width="1" transform="translate(${x} ${y}) rotate(${n(360)}) scale(${z})"/>`}).join('');return o},
-  xmas({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=ridge(H*(g+.02),H*.16,5,'#1d3a68')+`<ellipse cx="${W*.25}" cy="${H*(g+.3)}" rx="${W*.6}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.82}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.36}" fill="#eef5fb"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1500),'#fff',1.6)+Array.from({length:Math.round(W/26)},(_,i)=>`<circle cx="${13+i*26}" cy="${7+Math.sin(i*1.3)*3}" r="3.4" fill="${['#e23b3b','#f5c542','#4aa3e0','#5fbf6b'][i%4]}"/>`).join('');return o},
-  easter({W,H,q,n,dots,ridge,pines}){let o='';o+=[['#f4b6c8',0],['#f5d76e',1],['#8fd07a',2],['#7cc6e8',3]].map(([c,i])=>`<path d="M${W*.12+i*7} ${H*(HZ()+.04)}A${W*.38-i*7} ${W*.38-i*7} 0 0 1 ${W*.88-i*7} ${H*(HZ()+.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`).join('')+`<circle cx="${W*.1}" cy="${H*.14}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/><ellipse cx="${W*.5}" cy="${H*(HZ()+.55)}" rx="${W*.8}" ry="${H*.6}" fill="#8fd07a"/><ellipse cx="${W*.1}" cy="${H*(HZ()+.48)}" rx="${W*.5}" ry="${H*.45}" fill="#a2db8c"/><rect y="${H*(HZ()+.3)}" width="${W}" height="${H}" fill="#8fd07a"/>`+dots(Math.round(W*H/6000),'#f4b6c8',2.8)+dots(Math.round(W*H/7000),'#fff',2.4)+dots(Math.round(W*H/8000),'#f5d76e',2.6);;return o},
+  xmas({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=ridge(H*(g+.02),H*.16,5,'#1d3a68')+`<ellipse cx="${W*.25}" cy="${H*(g+.3)}" rx="${W*.6}" ry="${H*.3}" fill="#fff"/><ellipse cx="${W*.82}" cy="${H*(g+.34)}" rx="${W*.5}" ry="${H*.36}" fill="#eef5fb"/><rect y="${H*(g+.05)}" width="${W}" height="${H}" fill="#fff"/>`+dots(Math.round(W*H/1500),'#fff',1.6)+Array.from({length:Math.round(W/26)},(_,i)=>`<circle cx="${13+i*26}" cy="${7+Math.sin(i*1.3)*3}" r="3.4" fill="${['#e23b3b','#f5c542','#4aa3e0','#5fbf6b'][i%4]}"/>`).join('');return o},
+  easter({W,H,q,n,dots,ridge,pines}){let o='';o+=[['#f4b6c8',0],['#f5d76e',1],['#8fd07a',2],['#7cc6e8',3]].map(([c,i])=>`<path d="M${W*.12+i*7} ${H*(groundLine()+.04)}A${W*.38-i*7} ${W*.38-i*7} 0 0 1 ${W*.88-i*7} ${H*(groundLine()+.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`).join('')+`<circle cx="${W*.1}" cy="${H*.14}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/><ellipse cx="${W*.5}" cy="${H*(groundLine()+.55)}" rx="${W*.8}" ry="${H*.6}" fill="#8fd07a"/><ellipse cx="${W*.1}" cy="${H*(groundLine()+.48)}" rx="${W*.5}" ry="${H*.45}" fill="#a2db8c"/><rect y="${H*(groundLine()+.3)}" width="${W}" height="${H}" fill="#8fd07a"/>`+dots(Math.round(W*H/6000),'#f4b6c8',2.8)+dots(Math.round(W*H/7000),'#fff',2.4)+dots(Math.round(W*H/8000),'#f5d76e',2.6);;return o},
   july({W,H,q,n,dots,ridge,pines}){let o='';const cs=['#e23b3b','#f3f4f6','#4aa3e0','#f5c542'],burst=(cx,cy,R,c,c2)=>`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R*1.1).toFixed(1)}" fill="${c}" opacity=".1"/>`+Array.from({length:14},(_,i)=>{const a=i*Math.PI/7,k=i%2?1:.72;return `<path d="M${(cx+R*.28*Math.cos(a)).toFixed(1)} ${(cy+R*.28*Math.sin(a)).toFixed(1)}L${(cx+R*k*Math.cos(a)).toFixed(1)} ${(cy+R*k*Math.sin(a)).toFixed(1)}" stroke="${i%2?c:c2}" stroke-width="2.6" stroke-linecap="round"/>`}).join(''),R=Math.min(W,H)*.15,nb=W<500?5:7;
-    o+=dots(Math.round(W*H/2400),'#fff',1.1,.7)+Array.from({length:nb},(_,i)=>burst(W*(i+.5)/nb+(q()-.5)*W*.06,H*(.1+q()*(HZ()-.32)),R*(.7+q()*.6),cs[i%4],cs[(i+1)%4])).join('')+(()=>{const g=HZ(),w=g-.13;return ridge(H*w,H*.06,12,'#0a1a2a')+`<rect y="${H*w}" width="${W}" height="${H*.15}" fill="#10265a"/>`+Array.from({length:nb*3},(_,i)=>`<path d="M${n(W)} ${(H*(w+.015+q()*.1)).toFixed(0)}h${n(26,10)}" stroke="${cs[i%4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`).join('')+`<path d="M0 ${H*g}Q${W*.3} ${H*(g-.03)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#12301f"/>`})();return o},
-  beach({W,H,q,n,dots,ridge,pines}){let o='';const g=HZ();o+=`<circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.1}" fill="#ffe07a"/><circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.16}" fill="#ffe07a" opacity=".3"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.24}" fill="#2f9fd0"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.04}" fill="#1f86b8"/>`+Array.from({length:Math.round(W/34)},()=>`<path d="M${n(W)} ${n(H*.13,H*(g-.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`).join('')+`<path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`+dots(Math.round(W*H/6000),'#e3c98a',1.6);return o},
+    o+=dots(Math.round(W*H/2400),'#fff',1.1,.7)+Array.from({length:nb},(_,i)=>burst(W*(i+.5)/nb+(q()-.5)*W*.06,H*(.1+q()*(groundLine()-.32)),R*(.7+q()*.6),cs[i%4],cs[(i+1)%4])).join('')+(()=>{const g=groundLine(),w=g-.13;return ridge(H*w,H*.06,12,'#0a1a2a')+`<rect y="${H*w}" width="${W}" height="${H*.15}" fill="#10265a"/>`+Array.from({length:nb*3},(_,i)=>`<path d="M${n(W)} ${(H*(w+.015+q()*.1)).toFixed(0)}h${n(26,10)}" stroke="${cs[i%4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`).join('')+`<path d="M0 ${H*g}Q${W*.3} ${H*(g-.03)} ${W*.6} ${H*g}T${W} ${H*(g-.02)}V${H}H0Z" fill="#12301f"/>`})();return o},
+  beach({W,H,q,n,dots,ridge,pines}){let o='';const g=groundLine();o+=`<circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.1}" fill="#ffe07a"/><circle cx="${W*.84}" cy="${H*.14}" r="${Math.min(W,H)*.16}" fill="#ffe07a" opacity=".3"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.24}" fill="#2f9fd0"/><rect y="${H*(g-.2)}" width="${W}" height="${H*.04}" fill="#1f86b8"/>`+Array.from({length:Math.round(W/34)},()=>`<path d="M${n(W)} ${n(H*.13,H*(g-.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`).join('')+`<path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H*g}Q${W*.25} ${H*(g-.04)} ${W*.5} ${H*g}T${W} ${H*(g-.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`+dots(Math.round(W*H/6000),'#e3c98a',1.6);return o},
   lake({W,H,q,n,dots,ridge,pines}){let o='';o+=`<circle cx="${W*.12}" cy="${H*.1}" r="${Math.min(W,H)*.08}" fill="#ffe07a"/>`+ridge(H*.13,H*.1,16,'#2f7a4a')+`<rect y="${H*.13}" width="${W}" height="${H*.87}" fill="url(#sk)"/><rect y="${H*.13}" width="${W}" height="4" fill="#e9d8a6" opacity=".7"/>`+Array.from({length:Math.round(W*H/3200)},()=>`<path d="M${n(W)} ${n(H*.8,H*.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`).join('');;return o},
   bar({W,H,q,n,dots,ridge,pines}){let o='';const bw=44,bh=20,fy=H*.76,tube=(d,c)=>`<path d="${d}" stroke="${c}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     o+=`<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({length:Math.ceil(fy/bh)+1},(_,j)=>`<path d="M0 ${j*bh}H${W}"/>`+Array.from({length:Math.ceil(W/bw)+1},(_,i)=>`<path d="M${i*bw+(j%2)*bw/2} ${j*bh}v${bh}"/>`).join('')).join('')}</g>`+
@@ -1277,8 +1769,8 @@ function track(raw){
   return {L,at(x,off=0){x=Math.max(0,Math.min(L,x));let lo=1,hi=c.length-1;while(lo<hi){const m=lo+hi>>1;c[m]<x?lo=m+1:hi=m}const a=p[lo-1],b=p[lo],l=c[lo]-c[lo-1],t=(x-c[lo-1])/l,tx=(b[0]-a[0])/l,ty=(b[1]-a[1])/l;return [a[0]+(b[0]-a[0])*t-ty*off,a[1]+(b[1]-a[1])*t+tx*off]}}}
 function build(){
   const box=$('board'),W=box.clientWidth,H=box.clientHeight;if(W<50||H<50)return;
-  if(shapeOf()!=='classic')return buildT(box,W,H);
-  const ps=LN(),k=ps.length,flat=way=W>H*(way===null?1.15:way?.92:1.35),A=flat?W:H,Bd=flat?H:W,top=flat?9:0,col=(Bd-top)/4;
+  if(boardShape()!=='classic')return buildT(box,W,H);
+  const ps=trackNumbers(),k=ps.length,flat=way=W>H*(way===null?1.15:way?.92:1.35),A=flat?W:H,Bd=flat?H:W,top=flat?9:0,col=(Bd-top)/4;
   const d=Math.min(col*(k===3?.107:.15),22),lane=d*1.6,wide=(k-1)*d,deep=d+6+2*wide,m=Math.max(deep+lane/2+5,2.3*(A-lane-8)/37.1+lane/2+4);  // room for the turns, and for the start holes
   const span=A-2*m,g=span/32.5,r=Math.min(g*.3,lane*.27),drop=Math.min(g*3.1,m-lane*.62-3),stub=g*2.3;
   const P=(a,b)=>flat?[a,b]:[b,H-a],f=q=>q.map(x=>x.toFixed(2)).join(' ');
@@ -1300,7 +1792,7 @@ function build(){
   T+=mark(2,['double','skunk'])+mark(3,['skunk'])+endMark(fin,P(m-g*.75,mid(3)-tag),P(m-g*.75,mid(3)+tag));
   const gapH=col-2*tag-2,under=scenery(W,H,[],null,{n:3,size:gapH,at:(c,f)=>P(m+f*(A-2*m),top+col*(c+1))});
   const pr=Math.max(7.5,Math.min(lane*.64,15));
-  const peg=(p,i)=>scene()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
+  const peg=(p,i)=>sceneryOn()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${shapesOn()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(shapesOn()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
   $('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" id="svg">${under}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${paths.map((D,p)=>`<path d="${D}" stroke="var(--edge)" stroke-width="${lane+2.5}"/><path id="l${p}" d="${D}" stroke="var(--lane)" stroke-width="${lane}"/>`).join('')}${paths.map((D,p)=>`<path id="t${p}" d="${D}" stroke="var(--p${p})" stroke-width="${lane}"/>`).join('')}</g>
   <circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(lane*.62,9)-1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(r*1.4,3)}" fill="var(--lane)"/>
@@ -1312,18 +1804,18 @@ function build(){
     const fix=(total-stub-tail-4*span)/(raw[0]+raw[1]+raw[2]);
     return n=>{if(n>=GOAL)return total;if(n<1)return stub-(n<0?2.3:1.3)*g;const c=Math.floor((n-1)/30);return stub+c*span+raw.slice(0,c).reduce((a,b)=>a+b*fix,0)+off((n-1)%30)}});
   G={lenAt,k,pr,W,H};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
-  if(scene()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
-  hero(view());move(false,after);
+  if(sceneryOn()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
+  hero(gameNow());move(false,after);
 }
 function buildT(box,W,H){
-  const ps=LN(),k=ps.length,kind=shapeOf(),f=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);way=W>H*(way===null?1.15:way?.92:1.35);
+  const ps=trackNumbers(),k=ps.length,kind=boardShape(),f=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);way=W>H*(way===null?1.15:way?.92:1.35);
   let tr,d,spots=[],txt=null,pos=null,gg=0,gaps=null,inner=null;
   if(kind==='loop'){
     d=Math.max(4,Math.min(Math.min(W,H)*(k===3?.024:.031),k===3?11:14));const lane=d*1.6,tag=(k-1)*d+lane/2,pad=tag+5,R=Math.max(tag+lane,Math.min(W,H)*.2);
     tr=track(loopP(pad,pad,W-pad,H-pad,R,Math.max(lane*2.8,36)));
-    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().showsDistance,wall=scene()&&(theme().place.inSky||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
-    const hz=scene()&&HZ(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
-    spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(SPREAD())spots=[];
+    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=sceneryOn()&&theme().showsDistance,wall=sceneryOn()&&(theme().place.inSky||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
+    const hz=sceneryOn()&&groundLine(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
+    spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(spreadOnLoop())spots=[];
   }else{
     const fitd=gp=>Math.max(3.2,Math.min(gp*.3/((k-1)+.8),k===3?10:13));d=fitd((H-40)/3.3);
     const lane=d*1.6,tag=(k-1)*d+lane/2,yb=H-tag-19,span=yb-(15+tag),rise=span*.07,gap=(span-4*rise)/3,e=gap/2+tag+5,x0=Math.max(e,3.1*(W-2*e)/32.5+7),row=Math.hypot(W-2*x0,rise),g=row/32.5,stub=2.7*g,turn=Math.PI*gap/2;
@@ -1342,7 +1834,7 @@ function buildT(box,W,H){
     return `<path d="M${f(u)}L${f(w)}" stroke="var(--bg)" stroke-width="6"/><path d="M${f(u)}L${f(w)}" stroke="var(--on)" stroke-width="3.4"/><path d="M${f(tr.at(x,tag))}L${f(tr.at(x,-tag))}" stroke="var(--cut)" stroke-width="3.4"/>`+(g<6.5?'':word(pos(n)+g*(lab(pos(n)+g*1.4,5).anc==='middle'?3.9:1.4),t,11))};
   T+=mark(61,'double skunk')+mark(91,'skunk');
   T+=endMark(fin,tr.at(pos(120)+g*.75,tag),tr.at(pos(120)+g*.75,-tag));
-  const peg=(p,i)=>scene()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
+  const peg=(p,i)=>sceneryOn()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${shapesOn()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(shapesOn()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
   $('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" id="svg">${scenery(W,H,spots,txt,gaps,inner)}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${lanes.map((l,p)=>`<path d="${l.D}" stroke="var(--edge)" stroke-width="${lane+2.5}"/><path id="l${p}" d="${l.D}" stroke="var(--lane)" stroke-width="${lane}"/>`).join('')}${lanes.map((l,p)=>`<path id="t${p}" d="${l.D}" stroke="var(--p${p})" stroke-width="${lane}"/>`).join('')}</g>
   <circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(lane*.62,9)-1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(r*1.4,3)}" fill="var(--lane)"/>
@@ -1350,28 +1842,28 @@ function buildT(box,W,H){
   ${T}${ps.map(p=>peg(p,0)+peg(p,1)).join('')}${pacerOn()?PZT:''}</svg>`);
   const lenAt=lanes.map(l=>n=>{if(n>=GOAL)return l.cum[N];const x=pos(n)/tr.L*N,i=Math.floor(x);return l.cum[i]+(l.cum[Math.min(N,i+1)]-l.cum[i])*(x-i)});
   G={lenAt,k,pr,W,H,inner};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
-  if(scene()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
-  hero(view());move(false,after);
+  if(sceneryOn()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
+  hero(gameNow());move(false,after);
 }
 function paint(v){
   for(const p of v.pegs.keys()){
     const line=$('l'+p),lead=v.k[p]%2;
     $('t'+p).setAttribute('stroke-dasharray',Math.max(...shown[p])+' 99999');
-    for(const i of [0,1]){const q=line.getPointAtLength(shown[p][i]);$('g'+p+i).setAttribute('transform',`translate(${q.x} ${q.y}) scale(${(i===lead?1:.5)*(lift[p+''+i]||1)})`);$('g'+p+i).classList.toggle('bk',i!==lead);$('x'+p+i).textContent=i===lead&&!(p===2&&pacerOn())?letter(p):''}
+    for(const i of [0,1]){const q=line.getPointAtLength(shown[p][i]);$('g'+p+i).setAttribute('transform',`translate(${q.x} ${q.y}) scale(${(i===lead?1:.5)*(lift[p+''+i]||1)})`);$('g'+p+i).classList.toggle('bk',i!==lead);$('x'+p+i).textContent=i===lead&&!(p===2&&pacerOn())?pegLetter(p):''}
     const a=$('g'+p+lead),b=$('g'+p+(1-lead));if(b.compareDocumentPosition(a)&2)b.after(a);
   }
   // the pacer's score rides beside its token, on the side away from the players' lanes
   const tg=$('pzT');if(tg&&pacerOn()&&v.pegs[2]){const ln=$('l2'),L=ln.getTotalLength(),x=shown[2][v.k[2]%2],q=ln.getPointAtLength(x),a=ln.getPointAtLength(Math.max(0,x-3)),b=ln.getPointAtLength(Math.min(L,x+3)),l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/l,ny=(b.x-a.x)/l;
     const o=$('l1').getPointAtLength(x/L*$('l1').getTotalLength()),t=String(v.pace),w=11+t.length*7.4,D=G.pr+13,sg=(q.x+nx*D-o.x)**2+(q.y+ny*D-o.y)**2>=(q.x-nx*D-o.x)**2+(q.y-ny*D-o.y)**2?1:-1;
     const cx=Math.max(w/2+2,Math.min(G.W-w/2-2,q.x+sg*nx*(D+(Math.abs(nx)>.5?w/2-9:0)))),cy=Math.max(11,Math.min(G.H-11,q.y+sg*ny*D));
-    tg.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);tg.firstChild.setAttribute('x',-w/2);tg.firstChild.setAttribute('width',w);tg.lastChild.textContent=t;tg.setAttribute('aria-label',`${pName()} on ${t}`)}
+    tg.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);tg.firstChild.setAttribute('x',-w/2);tg.firstChild.setAttribute('width',w);tg.lastChild.textContent=t;tg.setAttribute('aria-label',`${pacerName()} on ${t}`)}
 }
 function move(anim,then){
   cancelAnimationFrame(raf);after=then;if(!G)return;
-  if(G.k!==LN().length){way=null;return build()}
+  if(G.k!==trackNumbers().length){way=null;return build()}
   const end=()=>{after=null;then?.()};
-  lift={};const v=view(),to=v.pegs.map((q,p)=>q.map(G.lenAt[p]));
-  $('svg').setAttribute('aria-label',K().map(p=>`${side(p)} at ${v.score[p]}`).join(', ')+', first to 121');
+  lift={};const v=gameNow(),to=v.pegs.map((q,p)=>q.map(G.lenAt[p]));
+  $('svg').setAttribute('aria-label',sideNumbers().map(p=>`${sideName(p)} at ${v.score[p]}`).join(', ')+', first to 121');
   if(!anim||shown.length!==to.length||matchMedia('(prefers-reduced-motion:reduce)').matches){shown=to;paint(v);end();return}
   // a peg that scores runs up to the old front peg, then hops one hole at a time; anything else (undo) just slides
   const tracks=to.map((q,p)=>q.map((x,i)=>{const at=shown[p][i],n=v.pegs[p][i],was=v.pegs[p][1-i];if(Math.abs(x-at)<.5)return null;
@@ -1387,9 +1879,9 @@ function move(anim,then){
 }
 const hero=v=>{if($('heroT'))$('heroT').textContent=v.won>=0?'Finished':v.out?'Counting out':`${GOAL-Math.max(...v.score)} to the finish line`};
 // A playing card: face up, face down, and the small ones in a seat's header.
-const cFace=c=>`<span class="cf${cU(c)%2?' red':''}"><b>${RANKS[cR(c)]}</b>${SUIT_MARKS[cU(c)]}${SUIT_MARKS[cU(c)].replace('class="pip"','class="pip gh"')}</span>`,cShow=(c,cls='',w)=>`<span class="cd up ${cls}"${w?` style="--cw:${w}px"`:''} role="img" aria-label="${RANKS[cR(c)]} of ${SUIT_NAMES[cU(c)]}">${cFace(c)}</span>`,cBack=(w,lab)=>`<span class="cd" style="--cw:${w}px" role="img" aria-label="${lab}"></span>`;
-const cMini=(c,st)=>`<span class="mc${cU(c)%2?' red':''}${st?' st':''}" role="img" aria-label="${st?'Starter: ':''}${RANKS[cR(c)]} of ${SUIT_NAMES[cU(c)]}"><b>${RANKS[cR(c)]}</b>${SUIT_MARKS[cU(c)]}</span>`;
-const cStart=c=>`<span class="sp${cU(c)%2?' red':''}" role="img" aria-label="Starter: ${RANKS[cR(c)]} of ${SUIT_NAMES[cU(c)]}">${RANKS[cR(c)]}<i>${'♠♥♣♦'[cU(c)]}</i></span>`;
+const cFace=c=>`<span class="cf${cardSuit(c)%2?' red':''}"><b>${RANKS[cardRank(c)]}</b>${SUIT_MARKS[cardSuit(c)]}${SUIT_MARKS[cardSuit(c)].replace('class="pip"','class="pip gh"')}</span>`,cShow=(c,cls='',w)=>`<span class="cd up ${cls}"${w?` style="--cw:${w}px"`:''} role="img" aria-label="${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}">${cFace(c)}</span>`,cBack=(w,lab)=>`<span class="cd" style="--cw:${w}px" role="img" aria-label="${lab}"></span>`;
+const cMini=(c,st)=>`<span class="mc${cardSuit(c)%2?' red':''}${st?' st':''}" role="img" aria-label="${st?'Starter: ':''}${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}"><b>${RANKS[cardRank(c)]}</b>${SUIT_MARKS[cardSuit(c)]}</span>`;
+const cStart=c=>`<span class="sp${cardSuit(c)%2?' red':''}" role="img" aria-label="Starter: ${RANKS[cardRank(c)]} of ${SUIT_NAMES[cardSuit(c)]}">${RANKS[cardRank(c)]}<i>${'♠♥♣♦'[cardSuit(c)]}</i></span>`;
 // Banners, flying points, puffs, the counting-up score, the shake, confetti.
 // ---- small celebrations ----
 // a banner across the top of the board for a comeback or a change of lead; it never takes a tap
@@ -1397,28 +1889,28 @@ let alertT=0;
 const alertMsg=(p,title,sub,ms=3600)=>{const a=$('alert');clearTimeout(alertT);a.className='c'+p;a.style.animationDuration=ms+'ms';a.innerHTML=`${esc(title)}<small>${esc(sub)}</small>`;void a.offsetWidth;a.classList.add('go');alertT=setTimeout(()=>{a.className='';a.textContent=''},ms)};
 // big scores: the points fly from the button to the peg, the score counts up and pops, and the board shakes when the peg lands
 function fly(from,p,n){
-  if(calm()||!G)return;const a=(from&&from.offsetParent?from:$('o'+p)).getBoundingClientRect(),sv=$('svg').getBoundingClientRect();let x=sv.left+sv.width/2,y=sv.top+sv.height/2;
-  if($('race').hidden){const q=$('l'+p).getPointAtLength(G.lenAt[p](view().score[p]));x=sv.left+q.x;y=sv.top+q.y}
+  if(effectsOff()||!G)return;const a=(from&&from.offsetParent?from:$('o'+p)).getBoundingClientRect(),sv=$('svg').getBoundingClientRect();let x=sv.left+sv.width/2,y=sv.top+sv.height/2;
+  if($('race').hidden){const q=$('l'+p).getPointAtLength(G.lenAt[p](gameNow().score[p]));x=sv.left+q.x;y=sv.top+q.y}
   const f=document.createElement('div'),sx=a.left+a.width/2,sy=a.top+a.height/2,dx=x-sx,dy=y-sy;f.className='fly c'+p;f.textContent='+'+n;f.style.cssText=`left:${sx}px;top:${sy}px;font-size:${22+Math.min(n,24)}px`;B.append(f);
   const an=f.animate([{transform:'translate(-50%,-50%) scale(.6)',opacity:.3},{transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-34}px)) scale(1.2)`,opacity:1,offset:.45},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.45)`,opacity:.1}],{duration:620+Math.min(n,24)*12,easing:'ease-in-out'});
   an.onfinish=an.oncancel=()=>f.remove()}
-const puff=p=>{if(calm()||!scene()||!G||!$('race').hidden)return;const sv=$('svg'),q=$('l'+p).getPointAtLength(G.lenAt[p](view().score[p])),ns='http://www.w3.org/2000/svg';
+const puff=p=>{if(effectsOff()||!sceneryOn()||!G||!$('race').hidden)return;const sv=$('svg'),q=$('l'+p).getPointAtLength(G.lenAt[p](gameNow().score[p])),ns='http://www.w3.org/2000/svg';
   for(let i=0;i<8;i++){const c=document.createElementNS(ns,'circle'),a=i*Math.PI/4+.3,d=16+i%3*7;c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',2.2+i%2);c.setAttribute('fill',theme().puff);sv.append(c);
     const an=c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-6}px)`,opacity:0}],{duration:520,easing:'ease-out'});an.onfinish=an.oncancel=()=>c.remove()}};
 let cnt=0;
-const countUp=(p,a,b)=>{cancelAnimationFrame(cnt);if(calm()||a===b)return;const el=$('o'+p),t0=performance.now(),T=Math.min(700,220+(b-a)*28);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+const countUp=(p,a,b)=>{cancelAnimationFrame(cnt);if(effectsOff()||a===b)return;const el=$('o'+p),t0=performance.now(),T=Math.min(700,220+(b-a)*28);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
   const f=t=>{const e=Math.min(1,Math.max(0,(t-t0)/T));el.textContent=Math.round(a+(b-a)*e);if(e<1)cnt=requestAnimationFrame(f)};f(t0)};
-const shake=n=>{const c=n>=20?'sh2':n>=12?'sh1':'',sv=$('svg');if(!c||calm()||!sv)return;sv.classList.remove('sh1','sh2');void sv.getBoundingClientRect();sv.classList.add(c);setTimeout(()=>sv.classList.remove(c),700)};
+const shake=n=>{const c=n>=20?'sh2':n>=12?'sh1':'',sv=$('svg');if(!c||effectsOff()||!sv)return;sv.classList.remove('sh1','sh2');void sv.getBoundingClientRect();sv.classList.add(c);setTimeout(()=>sv.classList.remove(c),700)};
 let flashT=0;
 const flash=(p,text)=>{const f=$('flash');clearTimeout(flashT);f.className='c'+p;f.textContent=text;void f.offsetWidth;f.classList.add('go');flashT=setTimeout(()=>{f.className='';f.textContent=''},1300)};
 function confetti(p){
-  if(calm())return;const d=document.createElement('div');d.id='party';d.setAttribute('aria-hidden','true');if(d.showPopover===undefined)return;d.popover='manual';
+  if(effectsOff())return;const d=document.createElement('div');d.id='party';d.setAttribute('aria-hidden','true');if(d.showPopover===undefined)return;d.popover='manual';
   const c=[`var(--p${p})`,'#fff',`var(--q${p})`,'#f5b915'];
   d.innerHTML=Array.from({length:54},(_,i)=>`<i style="left:${Math.random()*100}%;background:${c[i%4]};--x:${Math.random()*120-60}px;--r:${Math.random()*900-450}deg;--s:${1.1+Math.random()*.7}s;--d:${Math.random()*.35}s"></i>`).join('');
   document.querySelector('#party')?.remove();B.append(d);try{d.showPopover()}catch(e){}setTimeout(()=>d.remove(),2300)}
 // What a peg looks like: plain, with a shape, the arcade monster, the pacer.
-const SHAPE=(p,r,x)=>{const k=safe()?p:0;return k===1?`<rect x="${-r*.9}" y="${-r*.9}" width="${r*1.8}" height="${r*1.8}" rx="${r*.18}" ${x}/>`:k===2?`<path d="M0 ${-r*1.2}L${r*1.15} ${r*.82}H${-r*1.15}Z" stroke-linejoin="round" ${x}/>`:`<circle r="${r}" ${x}/>`};
-const SHP=p=>safe()?`<svg class="shp" viewBox="-10 -10 20 20" aria-hidden="true">${SHAPE(p,7,'fill="currentColor"')}</svg>`:'';
+const SHAPE=(p,r,x)=>{const k=shapesOn()?p:0;return k===1?`<rect x="${-r*.9}" y="${-r*.9}" width="${r*1.8}" height="${r*1.8}" rx="${r*.18}" ${x}/>`:k===2?`<path d="M0 ${-r*1.2}L${r*1.15} ${r*.82}H${-r*1.15}Z" stroke-linejoin="round" ${x}/>`:`<circle r="${r}" ${x}/>`};
+const SHP=p=>shapesOn()?`<svg class="shp" viewBox="-10 -10 20 20" aria-hidden="true">${SHAPE(p,7,'fill="currentColor"')}</svg>`:'';
 // Arcade pegs: a little square monster in each player's colour, with a mouth that chomps as it moves
 const chomper=(p,r)=>`<g transform="scale(${(r/29).toFixed(3)})"><path d="M-30-40h10v10h-10zM20-40h10v10h-10z" fill="var(--p${p})"/><path d="M-30-30h60v10h10v50h-10v10h-60v-10h-10v-50h10z" fill="var(--p${p})" stroke="var(--s${p})" stroke-width="5" stroke-linejoin="round"/><rect x="-22" y="-18" width="16" height="16" fill="#fff"/><rect x="6" y="-18" width="16" height="16" fill="#fff"/><rect x="-14" y="-12" width="8" height="10" fill="#111"/><rect x="14" y="-12" width="8" height="10" fill="#111"/><g class="jaw"><path d="M-26 6h52v22h-52z" fill="#0a0a24"/><path d="M-26 6h10v8h-10zM-6 6h10v8h-10zM14 6h10v8h-10zM-16 20h10v8h-10zM4 20h10v8h-10z" fill="#fff"/></g></g>`;
 const PZT='<g id="pzT" pointer-events="none"><rect y="-9" height="18" rx="9" fill="#12161c" stroke="#fff" stroke-width="1.3"/><text y="4.3" text-anchor="middle" style="font-size:12.5px;font-weight:700;fill:#fff"></text></g>';
@@ -1427,13 +1919,13 @@ const pToken=r=>{const {background:bg,picture:a}=pacer();return `<circle r="${r}
 // race view: the board flips to the running score after every hand, at full size
 function raceDraw(){
   const box=$('race');if(box.hidden)return;
-  const v=view(),t=story(S.log,S.n,S.first),H=t.rows.length,cum=t.ks.map(p=>t.rows.reduce((a,q)=>[...a,a[a.length-1]+q.pts[p]],[0]));
-  const top=Math.max(...v.score),lead=K().filter(p=>v.score[p]===top),nx=Math.max(...v.score.filter(x=>x<top),0),pzOn=pacerOn(),pc=[0];
+  const v=gameNow(),t=gameStory(S.log,S.n,S.first),H=t.rows.length,cum=t.ks.map(p=>t.rows.reduce((a,q)=>[...a,a[a.length-1]+q.pts[p]],[0]));
+  const top=Math.max(...v.score),lead=sideNumbers().filter(p=>v.score[p]===top),nx=Math.max(...v.score.filter(x=>x<top),0),pzOn=pacerOn(),pc=[0];
   if(pzOn)for(const e of S.log)if(e.h)pc.push(Math.min(GOAL,pc[pc.length-1]+(e.z||0)));while(pc.length<=H)pc.push(pc[pc.length-1]);
-  const head=!S.log.length?'New game':v.won===2&&pzOn?`${pName()} wins`:pzOn&&v.pace>top?`${pName()} leads by ${v.pace-top}`:lead.length>1?`Tied at ${top}`:pzOn&&v.pace===top?`Level with ${pName().toLowerCase()} at ${top}`:`${brief(lead[0])} leads by ${top-Math.max(nx,pzOn?v.pace:0)}`;
+  const head=!S.log.length?'New game':v.won===2&&pzOn?`${pacerName()} wins`:pzOn&&v.pace>top?`${pacerName()} leads by ${v.pace-top}`:lead.length>1?`Tied at ${top}`:pzOn&&v.pace===top?`Level with ${pacerName().toLowerCase()} at ${top}`:`${shortName(lead[0])} leads by ${top-Math.max(nx,pzOn?v.pace:0)}`;
   const tiny=box.clientHeight<130;box.classList.toggle('tiny',tiny);
   const W=Math.max(220,box.clientWidth-24),Ht=tiny?Math.max(36,box.clientHeight-30):Math.max(90,box.clientHeight-70),X=i=>34+i*(W-76)/H,Y=s=>Ht-(tiny?6:24)-Math.min(s,GOAL)*(Ht-(tiny?14:36))/GOAL,every=Math.ceil(H/12),col=p=>`var(--q${p})`;
-  const ks2=pzOn?[0,1,2]:t.ks,cm=pzOn?[...cum,pc]:cum,nm2=q=>pzOn&&q===2?pName():brief(q);
+  const ks2=pzOn?[0,1,2]:t.ks,cm=pzOn?[...cum,pc]:cum,nm2=q=>pzOn&&q===2?pacerName():shortName(q);
   let ends=ks2.map(p=>({p,y:Y(cm[p][H])})).sort((a,b)=>a.y-b.y);const gapY=tiny?13:19;ends.forEach((e,i)=>{if(i&&e.y<ends[i-1].y+gapY)e.y=ends[i-1].y+gapY});
   const over=Math.max(0,ends[ends.length-1].y-(Ht-(tiny?8:20)));ends.forEach(e=>e.y-=over);
   box.innerHTML=`<h2><span>${esc(head)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${ks2.map(p=>esc(nm2(p))+' '+cm[p].slice(1).join(', ')).join('; ')}">`+
@@ -1441,12 +1933,12 @@ function raceDraw(){
     t.rows.map((_,i)=>tiny||(i+1)%every&&H>12?'':`<text x="${X(i+1)}" y="${Ht-5}" text-anchor="middle">${i+1}</text>`).join('')+
     ks2.map(p=>`<polyline points="${cm[p].map((s,i)=>X(i).toFixed(1)+','+Y(s).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cm[p][H])}" r="6" fill="${col(p)}" stroke="var(--bg)" stroke-width="2"/>`).join('')+
     ends.map(e=>`<text x="${W-30}" y="${e.y+6}" style="font-size:${tiny?14:18}px">${cm[e.p][H]}</text>`).join('')+'</svg>'+
-    `<div class="key">${ks2.map(p=>`<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${esc(S.n===4?`${brief(p)}: ${side(p)}`:nm2(p))}</span>`).join('')}</div>`}
+    `<div class="key">${ks2.map(p=>`<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${esc(S.n===4?`${shortName(p)}: ${sideName(p)}`:nm2(p))}</span>`).join('')}</div>`}
 const flip=on=>{$('race').hidden=!on;$('raceB').setAttribute('aria-pressed',on);$('raceB').setAttribute('aria-label',on?'Board view':'Race view');raceDraw()};
 // What is behind the track: the backdrop, the pictures placed on it, the finish mark.
 function scatter(W,H,small,gaps,inner,spots){
   // The same number of things on every screen size, each one placed only where it does not sit on top of another (a little overlap is allowed on the ground, for depth).
-  const c=theme().place,hz=HZ(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.inSky||[],u=c.oneOfAKind||[],g=c.onGround||[];
+  const c=theme().place,hz=groundLine(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.inSky||[],u=c.oneOfAKind||[],g=c.onGround||[];
   const free=(x,y,rr,t)=>put.every(e=>Math.hypot(e[0]-x,e[1]-y)>(e[2]+rr)*t),add=(k,x,y,z,f)=>{o.push([k,x,y,z,f]);put.push([x,y,z*.42])};
   const place=(k,z,gen,t)=>{for(let a=0;a<18;a++){const e=gen();if(e&&free(e[0],e[1],z*.42,t)){add(k,e[0],e[1],z,e[2]);return}}};
   const done=()=>o.sort((a,b)=>a[4]-b[4]).map(e=>art(e[0],e[1],e[2],e[3])).join('');
@@ -1458,7 +1950,7 @@ function scatter(W,H,small,gaps,inner,spots){
   if(gaps&&!hz&&g.length){const pc=W<340?2:3,z=Math.max(18,Math.min(gaps.size*1.55,m*.26));
     for(let gi=0;gi<gaps.n;gi++)for(let j=0;j<pc;j++)place(g[(gi*pc+j)%g.length],z,()=>{const e=gaps.at(gi,.06+q()*.88);return [e[0],e[1],e[1]]},1.25);
     return done()}
-  if(inner&&SPREAD()){const iw=inner.x1-inner.x0,g0=hz*H,g1=inner.y1+6,zb=Math.min((inner.y1-inner.y0)*.5,iw*.2),nu=Math.min(u.length,2);
+  if(inner&&spreadOnLoop()){const iw=inner.x1-inner.x0,g0=hz*H,g1=inner.y1+6,zb=Math.min((inner.y1-inner.y0)*.5,iw*.2),nu=Math.min(u.length,2);
     if(c.middle){const z=zb*1.25,f=g0+(g1-g0)*.62;add(c.middle,inner.x0+iw*.44,f-z*.46,z,f)}
     for(let i=0;i<(c.middle?7:8);i++){const isU=i<nu,k=isU?u[i]:g[(i-nu)%g.length],d=isU?.85+q()*.15:q()*.7,z=zb*(.5+d*.5);
       place(k,z,()=>{const fx=isU?(i?.7+q()*.2:.1+q()*.2):.04+q()*.92;if(z>zb*.7&&Math.abs(fx-.5)<.1)return null;const f=g0+(g1-g0)*(.12+(isU?d:q()*.7)*.88);return [inner.x0+iw*fx,f-z*.46,f]},.92)}
@@ -1480,14 +1972,14 @@ function backdrop(W,H){
   return o}
 const art=(k,x,y,z)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z/100).toFixed(3)})">${PICTURES[k]}</g>`;
 // spots: where there is free space for props on this board shape; the first is the biggest
-const scenery=(W,H,spots,txt,gaps,inner)=>{if(!scene())return '';const ps=theme().centrePictures;return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().showsDistance?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
-const endMark=(fin,u,w)=>{if(!scene())return '';const mark=theme().finish,F=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
+const scenery=(W,H,spots,txt,gaps,inner)=>{if(!sceneryOn())return '';const ps=theme().centrePictures;return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().showsDistance?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
+const endMark=(fin,u,w)=>{if(!sceneryOn())return '';const mark=theme().finish,F=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
   if(mark==='flag')return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1]-24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
   if(mark==='line')return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
   return ''};
 // The scorecard: the race, points by hand, where the points came from.
 function scorecard(log,n,first){
-  const t=story(log,n,first),nm=p=>n===4?COLN()[p]:name(p),cum=t.ks.map(p=>t.rows.reduce((a,q)=>[...a,a[a.length-1]+q.pts[p]],[0])),H=t.rows.length;
+  const t=gameStory(log,n,first),nm=p=>n===4?sideColourNames()[p]:playerName(p),cum=t.ks.map(p=>t.rows.reduce((a,q)=>[...a,a[a.length-1]+q.pts[p]],[0])),H=t.rows.length;
   if(!t.best)return '<p>Your scores will fill in here as you play.</p>';
   const W=360,X=i=>30+i*(W-66)/H,Y=v=>150-Math.min(v,GOAL)*136/GOAL,every=Math.ceil(H/12),col=p=>`var(--q${p})`;
   let ends=t.ks.map(p=>({p,y:Y(cum[p][H])})).sort((a,b)=>a.y-b.y);ends.forEach((e,i)=>{if(i&&e.y<ends[i-1].y+15)e.y=ends[i-1].y+15});
@@ -1497,7 +1989,7 @@ function scorecard(log,n,first){
     t.rows.map((_,i)=>(i+1)%every&&H>12?'':`<text x="${X(i+1)}" y="170" text-anchor="middle">${i+1}</text>`).join('')+
     t.ks.map(p=>`<polyline points="${cum[p].map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cum[p][H])}" r="5" fill="${col(p)}" stroke="var(--card)" stroke-width="2"/>`).join('')+
     ends.map(e=>`<text x="${W-26}" y="${e.y+4.5}">${cum[e.p][H]}</text>`).join('')+'</svg>';
-  const key=`<div class="key">${t.ks.map(p=>`<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${esc(n===4?`${nm(p)}: ${side(p)}`:nm(p))}</span>`).join('')}</div>`;
+  const key=`<div class="key">${t.ks.map(p=>`<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${esc(n===4?`${nm(p)}: ${sideName(p)}`:nm(p))}</span>`).join('')}</div>`;
   const top=Math.max(...t.rows.flatMap(q=>q.pts),1),sd=i=>n===4?i%2:i;
   const lastR=t.rows.reduce((a,q,i)=>q.ent.some(x=>x.length)?i:a,-1),ORD=['Cut','Play','Hand','Crib','Entered'];
   const detail=q=>t.ks.map(p=>{const by={};for(const [l,v] of q.ent[p])(by[l]=by[l]||[]).push(v);const ls=ORD.filter(l=>by[l]);
@@ -1534,128 +2026,129 @@ function skShow(p,n,say,eye,wave,ms){
 const skHide=()=>{clearTimeout(skT);$('skunk').hidden=true};
 // in danger: someone is within 15 of winning and this player is still behind a skunk line; once a hand
 function skWarn(){
-  const v=view();if(!skunkOn()||v.won>=0||v.out)return;const top=Math.max(...v.score,v.pace);if(top<GOAL-15)return;
-  const at=K().filter(p=>v.score[p]<91&&v.score[p]<top).sort((a,b)=>v.score[a]-v.score[b])[0],key=S.games.length+':'+v.hand;if(at===undefined||warned===key)return;warned=key;
-  const need=(v.score[at]<61?61:91)-v.score[at];skShow(at,v.score[at],`${need} more, ${brief(at)}…`,'wink',false,3600)}
+  const v=gameNow();if(!skunkOn()||v.won>=0||v.out)return;const top=Math.max(...v.score,v.pace);if(top<GOAL-15)return;
+  const at=sideNumbers().filter(p=>v.score[p]<91&&v.score[p]<top).sort((a,b)=>v.score[a]-v.score[b])[0],key=S.games.length+':'+v.hand;if(at===undefined||warned===key)return;warned=key;
+  const need=(v.score[at]<61?61:91)-v.score[at];skShow(at,v.score[at],`${need} more, ${shortName(at)}…`,'wink',false,3600)}
 // The card table: where each seat sits, the cards, and the middle of the board. Digital cards, and real cards around the table.
-function cgLayout(){const A=$('app'),W=A.clientWidth,H=A.clientHeight,n=S.n,L=W>H,b=$('board'),max=n===2?6:5;let T=Math.round(Math.max(120,Math.min(176,Math.min(W,H)*.21)));if(n===4&&!tSide())T=Math.round(Math.max(98,Math.min(170,Math.min(W,H)*.19)));
+// seats around the phone: sideways, players sit at the ends (and the long edge for a third); upright, at top and bottom (and the left side)
+function cgLayout(){const A=$('app'),W=A.clientWidth,H=A.clientHeight,n=S.n,L=W>H,b=$('board'),max=n===2?6:5;let T=Math.round(Math.max(120,Math.min(176,Math.min(W,H)*.21)));if(n===4&&!sideBySide())T=Math.round(Math.max(98,Math.min(170,Math.min(W,H)*.19)));
   let seats,bx,col=false,hb=false,SH=T,cwc=0;cgDock=null;
   const real=!cardsOn();
-  const ns=real?sides():n;
-  if(tSide()&&L){hb=true;seats=[...Array(ns).keys()].map(p=>[p,p*W/ns,H-T,W/ns,T,0]);bx=[0,0,W,H-T]}
-  else if(tSide()){col=true;const four=n===4&&!real;cwc=four?Math.floor(Math.min(46,(W/n-18-5)/2)):Math.floor(Math.min(46,(W/ns-18-10)/3));{const k=W+'x'+H+'x'+n;if(cgSHk!==k){cgSHk=k;cgSHx=0}}SH=real?Math.round(34+2*46+6+24):Math.round(four?32+3*cwc*1.4+10+74+30:32+2*cwc*1.4+5+38+30)+cgSHx;seats=[...Array(ns).keys()].map(p=>[p,p*W/ns,H-SH,W/ns,SH,0]);bx=[0,0,W,H-SH]}
+  const ns=real?sideCount():n;
+  if(sideBySide()&&L){hb=true;seats=[...Array(ns).keys()].map(p=>[p,p*W/ns,H-T,W/ns,T,0]);bx=[0,0,W,H-T]}
+  else if(sideBySide()){col=true;const four=n===4&&!real;cwc=four?Math.floor(Math.min(46,(W/n-18-5)/2)):Math.floor(Math.min(46,(W/ns-18-10)/3));{const k=W+'x'+H+'x'+n;if(cgSHk!==k){cgSHk=k;cgSHx=0}}SH=real?Math.round(34+2*46+6+24):Math.round(four?32+3*cwc*1.4+10+74+30:32+2*cwc*1.4+5+38+30)+cgSHx;seats=[...Array(ns).keys()].map(p=>[p,p*W/ns,H-SH,W/ns,SH,0]);bx=[0,0,W,H-SH]}
   else if(n===4){seats=[[0,T,H-T,W-2*T,T,0],[1,0,0,T,H,90],[2,T,0,W-2*T,T,180],[3,W-T,0,T,H,-90]];if(!L)seats=[[0,0,H-T,W,T,0],[1,0,T,T,H-2*T,90],[2,0,0,W,T,180],[3,W-T,T,T,H-2*T,-90]];bx=[T,T,W-2*T,H-2*T]}
   else if(L&&n===2){seats=[[0,0,0,T,H,90],[1,W-T,0,T,H,-90]];bx=[T,0,W-2*T,H]}
   else if(L){seats=[[0,T,H-T,W-2*T,T,0],[1,0,0,T,H,90],[2,W-T,0,T,H,-90]];bx=[T,0,W-2*T,H-T]}
   else if(n===2){seats=[[0,0,H-T,W,T,0],[1,0,0,W,T,180]];bx=[0,T,W,H-2*T]}
   else{seats=[[0,0,H-T,W,T,0],[1,0,T,T,H-2*T,90],[2,0,0,W,T,180]];bx=[T,T,W-T,H-2*T]}
   // the free space is shared by the board and the play panel: side by side when it is wide, stacked when it is tall
-  if(!tIn()||Math.min(bx[2],bx[3])<240){const [x,y,w,h]=bx;if(w>h*1.15){const pw=Math.round(Math.max(206,Math.min(340,w*.36)));bx=[x,y,w-pw,h];cgDock=[x+w-pw,y,pw,h]}else{const ph=real?Math.round(Math.max(196,Math.min(250,h*.45))):Math.round(Math.max(150,Math.min(210,h*.36)));bx=[x,y,w,h-ph];cgDock=[x,y+h-ph,w,ph]}}
+  if(!playAreaInLoop()||Math.min(bx[2],bx[3])<240){const [x,y,w,h]=bx;if(w>h*1.15){const pw=Math.round(Math.max(206,Math.min(340,w*.36)));bx=[x,y,w-pw,h];cgDock=[x+w-pw,y,pw,h]}else{const ph=real?Math.round(Math.max(196,Math.min(250,h*.45))):Math.round(Math.max(150,Math.min(210,h*.36)));bx=[x,y,w,h-ph];cgDock=[x,y+h-ph,w,ph]}}
   cgBx=bx;const css=`position:absolute;left:${bx[0]}px;top:${bx[1]}px;width:${bx[2]}px;height:${bx[3]}px`;if(b.style.cssText!==css)b.style.cssText=css;
   return seats.map(([p,x,y,w,h,rot])=>{const side=Math.abs(rot)===90,len=side?h:w,cw=col?cwc:Math.floor(Math.max(20,Math.min(T*.38,(len-18-(hb?0:112)-(max-1)*5)/max)));cgRot[p]=rot;
     return {p,cw,col,hb,css:`left:${side?x+T/2-len/2:x}px;top:${side?y+h/2-T/2:y}px;width:${len}px;height:${col?SH:T}px;transform:rotate(${rot}deg);--cw:${cw}px;--c:var(--p${sideOf(p)});--t:var(--t${sideOf(p)})`}})}
-function cgFit(){const m=$('cgMid'),pan=$('cgPan');if(m.hidden||!tblOn()){pan.hidden=true;return}const real=!cardsOn();const b=$('board'),bl=b.offsetLeft,bt=b.offsetTop;let cx,cy,aw,ah,top=1.7,stk;
+function cgFit(){const m=$('cgMid'),pan=$('cgPan');if(m.hidden||!tableOn()){pan.hidden=true;return}const real=!cardsOn();const b=$('board'),bl=b.offsetLeft,bt=b.offsetTop;let cx,cy,aw,ah,top=1.7,stk;
   if(cgDock){const [x,y,w,h]=cgDock;pan.hidden=false;pan.style.cssText=`left:${x+5}px;top:${y+5}px;width:${w-10}px;height:${h-10}px`;cx=x+w/2+3;cy=y+h/2;aw=w-36;ah=h-24;stk=ah>aw*.8;m.classList.add('dock');m.style.maxWidth=stk?Math.round(aw/1.05)+'px':'none';m.style.width=real?Math.max(236,Math.min(380,aw))+'px':'';m.classList.toggle('nar',real&&Math.min(380,aw)<300)}
   else{pan.hidden=true;const I=G&&G.inner&&Math.abs(G.W-b.clientWidth)<2?G.inner:null;aw=(I?I.x1-I.x0:b.clientWidth*.6)-30;ah=(I?I.y1-I.y0:b.clientHeight*.55)-26;cx=bl+b.clientWidth/2;cy=bt+b.clientHeight/2;top=1.6;stk=ah>aw*.8;m.classList.remove('dock');m.style.maxWidth=stk?Math.round(aw/1.12)+'px':'none';m.style.width=real?Math.max(236,Math.min(340,aw))+'px':'';m.classList.toggle('nar',real&&Math.min(340,aw)<300)}
   m.classList.toggle('stack',stk);m.style.left=cx+'px';m.style.top=cy+'px';m.style.transform='translate(-50%,-50%)';const sc=Math.min(top,aw/m.offsetWidth,ah/m.offsetHeight);m.style.transform=`translate(-50%,-50%) scale(${sc.toFixed(3)})`}
 function cgRender(){
-  const g=S.cg,v=view(),over=v.won>=0,D=v.dealer,now=Date.now(),lay=cgLayout(),w=g&&(g.ph==='count')?cgWho():-1,T=g&&g.ph==='count'?cgTally():null,known=T&&(!S.cself||(g.chk&&g.chk.open));
+  const g=S.cg,v=gameNow(),over=v.won>=0,D=v.dealer,now=Date.now(),lay=cgLayout(),w=g&&(g.ph==='count')?whoCounts():-1,T=g&&g.ph==='count'?handBeingCounted():null,known=T&&(!S.cself||(g.chk&&g.chk.open));
   const mugOn=S.cmug!==false,anyTurn=!over&&g&&(g.ph==='play'||(g.ph==='crib'&&!g.sent.every(Boolean)));
   $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{
-    let cards='',tag='',btn='',turn=false,info='';const dl=g&&p===D,lk=!over&&cgLocked(p);if(lk&&cgLatch[p])cgLatch[p]=0;
+    let cards='',tag='',btn='',turn=false,info='';const dl=g&&p===D,lk=!over&&seatMustWait(p);if(lk&&cgLatch[p])cgLatch[p]=0;
     if(!g&&!over)cards=`<button class="dealme" data-cg="deal:${p}">I deal first</button>`;
-    if(g){const ph=g.ph,cnt=ph==='count'||ph==='done',crb=cnt&&g.ci>=g.n&&p===D,list=cnt?(crb?cSort([...g.crib]):cSort([...g.keep[p]])):g.hands[p],seen=cnt;
+    if(g){const ph=g.ph,cnt=ph==='count'||ph==='done',crb=cnt&&g.ci>=g.n&&p===D,list=cnt?(crb?sortCards([...g.crib]):sortCards([...g.keep[p]])):g.hands[p],seen=cnt;
       turn=!over&&!lk&&(ph==='crib'?!g.sent[p]:ph==='play'?g.turn===p:ph==='count'&&p===w);
-      tag=over?'':lk?'wait':ph==='crib'?(g.sent[p]?'crib filled':`double tap to pick ${cgNeed()}`):ph==='play'?(g.turn===p?'your turn':''):ph==='count'&&p===w?(crb?'your crib':'your count'):crb?'crib':'';
-      cards=list.map(c=>{const key=p+':'+c,up=seen;return `<button class="cd${up?' up':''}${cgPk[key]>now?' pk':''}${g.sel[p].includes(c)?' sel':''}" data-card="${key}" aria-label="${up?RANKS[cR(c)]+' of '+SUIT_NAMES[cU(c)]:'Face-down card'}">${cFace(c)}<i class="ck">${ph==='crib'?cTxt(c):RANKS[cR(c)]}</i></button>`}).join('')+(cnt&&g.st>=0?`<button class="cd up st" tabindex="-1" aria-label="Starter: ${RANKS[cR(g.st)]} of ${SUIT_NAMES[cU(g.st)]}">${cFace(g.st)}</button>`:'');
+      tag=over?'':lk?'wait':ph==='crib'?(g.sent[p]?'crib filled':`double tap to pick ${cribCardsEach()}`):ph==='play'?(g.turn===p?'your turn':''):ph==='count'&&p===w?(crb?'your crib':'your count'):crb?'crib':'';
+      cards=list.map(c=>{const key=p+':'+c,up=seen;return `<button class="cd${up?' up':''}${cgPk[key]>now?' pk':''}${g.sel[p].includes(c)?' sel':''}" data-card="${key}" aria-label="${up?RANKS[cardRank(c)]+' of '+SUIT_NAMES[cardSuit(c)]:'Face-down card'}">${cFace(c)}<i class="ck">${ph==='crib'?cardText(c):RANKS[cardRank(c)]}</i></button>`}).join('')+(cnt&&g.st>=0?`<button class="cd up st" tabindex="-1" aria-label="Starter: ${RANKS[cardRank(g.st)]} of ${SUIT_NAMES[cardSuit(g.st)]}">${cFace(g.st)}</button>`:'');
       // around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in its own header
       if(!S.cside&&!over){if(ph==='play'){const q=g.seq.slice(-3).reverse();info=`<span class="hi"><span class="hn">${g.rs?0:g.cnt}</span>${q.map((x,i)=>`<span class="${i||g.rs?'old':''}">${cMini(x.c)}</span>`).join('')}${cStart(g.st)}</span>`;tag=''}
-        else if(ph==='count'&&p!==w){const T2=cgTally();const ask=g.chk&&!g.chk.open;info=`<span class="hi">${ask?'':`<small>${esc(cgNm(w))}${T2.cr?' crib':''}</small>`}${T2.cs.map(c=>cMini(c)).join('')}${cMini(g.st,1)}${ask?`<b class="eq">= ${g.chk.x}?</b>${mugOn&&sideOf(p)!==sideOf(w)?`<button class="hm" data-cg="mug:${p}">Muggins</button>`:''}`:''}</span>`;tag=''}}
+        else if(ph==='count'&&p!==w){const T2=handBeingCounted();const ask=g.chk&&!g.chk.open;info=`<span class="hi">${ask?'':`<small>${esc(seatName(w))}${T2.cr?' crib':''}</small>`}${T2.cs.map(c=>cMini(c)).join('')}${cMini(g.st,1)}${ask?`<b class="eq">= ${g.chk.x}?</b>${mugOn&&sideOf(p)!==sideOf(w)?`<button class="hm" data-cg="mug:${p}">Muggins</button>`:''}`:''}</span>`;tag=''}}
       if(!over){
-        if(ph==='crib'&&!g.sent[p])btn=`<button class="big" data-cg="send:${p}"${g.sel[p].length===cgNeed()?'':' disabled'}>${hb||col||S.n===4?'Crib':'To the crib'} ${g.sel[p].length}/${cgNeed()}</button>`;
-        else if(ph==='play'&&g.turn===p)btn=`<button class="big" data-cg="go:${p}"${g.rs||cgCan(p)?' disabled':''}>Say “Go”</button>`;
+        if(ph==='crib'&&!g.sent[p])btn=`<button class="big" data-cg="send:${p}"${g.sel[p].length===cribCardsEach()?'':' disabled'}>${hb||col||S.n===4?'Crib':'To the crib'} ${g.sel[p].length}/${cribCardsEach()}</button>`;
+        else if(ph==='play'&&g.turn===p)btn=`<button class="big" data-cg="go:${p}"${g.rs||canPlayACard(p)?' disabled':''}>Say “Go”</button>`;
         else if(ph==='count'&&sideOf(p)!==sideOf(w)&&S.cside&&mugOn&&g.chk&&!g.chk.open)btn=`<button class="big" data-cg="mug:${p}">Muggins</button>`;
-        else if(ph==='count'&&p===w){const tn=cgTakeN(T.n);btn=known?`<button class="big" data-cg="take">${tn?'Take '+tn:'No points'}</button>`:`<button class="big" data-cg="pad:${p}">${hb?(g.chk?'Change':'My count'):g.chk?'Change my count':'Enter my count'}</button>`}
+        else if(ph==='count'&&p===w){const tn=pointsToTake(T.n);btn=known?`<button class="big" data-cg="take">${tn?'Take '+tn:'No points'}</button>`:`<button class="big" data-cg="pad:${p}">${hb?(g.chk?'Change':'My count'):g.chk?'Change my count':'Enter my count'}</button>`}
         if(ph==='crib'||ph==='play'||ph==='cut')btn=`<button class="o" data-hold="${p}"${lk?' disabled':''} aria-label="${cgLatch[p]?'Hide my cards':'Show my cards: press for small numbers, keep holding to turn them over'}">${cgLatch[p]?'Hide':'Show'}</button>`+btn}}
-    return `<div class="seat${turn?' turn':anyTurn?' idle':''}${cgLatch[p]?' all':''}${cgHint[p]?' nums':''}${hb?' hbar':''}${col&&S.n>2?' nar':''}${S.n===4?' n4':''}${g&&g.ph!=='crib'?' rk':''}${col?' col':''}${lk?' lock':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(name(p))}</b>${dl?CARDS_ICON:''}<small>${tag}</small>${info}${hb?`<div class="sa">${btn}</div>`:''}<strong id="ss${p}">${v.score[sideOf(p)]}</strong></div><div class="sb"><div class="cds">${cards}</div>${hb?'':`<div class="sa">${btn}</div>`}</div></div>`}).join('');
+    return `<div class="seat${turn?' turn':anyTurn?' idle':''}${cgLatch[p]?' all':''}${cgHint[p]?' nums':''}${hb?' hbar':''}${col&&S.n>2?' nar':''}${S.n===4?' n4':''}${g&&g.ph!=='crib'?' rk':''}${col?' col':''}${lk?' lock':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(playerName(p))}</b>${dl?CARDS_ICON:''}<small>${tag}</small>${info}${hb?`<div class="sa">${btn}</div>`:''}<strong id="ss${p}">${v.score[sideOf(p)]}</strong></div><div class="sb"><div class="cds">${cards}</div>${hb?'':`<div class="sa">${btn}</div>`}</div></div>`}).join('');
   if(S.cside&&!cgFix){let need=0;document.querySelectorAll('.seat.col').forEach(e=>{const sb=e.querySelector('.sb'),cs=[...e.querySelectorAll('.cd')];if(!cs.length)return;const bot=Math.max(...cs.map(c=>c.offsetTop+c.offsetHeight)),top=Math.min(...cs.map(c=>c.offsetTop));need=Math.max(need,bot-(sb.offsetTop+sb.clientHeight),sb.offsetTop+38-top,e.scrollHeight-e.clientHeight)});
     if(need>0){cgSHx+=Math.ceil(need)+4;cgFix=true;cgRender();cgFix=false;return}}
   // the middle of the board: what everyone shares
   let top='';const sw=38;
-  if(over)top=`<div><h3>${v.won===2&&pacerOn()?esc(pName())+' wins':esc(cgTm(v.won))+' wins!'}</h3></div><button class="go" data-cg="card">Scorecard</button><button class="go" data-cg="again">Play again</button>`;
+  if(over)top=`<div><h3>${v.won===2&&pacerOn()?esc(pacerName())+' wins':esc(sideOrTeamName(v.won))+' wins!'}</h3></div><button class="go" data-cg="card">Scorecard</button><button class="go" data-cg="again">Play again</button>`;
   else if(!g)top=`<div><h3>Who deals first?</h3><p>Lowest cut deals. Tap “I deal first” by your name.</p></div>`;
-  else if(g.ph==='crib'||g.ph==='cut')top=`<div><h3>${g.ph==='crib'?'Fill the crib':'Cut the deck'}</h3><p>${g.ph==='crib'?`It is ${esc(poss(D))} crib.`:'Tap the deck to turn the starter.'}</p></div>${g.ph==='cut'?`<div><div class="clab">Deck</div><button class="cd" style="--cw:${sw+8}px" data-cg="cut" aria-label="Turn the starter"></button></div>`:''}`;
+  else if(g.ph==='crib'||g.ph==='cut')top=`<div><h3>${g.ph==='crib'?'Fill the crib':'Cut the deck'}</h3><p>${g.ph==='crib'?`It is ${esc(possessiveName(D))} crib.`:'Tap the deck to turn the starter.'}</p></div>${g.ph==='cut'?`<div><div class="clab">Deck</div><button class="cd" style="--cw:${sw+8}px" data-cg="cut" aria-label="Turn the starter"></button></div>`:''}`;
   else if(g.ph==='play'){const q=g.seq.slice(-4).reverse();top=`<div><div class="clab">Count</div><div class="cnt">${g.rs?0:g.cnt}</div></div><div><div class="clab">${g.rs&&q.length?'Last pile':'Just played'}</div><div class="pile">${q.length?q.map((x,i)=>cShow(x.c,i||g.rs?'dim':'',i?28:46)).join(''):'<span class="cd" style="--cw:46px;opacity:.25"></span>'}</div></div><div class="stc"><small>Starter</small>${cStart(g.st)}</div>`}
-  else if(g.ph==='count')top=`<div><h3>${esc(poss(w))} ${T.cr?'crib':'hand'}</h3>${known?`<ul class="cgl">${T.t.map(x=>`<li><b>${x[0]}</b> ${esc(x[1])}</li>`).join('')||'<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${T.n}${g.chk?(g.chk.x===T.n?'':` (you said ${g.chk.x})`):''}</li></ul>`:g.chk?`<p class="cl">${esc(cgNm(w))} says <b>${g.chk.x}</b></p><p>${mugOn?(S.n===4?'Other team: check it, or call muggins by your name.':'Agree? Check it, or call muggins by your name.'):'Agree? Check it.'}</p>`:'<p>Count it out loud, then enter your total.</p>'}</div>${g.chk&&!g.chk.open?`<div class="mg"><button class="go" data-cg="chk">Check it</button>${[].map(q=>`<button class="dl" data-cg="mug:${q}" style="--c:var(--p${q});--t:var(--t${q})">Muggins: ${esc(brief(q))}</button>`).join('')}</div>`:''}`;
-  else top=v.out===1?`<div><h3>Counted out</h3><p>${esc(cgTm(v.champ))} won at 121. See who had the higher total.</p></div><button class="go" data-cg="next">Final totals</button>`:`<div><h3>Hand finished</h3><p>${esc(name((D+1)%S.n))} deals next.</p></div><button class="go" data-cg="next">Deal next hand</button>`;
-  $('cgMid').innerHTML=`<div class="cm">${top}</div><div class="cmf"><span>${esc(over?'':g?g.msg:S.cside?'Digital cards: pass the phone on your turn.':'Digital cards: the phone lies flat between you.')}${!over&&v.out===1?`<em>Counting out: ${esc(cgTm(v.champ))} won at 121.</em>`:!over&&g&&(g.ph==='crib'||g.ph==='play')?`<em>Double tap a card to ${g.ph==='crib'?'pick it for the crib':'play it'}.</em>`:''}</span></div>`;
+  else if(g.ph==='count')top=`<div><h3>${esc(possessiveName(w))} ${T.cr?'crib':'hand'}</h3>${known?`<ul class="cgl">${T.t.map(x=>`<li><b>${x[0]}</b> ${esc(x[1])}</li>`).join('')||'<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${T.n}${g.chk?(g.chk.x===T.n?'':` (you said ${g.chk.x})`):''}</li></ul>`:g.chk?`<p class="cl">${esc(seatName(w))} says <b>${g.chk.x}</b></p><p>${mugOn?(S.n===4?'Other team: check it, or call muggins by your name.':'Agree? Check it, or call muggins by your name.'):'Agree? Check it.'}</p>`:'<p>Count it out loud, then enter your total.</p>'}</div>${g.chk&&!g.chk.open?`<div class="mg"><button class="go" data-cg="chk">Check it</button>${[].map(q=>`<button class="dl" data-cg="mug:${q}" style="--c:var(--p${q});--t:var(--t${q})">Muggins: ${esc(shortName(q))}</button>`).join('')}</div>`:''}`;
+  else top=v.out===1?`<div><h3>Counted out</h3><p>${esc(sideOrTeamName(v.champ))} won at 121. See who had the higher total.</p></div><button class="go" data-cg="next">Final totals</button>`:`<div><h3>Hand finished</h3><p>${esc(playerName((D+1)%S.n))} deals next.</p></div><button class="go" data-cg="next">Deal next hand</button>`;
+  $('cgMid').innerHTML=`<div class="cm">${top}</div><div class="cmf"><span>${esc(over?'':g?g.msg:S.cside?'Digital cards: pass the phone on your turn.':'Digital cards: the phone lies flat between you.')}${!over&&v.out===1?`<em>Counting out: ${esc(sideOrTeamName(v.champ))} won at 121.</em>`:!over&&g&&(g.ph==='crib'||g.ph==='play')?`<em>Double tap a card to ${g.ph==='crib'?'pick it for the crib':'play it'}.</em>`:''}</span></div>`;
   $('cgTools').innerHTML=`<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${cgToolsOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${cgToolsOpen?`<div class="tp"><button data-cg="undo"${cgU.length?'':' disabled'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button><button data-cg="full"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full}${document.fullscreenElement?'Leave full screen':'Full screen'}</button><button data-cg="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Scorecard</button><button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button></div>`:''}`;$('cgTools').style.cssText=`left:${cgBx[0]+3}px;top:${cgBx[1]+3}px`;
   cgFit()}
 function rtRender(){
-  const v=view(),done=v.won>=0,pick=!S.log.length,lay=cgLayout(),three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5],off=!guided()&&!pick,one=!done&&!pick&&guided()&&K().filter(q=>!lock(q,v)).length===1;
-  const tm=S.n===4&&!tSide(),duo=S.n===4&&tSide();
-  $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{const sd=tm?sideOf(p):p,lk=!!lock(sd,v),dl=!pick&&(tm?p===v.dealer:p===sideOf(v.dealer)),sub=($('s'+sd)?.textContent||'').split('\n')[0];
-    const keys=pick?(duo?[p,p+2]:[p]).map(i=>`<button class="dealme" data-real data-deal="${i}">${duo?esc(name(i))+' deals':'I deal first'}</button>`).join(''):quick.map(n=>`<button data-real data-p="${sd}" data-n="${n}"${done?' disabled':''}>+${n}</button>`).join('')+`<button class="pad" data-real data-p="${sd}" data-more${done?' disabled':''}>${PAD_ICON}${three?4:6}+</button>`;
-    return `<div class="seat rs${one&&!lk?' turn':''}${lk&&!pick&&!done?' idle':''}${col?' col':''}${hb?' hbar':''}${tm?' n4':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(duo?side(p):name(p))}</b>${dl?CARDS_ICON:''}<small>${pick?'':esc(sub)}</small><strong id="ss${p}">${v.score[sd]}</strong></div><div class="sb"><div class="rkeys${pick?' pk':''}" style="--q:${quick.length+1}">${keys}</div></div></div>`}).join('');
+  const v=gameNow(),done=v.won>=0,pick=!S.log.length,lay=cgLayout(),three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5],off=!guideOn()&&!pick,one=!done&&!pick&&guideOn()&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1;
+  const tm=S.n===4&&!sideBySide(),duo=S.n===4&&sideBySide();
+  $('tbl').innerHTML=lay.map(({p,css,col,hb})=>{const sd=tm?sideOf(p):p,lk=!!scoringLock(sd,v),dl=!pick&&(tm?p===v.dealer:p===sideOf(v.dealer)),sub=($('s'+sd)?.textContent||'').split('\n')[0];
+    const keys=pick?(duo?[p,p+2]:[p]).map(i=>`<button class="dealme" data-real data-deal="${i}">${duo?esc(playerName(i))+' deals':'I deal first'}</button>`).join(''):quick.map(n=>`<button data-real data-p="${sd}" data-n="${n}"${done?' disabled':''}>+${n}</button>`).join('')+`<button class="pad" data-real data-p="${sd}" data-more${done?' disabled':''}>${PAD_ICON}${three?4:6}+</button>`;
+    return `<div class="seat rs${one&&!lk?' turn':''}${lk&&!pick&&!done?' idle':''}${col?' col':''}${hb?' hbar':''}${tm?' n4':''}" id="seat${p}" style="${css}"><div class="sh"><b>${esc(duo?sideName(p):playerName(p))}</b>${dl?CARDS_ICON:''}<small>${pick?'':esc(sub)}</small><strong id="ss${p}">${v.score[sd]}</strong></div><div class="sb"><div class="rkeys${pick?' pk':''}" style="--q:${quick.length+1}">${keys}</div></div></div>`}).join('');
   const chips=off||pick||done?'':`<div class="rsteps">${Array.from({length:v.end},(_,i)=>`<span class="${i+1<v.step?'on':i+1===v.step?'cur':''}">${stepName(i+1,v.end)}</span>`).join('')}</div>`;
   $('cgMid').innerHTML=`<div class="rt">${chips}<div><small class="rnow"${$('nowL').hidden?' hidden':''}>${pick?'':'Hand '+v.hand+' · '}${esc($('nowL').textContent)}</small><h3>${esc($('stepT').textContent)}</h3><p>${esc($('stepP').textContent)}</p></div>${pick?'':`<div class="rtb"><button data-cg="rundo" aria-label="${esc($('undo').getAttribute('aria-label')||'Back')}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>${esc($('undoT').textContent)}</button>${off?'':`<button data-cg="rrules" aria-label="Rules for this step" class="q">?</button>`}<button class="rn" data-cg="rnext">${esc($('next').textContent)}</button></div>${$('then').hidden?'':`<p class="rthen">${esc($('then').textContent)}</p>`}`}</div>`;
   $('cgTools').innerHTML=`<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${cgToolsOpen}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${cgToolsOpen?`<div class="tp"><button data-cg="full"${document.fullscreenEnabled?'':' hidden'}>${document.fullscreenElement?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full}${document.fullscreenElement?'Leave full screen':'Full screen'}</button><button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button><button data-cg="card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Scorecard</button><button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button></div>`:''}`;$('cgTools').style.cssText=`left:${cgBx[0]+3}px;top:${cgBx[1]+3}px`;
   cgFit()}
 function cgDraw(){
-  const on=tblOn(),dig=cardsOn();document.body.classList.toggle('cards',on);document.body.classList.toggle('ncards',dig&&!!S.cnight);$('tbl').hidden=$('cgMid').hidden=$('cgTools').hidden=!on;if(!on)$('cgPan').hidden=true;$('cgMid').classList.toggle('real',on&&!dig);
+  const on=tableOn(),dig=cardsOn();document.body.classList.toggle('cards',on);document.body.classList.toggle('ncards',dig&&!!S.cnight);$('tbl').hidden=$('cgMid').hidden=$('cgTools').hidden=!on;if(!on)$('cgPan').hidden=true;$('cgMid').classList.toggle('real',on&&!dig);
   if(!on){const b=$('board');if(b.style.cssText)b.style.cssText='';return}
   if(!dig){cgLayout();return}   // real cards on the shared layout: the seats and panel are filled in at the end of draw()
   if(S.cg&&(S.cg.n!==S.n||!S.log.length)){S.cg=null;cgU=[];cgQuick={};save()}
-  if(!S.cg&&S.log.length&&view().won<0)cgDeal();
+  if(!S.cg&&S.log.length&&gameNow().won<0)cgDeal();
   cgRender()}
 // The guide's words for each step, and the small bar that asks or explains.
 function stepText(v){
-  const n=S.n,D=name(v.dealer),L=name((v.dealer+1)%n),Ds=poss(v.dealer),s=v.step,two=n===2;
-  if(s===0)return ['Who deals first?',two&&past().length?`${name(S.first)} lost the last game, so usually deals first.`:'Each of you cuts a card. Lowest deals, and ace is low. Then tap who deals.'];
+  const n=S.n,D=playerName(v.dealer),L=playerName((v.dealer+1)%n),Ds=possessiveName(v.dealer),s=v.step,two=n===2;
+  if(s===0)return ['Who deals first?',two&&finishedGames().length?`${playerName(S.first)} lost the last game, so usually deals first.`:'Each of you cuts a card. Lowest deals, and ace is low. Then tap who deals.'];
   if(s===1)return ['Deal',two?`${D} deals 6 cards each, one at a time, starting with ${L}.`:n===3?`${D} deals 5 cards each, starting with ${L}, then 1 card face down for the crib.`:`${D} deals 5 cards each, one at a time, starting with ${L}.`];
   if(s===2)return ['Fill the crib',`Keep 4 cards. Each of you puts ${two?2:1} face down in ${Ds} crib.`];
   if(s===3)return ['Turn the starter',`${L} cuts and ${D} flips the top card. If it’s a Jack, ${D} gets 2.`];
-  if(s===4)return ['Play the cards',two?`${L} goes first. Take turns, up to 31, and score as you play.`:n===3?`${L} goes first, then ${name((v.dealer+2)%n)}, then ${D}. Up to 31, scoring as you play.`:`${L} goes first, then around to the left. Up to 31, scoring as you play.`];
-  const team=n===4?` Points go to ${brief(sideOf(v.counter))}.`:'';
-  if(s===v.end)return ['Count the crib',`Crib plus the starter, all for ${n===4?brief(sideOf(v.dealer)):D}. Then ${L} deals.`];
-  return [`Count ${poss(v.counter)} hand`,(s===5?`${L} counts first`:v.counter===v.dealer?`Dealer counts ${two?'second':'last'}`:`${name(v.counter)} is next`)+': 4 cards plus the starter.'+team]}
+  if(s===4)return ['Play the cards',two?`${L} goes first. Take turns, up to 31, and score as you play.`:n===3?`${L} goes first, then ${playerName((v.dealer+2)%n)}, then ${D}. Up to 31, scoring as you play.`:`${L} goes first, then around to the left. Up to 31, scoring as you play.`];
+  const team=n===4?` Points go to ${shortName(sideOf(v.counter))}.`:'';
+  if(s===v.end)return ['Count the crib',`Crib plus the starter, all for ${n===4?shortName(sideOf(v.dealer)):D}. Then ${L} deals.`];
+  return [`Count ${possessiveName(v.counter)} hand`,(s===5?`${L} counts first`:v.counter===v.dealer?`Dealer counts ${two?'second':'last'}`:`${playerName(v.counter)} is next`)+': 4 cards plus the starter.'+team]}
 // guide off: the middle says how the game stands instead of what to do
 function standing(v){
-  const top=Math.max(...v.score),lead=K().filter(p=>v.score[p]===top),next=Math.max(...v.score.filter(x=>x<top),0),L=name((v.dealer+1)%S.n);
-  return [lead.length>1?lead.length===sides()?`Tied at ${top}`:`${lead.map(brief).join(' and ')} tied at ${top}`:`${brief(lead[0])} leads by ${top-next}`,`${L} plays first and counts first.`]}
+  const top=Math.max(...v.score),lead=sideNumbers().filter(p=>v.score[p]===top),next=Math.max(...v.score.filter(x=>x<top),0),L=playerName((v.dealer+1)%S.n);
+  return [lead.length>1?lead.length===sideCount()?`Tied at ${top}`:`${lead.map(shortName).join(' and ')} tied at ${top}`:`${shortName(lead[0])} leads by ${top-next}`,`${L} plays first and counts first.`]}
 // the button names what you are finishing; what comes after it is small print underneath
 const doneText=v=>v.step>=v.end?'Next hand':['','Done dealing','Crib is filled','Starter is turned','Done playing'][v.step]||'Done counting';
-const thenText=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?v.out===1?'who had the higher total':`${name((v.dealer+1)%n)} deals`:s<4?['','fill the crib','turn the starter','play the cards'][s]:s===v.end-1?'count the crib':`count ${poss((v.dealer+s-3)%n)} hand`)};
+const thenText=v=>{const s=v.step,n=S.n;return 'Then: '+(s>=v.end?v.out===1?'who had the higher total':`${playerName((v.dealer+1)%n)} deals`:s<4?['','fill the crib','turn the starter','play the cards'][s]:s===v.end-1?'count the crib':`count ${possessiveName((v.dealer+s-3)%n)} hand`)};
 const stepName=(i,end)=>i===1?'Deal':i===2||i===end?'Crib':i===3?'Cut':i===4?'Play':'Count';
 let nudgeT=0,nowKey='';
 const hideNudge=()=>{skHide();clearTimeout(nudgeT);nudgeDo=null;$('nudge').hidden=true;$('nudgeB').hidden=false;$('nudgeB').textContent='Back';$('undo').classList.remove('arm')};
 let freed='',nudgeDo=null;
-const locked=(p,go)=>{const v=view(),l=lock(p,v);if(!l)return false;hideNudge();
+const locked=(p,go)=>{const v=gameNow(),l=scoringLock(p,v);if(!l)return false;hideNudge();
   $('nudgeT').textContent=l[0];$('nudgeB').hidden=!l[1];$('nudgeB').textContent=l[1];nudgeDo=l[2]?()=>{freed=stepKey(v)+':'+p;draw();go()}:()=>$('next').click();
   $('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,6000);return true};
 // The colours of the whole page, and the Menu's pickers for colours, themes and boards.
 // the background drives text and panels, the shade drives the track: nothing is plain white
 function look(){
-  const bg=bgOf(),dark=lum(bg)<.19,on=dark?'#ffffff':'#12161c',r=document.documentElement.style,th=theme(),lane=skin()?th.lane:grey(shade()),deep=lum(lane)<.16,pc=pal().colours;
+  const bg=pageBackground(),dark=lum(bg)<.19,on=dark?'#ffffff':'#12161c',r=document.documentElement.style,th=theme(),lane=themedTrack()?th.lane:grey(trackShade()),deep=lum(lane)<.16,pc=colourSet().colours;
   const per=Object.fromEntries(pc.flatMap((c,i)=>[['p'+i,c],['t'+i,lum(c)>.4?'#12161c':'#fff'],['s'+i,lum(c)>.8?'#12161c':'#fff'],['q'+i,dark?(lum(c)<.2?mix(c,'#ffffff',.35):c):(lum(c)>.3?mix(c,'#000000',.42):c)]]));
   const card=dark?(bg===BACKGROUNDS[0].colour?'#20252e':mix('#1a1e25',bg,.45)):'#eceef1';
-  const t={bg,on,card,ink:dark?'#f3f4f6':'#12161c',line:mix(card,dark?'#ffffff':'#000000',dark?.24:.2),go:dark?'#178643':'#13763b',lane,...per,edge:skin()?th.edge:mix(lane,deep?'#ffffff':'#000000',deep?.3:.45),cut:lum(lane)<.3?'#ffffff':'#07090c',hole:skin()?th.hole:lum(lane)<.055?'#c3cad4':'#07090c'};
+  const t={bg,on,card,ink:dark?'#f3f4f6':'#12161c',line:mix(card,dark?'#ffffff':'#000000',dark?.24:.2),go:dark?'#178643':'#13763b',lane,...per,edge:themedTrack()?th.edge:mix(lane,deep?'#ffffff':'#000000',deep?.3:.45),cut:lum(lane)<.3?'#ffffff':'#07090c',hole:themedTrack()?th.hole:lum(lane)<.055?'#c3cad4':'#07090c'};
   for(const k in t)r.setProperty('--'+k,t[k]);r.colorScheme=dark?'dark':'light';
-  pc.forEach((c,i)=>B.classList.toggle('lite'+i,lum(c)>.6));B.classList.toggle('scene',scene());
+  pc.forEach((c,i)=>B.classList.toggle('lite'+i,lum(c)>.6));B.classList.toggle('scene',sceneryOn());
   const cur=S.pal==='own'||S.pal==='theme'?S.pal:Object.hasOwn(COLOUR_SETS,S.pal)?S.pal:'classic';
-  $('pal').innerHTML=[...Object.entries(COLOUR_SETS),['theme',tpal()],['own',{name:'Pick your own',colours:own3()}]].map(([id,p])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span>${p.colours.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.name}</button>`).join('');
-  $('ownBox').hidden=cur!=='own';$('ownBox').innerHTML=cur!=='own'?'':K().map(p=>`<div class="ownr"><b>${esc(S.n===4?'Team '+(p+1):name(p))}</b>${OWN_COLOURS.map((w,i)=>`<button data-own="${p},${i}" aria-label="${w.name}" aria-pressed="${own3()[p]===w.colour}" style="background:${w.colour}"></button>`).join('')}</div>`).join('');
-  $('shp').checked=safe();peek();
+  $('pal').innerHTML=[...Object.entries(COLOUR_SETS),['theme',themeColourSet()],['own',{name:'Pick your own',colours:ownColours()}]].map(([id,p])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span>${p.colours.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.name}</button>`).join('');
+  $('ownBox').hidden=cur!=='own';$('ownBox').innerHTML=cur!=='own'?'':sideNumbers().map(p=>`<div class="ownr"><b>${esc(S.n===4?'Team '+(p+1):playerName(p))}</b>${OWN_COLOURS.map((w,i)=>`<button data-own="${p},${i}" aria-label="${w.name}" aria-pressed="${ownColours()[p]===w.colour}" style="background:${w.colour}"></button>`).join('')}</div>`).join('');
+  $('shp').checked=shapesOn();peek();
   const tb=h=>Object.entries(THEMES).filter(([,t])=>!!t.holiday===h).map(([id,t])=>`<button data-theme="${id}" aria-pressed="${id===themeId()}"><i style="background:linear-gradient(${id==='classic'?'#14171d,#14171d':t.sky.join(',')})"></i>${t.name}</button>`).join('');$('themes').innerHTML=tb(false);$('hols').innerHTML=tb(true);
-  $('shapeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===shapeOf()));$('themeS').textContent=`${th.name}, ${shapeOf()==='classic'?'classic board':shapeOf()}`;
-  $('shadeL').hidden=$('shade').hidden=skin();
-  const sb=$('sceneB');sb.setAttribute('aria-pressed',scene());sb.lastChild.textContent=th.sceneryName||'Scenery';sb.firstChild.style.cssText=`background:linear-gradient(${th.sky.join(',')});color:${lum(th.background)<.19?'#fff':'#12161c'}`;
-  $('shade').value=shade();$('shadeS').textContent=shade()<30?'very dark':shade()<45?'dark gray':shade()<62?'gray':shade()<80?'light gray':'near white';
+  $('shapeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shape===boardShape()));$('themeS').textContent=`${th.name}, ${boardShape()==='classic'?'classic board':boardShape()}`;
+  $('shadeL').hidden=$('shade').hidden=themedTrack();
+  const sb=$('sceneB');sb.setAttribute('aria-pressed',sceneryOn());sb.lastChild.textContent=th.sceneryName||'Scenery';sb.firstChild.style.cssText=`background:linear-gradient(${th.sky.join(',')});color:${lum(th.background)<.19?'#fff':'#12161c'}`;
+  $('shade').value=trackShade();$('shadeS').textContent=trackShade()<30?'very dark':trackShade()<45?'dark gray':trackShade()<62?'gray':trackShade()<80?'light gray':'near white';
   const hit=BACKGROUNDS.find(l=>l.colour===bg),tick=h=>lum(h)<.19?'#fff':'#12161c';
-  $('lookS').textContent=scene()?(th.sceneryName||'Scenery'):hit?hit.name:'Your color';
-  $('looks').querySelectorAll('[data-bg]').forEach(b=>b.setAttribute('aria-pressed',!scene()&&b.dataset.bg===bg));
-  const own=$('mine'),i=own.querySelector('i');own.setAttribute('aria-pressed',!hit&&!scene());i.style.cssText=hit||scene()?'background:conic-gradient(#e33,#fb3,#3b5,#2ad,#63d,#e33)':`background:${bg};color:${tick(bg)}`;
-  $('mix').hidden=scene()||!!hit&&!mixing;$('mixN').textContent=hit?`Starting from ${hit.name}. Slide to change it.`:'Your own color. Slide to change it.';
+  $('lookS').textContent=sceneryOn()?(th.sceneryName||'Scenery'):hit?hit.name:'Your color';
+  $('looks').querySelectorAll('[data-bg]').forEach(b=>b.setAttribute('aria-pressed',!sceneryOn()&&b.dataset.bg===bg));
+  const own=$('mine'),i=own.querySelector('i');own.setAttribute('aria-pressed',!hit&&!sceneryOn());i.style.cssText=hit||sceneryOn()?'background:conic-gradient(#e33,#fb3,#3b5,#2ad,#63d,#e33)':`background:${bg};color:${tick(bg)}`;
+  $('mix').hidden=sceneryOn()||!!hit&&!mixing;$('mixN').textContent=hit?`Starting from ${hit.name}. Slide to change it.`:'Your own color. Slide to change it.';
   if(!sliding)hsl=toHsl(bg);
   const [h,sa,l]=hsl,g=f=>`linear-gradient(90deg,${f.map(q=>toHex(...q)).join()})`;
   [['mixH',h,g([0,60,120,180,240,300,360].map(x=>[x,Math.max(sa,35),Math.max(l,55)]))],['mixS',sa,g([[h,0,l],[h,50,l],[h,100,l]])],['mixL',l,g([8,54,100].map(x=>[h,sa,x]))]].forEach(([id,x,t])=>{$(id).value=x;$(id).style.setProperty('--g',t)});
@@ -1663,27 +2156,27 @@ function look(){
 // The Menu: opening it, its little preview board, and the digital-cards choices.
 let hsl=[0,0,0],mixing=false,sliding=false;
 // the little board in the Menu: shows the colours, the track and, when they are on, the peg shapes
-const peek=()=>{const ks=K(),at=i=>18+i*11+Math.floor(i/5)*7,row=(y,p,n)=>`<path d="M14 ${y}H326" stroke="var(--edge)" stroke-width="17" stroke-linecap="round"/><path d="M14 ${y}H326" stroke="var(--lane)" stroke-width="15" stroke-linecap="round"/><path d="M14 ${y}H${at(n)}" stroke="var(--p${p})" stroke-width="15" stroke-linecap="round"/>${Array.from({length:25},(_,i)=>`<circle cx="${at(i)}" cy="${y}" r="2.6" fill="var(--hole)"/>`).join('')}<g transform="translate(${at(n)} ${y})">${SHAPE(p,safe()?7.5:8,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2"`)}</g>`;
+const peek=()=>{const ks=sideNumbers(),at=i=>18+i*11+Math.floor(i/5)*7,row=(y,p,n)=>`<path d="M14 ${y}H326" stroke="var(--edge)" stroke-width="17" stroke-linecap="round"/><path d="M14 ${y}H326" stroke="var(--lane)" stroke-width="15" stroke-linecap="round"/><path d="M14 ${y}H${at(n)}" stroke="var(--p${p})" stroke-width="15" stroke-linecap="round"/>${Array.from({length:25},(_,i)=>`<circle cx="${at(i)}" cy="${y}" r="2.6" fill="var(--hole)"/>`).join('')}<g transform="translate(${at(n)} ${y})">${SHAPE(p,shapesOn()?7.5:8,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2"`)}</g>`;
   $('peek').setAttribute('viewBox',`0 0 340 ${16+ks.length*18}`);$('peek').innerHTML=ks.map(p=>row(17+p*18,p,[9,5,13][p])).join('')};
-const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guided();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('dc').checked=!!S.cards;$('dc').disabled=S.n===4;$('dcs').checked=!!S.cself;$('dcv').checked=!!S.cside;$('dcm').checked=S.cmug!==false;cgMenu();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
+const menu=i=>{for(let j=0;j<S.n;j++)$('n'+j).value=S.names[j];$('gd').checked=guideOn();$('fx').checked=S.fx!==false;$('sk').checked=skunkOn();$('pc').checked=!!S.pacer;$('pc').disabled=S.n!==2;$('dc').checked=!!S.cards;$('dc').disabled=S.n===4;$('dcs').checked=!!S.cself;$('dcv').checked=!!S.cside;$('dcm').checked=S.cmug!==false;cgMenu();$('menu').showModal();$('menu').scrollTop=0;i===undefined?$('menu').querySelector('[data-x]').focus():($('n'+i).focus(),$('n'+i).select())};
 function cgMenu(){const on=cardsOn(),four=S.n===4,P=(sel,v)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===v||b.dataset.seat===v||b.dataset.cnt===v));
-  P('#modeSeg button',on?'dig':'real');document.querySelectorAll('#faceSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.face==='night')===!!S.cnight));{const lp=shapeOf()==='loop',inb=$('areaSeg').querySelector('[data-area=in]');inb.disabled=!lp;inb.textContent=lp?'Inside the Loop':'Inside (Loop board only)';document.querySelectorAll('#areaSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.area==='in')===tIn()))}P('#seatSeg button',tSide()?'side':'table');document.querySelectorAll('#seatSeg button').forEach(b=>b.disabled=false);$('areaSeg').querySelector('[data-area=side]').disabled=false;P('#cntSeg button',S.cself?'self':'app');
+  P('#modeSeg button',on?'dig':'real');document.querySelectorAll('#faceSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.face==='night')===!!S.cnight));{const lp=boardShape()==='loop',inb=$('areaSeg').querySelector('[data-area=in]');inb.disabled=!lp;inb.textContent=lp?'Inside the Loop':'Inside (Loop board only)';document.querySelectorAll('#areaSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.area==='in')===playAreaInLoop()))}P('#seatSeg button',sideBySide()?'side':'table');document.querySelectorAll('#seatSeg button').forEach(b=>b.disabled=false);$('areaSeg').querySelector('[data-area=side]').disabled=false;P('#cntSeg button',S.cself?'self':'app');
   $('realBox').hidden=on;$('digBox').hidden=!on;$('dcmL').hidden=!S.cself;
   $('modeN').textContent=four&&!on?'You play with real cards and tap in the points. Partners sit opposite and share a score.':on?(four?'The app deals and pegs the play. Partners sit opposite and share a score.':'The app deals and pegs the play.'):'You play with real cards and tap in the points.';
   $('exS').textContent=[S.fx!==false&&'effects',S.pacer&&S.n===2&&'pacer',skunkOn()&&'skunk'].filter(Boolean).join(', ')||'all off'}
 // The pad for bigger scores: 10 keys, every number, and the hand counter.
-const more=p=>{if(view().won>=0)return finish(false);who=p;$('more').className='c'+p;typed='';deal5(p);$('moreT').textContent=S.n===4?brief(p)+' team':name(p);sheet();$('more').showModal();fit();$({keys:'keys10',all:'grid',cards:'ranks'}[face()]).querySelector('button').focus()};
+const more=p=>{if(gameNow().won>=0)return finish(false);who=p;$('more').className='c'+p;typed='';deal5(p);$('moreT').textContent=S.n===4?shortName(p)+' team':playerName(p);sheet();$('more').showModal();fit();$({keys:'keys10',all:'grid',cards:'ranks'}[padFace()]).querySelector('button').focus()};
 let who=0,typed='';
 let five=[],at5=0,wait=false,mode='hand',starter={h:'',c:null};
 const gap5=()=>{const i=five.findIndex(c=>!c);return i<0?-1:i};
-const tagH=()=>S.games.length+':'+view().hand;   // the starter is shared by every hand in a deal, so it is kept until the next one
-function deal5(p){const v=view();five=[null,null,null,null,starter.h===tagH()?starter.c:null];at5=0;wait=false;mode=guided()&&v.step===v.end&&p===sideOf(v.dealer)?'crib':'hand'}
+const tagH=()=>S.games.length+':'+gameNow().hand;   // the starter is shared by every hand in a deal, so it is kept until the next one
+function deal5(p){const v=gameNow();five=[null,null,null,null,starter.h===tagH()?starter.c:null];at5=0;wait=false;mode=guideOn()&&v.step===v.end&&p===sideOf(v.dealer)?'crib':'hand'}
 const pick=i=>{at5=i;wait=false;sheet()};
 const rank=r=>{if(wait){const g=gap5();if(g>=0)at5=g}if(at5<0)return;five[at5]={r,u:-1};wait=true;keepSt();sheet()};
 const suit=u=>{const c=five[at5];if(!c)return;c.u=u;keepSt();const g=gap5();if(g>=0)at5=g;wait=false;sheet()};
 const keepSt=()=>{if(five[4])starter={h:tagH(),c:five[4]}};
 function hand(){
-  const full=five.every(Boolean),t=tally(five,mode==='crib'),sum=t.reduce((a,x)=>a+x[0],0),cur=five[at5],left=five.filter(c=>!c).length;
+  const full=five.every(Boolean),t=handPoints(five,mode==='crib'),sum=t.reduce((a,x)=>a+x[0],0),cur=five[at5],left=five.filter(c=>!c).length;
   $('slots').innerHTML=five.map((c,i)=>`<button data-slot="${i}" class="${[c?'full':'',c&&c.u%2===1?'red':'',i===at5?'cur':'',i===4?'st':''].join(' ')}" aria-label="${i===4?'Starter':'Card '+(i+1)}${c?', '+RANKS[c.r]+(c.u>=0?' of '+SUIT_NAMES[c.u]:''):', empty'}">${c?RANKS[c.r]+(c.u>=0?SUIT_MARKS[c.u]:''):i===4?'Starter':'Card '+(i+1)}</button>`).join('');
   $('ranks').querySelectorAll('button').forEach(b=>{const r=+b.dataset.r,skip=wait?-1:at5;b.disabled=five.filter((c,i)=>c&&c.r===r&&i!==skip).length>3||(wait&&!left)});
   $('suits').querySelectorAll('button').forEach(b=>{const u=+b.dataset.u;b.disabled=!cur||five.some((c,i)=>i!==at5&&c&&c.r===cur.r&&c.u===u);b.className=(u%2?'red':'')+(cur&&cur.u===u?' on':'')});
@@ -1692,9 +2185,9 @@ function hand(){
   $('why').innerHTML=(t.length?t.map(([n,w])=>`<span>${w} <b>(${n})</b></span>`).join(''):full?'<span>No points in this one.</span>':'')+(!full?`<span>${t.length?'So far. ':''}${left===5?'Tap a card’s number. Add its suit to check for a flush and the matching Jack.':left+' to go'}</span>`:noSuit?'<span>Add suits to check for a flush or matching Jack.</span>':'');
   $('cadd').disabled=!full||!sum;$('cadd').textContent=full?sum?`Add ${sum}`:'Nothing to add':`${5-left} of 5 cards`}
 // the number sheet has two faces, a 10-key pad and a list of every number; the last one used is remembered
-const sheet=()=>{const all=face()==='all',at=view().score[who]||0,n=+typed;
-  $('tenkey').hidden=face()!=='keys';$('grid').hidden=!all;$('cards').hidden=face()!=='cards';$('faces').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===face()));if(face()==='cards')return hand();
-  $('typedN').textContent=typed||'0';$('typedT').textContent=typed?n+at>=GOAL&&!view().out?'makes 121, and wins!':`makes ${at+n}`:`added to ${at}`;
+const sheet=()=>{const all=padFace()==='all',at=gameNow().score[who]||0,n=+typed;
+  $('tenkey').hidden=padFace()!=='keys';$('grid').hidden=!all;$('cards').hidden=padFace()!=='cards';$('faces').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===padFace()));if(padFace()==='cards')return hand();
+  $('typedN').textContent=typed||'0';$('typedT').textContent=typed?n+at>=GOAL&&!gameNow().out?'makes 121, and wins!':`makes ${at+n}`:`added to ${at}`;
   $('keys10').querySelectorAll('button').forEach(b=>{const k=b.dataset.d;b.disabled=k==='back'||k==='ok'?!typed:+(typed+k)<1||+(typed+k)>29})};
 const press=k=>{const b=$('keys10').querySelector(`[data-d="${k}"]`);if(!b||b.disabled)return;
   if(k==='ok'){const n=+typed;$('more').close();return add(who,n)}
@@ -1703,11 +2196,11 @@ const press=k=>{const b=$('keys10').querySelector(`[data-d="${k}"]`);if(!b||b.di
 // ---- panels, steps and sheets ----
 let shape='';
 function frame(){
-  B.dataset.n=S.n;B.dataset.k=sides();const sk=S.n+S.pal+safe()+own3();if(shape===sk)return;shape=sk;
+  B.dataset.n=S.n;B.dataset.k=sideCount();const sk=S.n+S.pal+shapesOn()+ownColours();if(shape===sk)return;shape=sk;
   const three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5];
   const low=three?4:6;$('grid').innerHTML=Array.from({length:30-low},(_,i)=>`<button data-n="${i+low}">${i+low}</button>`).join('');
-  $('pls').innerHTML=K().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${PAD_ICON}${three?4:6}+</button></div></section>`).join('');
-  const C=COLN();
+  $('pls').innerHTML=sideNumbers().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${PAD_ICON}${three?4:6}+</button></div></section>`).join('');
+  const C=sideColourNames();
   $('names').innerHTML=[...Array(S.n).keys()].map(i=>`<label class="c${sideOf(i)}" for="n${i}">${S.n===4?`${i+1}. ${C[sideOf(i)]} team`:`${S.n===3?i+1+'. ':''}${C[i]} pegs`}<input id="n${i}" data-name="${i}" maxlength="12" autocomplete="off" value="${esc(S.names[i])}"></label>`).join('');
   $('pick').innerHTML=[...Array(S.n).keys()].map(i=>`<button data-deal="${i}" style="background:var(--p${sideOf(i)});color:var(--t${sideOf(i)})"></button>`).join('');
 }
@@ -1715,36 +2208,36 @@ function frame(){
 const fit=()=>{for(const b of [$('next'),$('nudgeT'),$('moreT'),$('crib').querySelector('b'),...$('pick').children,...document.querySelectorAll('.nm b:not(.d),.nm b.d span')]){if(!b)continue;b.style.fontSize='';let z=parseFloat(getComputedStyle(b).fontSize);while(b.clientWidth&&z>10&&(b.scrollWidth>b.clientWidth||b.scrollHeight>b.clientHeight+1))b.style.fontSize=(z-=1)+'px'}};
 function draw(){cgDraw();
   cancelAnimationFrame(cnt);frame();if(!S.log.length)starter={h:'',c:null};
-  const v=view(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
-  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${esc(poss(v.dealer))}<i> crib</i></b>`;
-    const hs=done?null:hot3();
-  for(const p of K()){
-    const w=wins(p,v),go=v.out?(p===v.champ?'Won at 121':'Counting out'):v.score[p]>=GOAL?'Winner':`${GOAL-v.score[p]} to go`;
-    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${SHP(p)}<span>${esc(name(i))}</span>${CARDS_ICON}</b>`:`<b>${SHP(p)}${esc(name(i))}</b>`).join('');
+  const v=gameNow(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
+  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${esc(possessiveName(v.dealer))}<i> crib</i></b>`;
+    const hs=done?null:winningStreak();
+  for(const p of sideNumbers()){
+    const w=gamesWon(p,v),go=v.out?(p===v.champ?'Won at 121':'Counting out'):v.score[p]>=GOAL?'Winner':`${GOAL-v.score[p]} to go`;
+    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${SHP(p)}<span>${esc(playerName(i))}</span>${CARDS_ICON}</b>`:`<b>${SHP(p)}${esc(playerName(i))}</b>`).join('');
     $('o'+p).textContent=v.score[p];$('s'+p).textContent=go+(hs&&hs.p===p?`\n${hs.c} in a row`:w?`\n${w} won`:'');
-    const pl=$('pl'+p);pl.classList.toggle('deal',!pick&&p===sideOf(v.dealer));pl.classList.toggle('rest',!!lock(p,v));pl.classList.toggle('now',!done&&!pick&&guided()&&!lock(p,v)&&K().filter(q=>!lock(q,v)).length===1);
-    pl.querySelectorAll('.keys button').forEach(b=>{b.disabled=done;b.setAttribute('aria-label',b.dataset.n?`${side(p)} plus ${b.dataset.n}`:`${side(p)}, ${S.n===3?4:6} points or more`)});
-    pl.querySelector('.who').setAttribute('aria-label',`${side(p)}, ${v.score[p]}, ${go}${!pick&&p===sideOf(v.dealer)?', has the crib':''}. Change name`);
+    const pl=$('pl'+p);pl.classList.toggle('deal',!pick&&p===sideOf(v.dealer));pl.classList.toggle('rest',!!scoringLock(p,v));pl.classList.toggle('now',!done&&!pick&&guideOn()&&!scoringLock(p,v)&&sideNumbers().filter(q=>!scoringLock(q,v)).length===1);
+    pl.querySelectorAll('.keys button').forEach(b=>{b.disabled=done;b.setAttribute('aria-label',b.dataset.n?`${sideName(p)} plus ${b.dataset.n}`:`${sideName(p)}, ${S.n===3?4:6} points or more`)});
+    pl.querySelector('.who').setAttribute('aria-label',`${sideName(p)}, ${v.score[p]}, ${go}${!pick&&p===sideOf(v.dealer)?', has the crib':''}. Change name`);
   }
   // steps
-  const [tt,tp]=done?[v.won===2&&pacerOn()?`${pName()} wins`:`${side(v.won)} ${S.n===4?'win':'wins'}`,'First to 121. Play again when you’re ready.']:guided()||pick?stepText(v):v.out===1?[`${brief(v.champ)} won at 121`,'Add the rest of this hand, then tap Final totals.']:standing(v);
-  const off=!guided()&&!pick;B.classList.toggle('off',off);B.classList.toggle('picking',pick);B.classList.toggle('over',done);$('bar').hidden=$('rulesB').hidden=off;
+  const [tt,tp]=done?[v.won===2&&pacerOn()?`${pacerName()} wins`:`${sideName(v.won)} ${S.n===4?'win':'wins'}`,'First to 121. Play again when you’re ready.']:guideOn()||pick?stepText(v):v.out===1?[`${shortName(v.champ)} won at 121`,'Add the rest of this hand, then tap Final totals.']:standing(v);
+  const off=!guideOn()&&!pick;B.classList.toggle('off',off);B.classList.toggle('picking',pick);B.classList.toggle('over',done);$('bar').hidden=$('rulesB').hidden=off;
   $('nowL').hidden=off||done;$('nowL').textContent=pick?'Before you start':v.out===1?`Counting out, step ${v.step} of ${v.end}`:`Now, step ${v.step} of ${v.end}`;$('then').hidden=off||done||pick;$('then').textContent=thenText(v);
   const key=S.games.length+':'+v.hand+':'+v.step;if(nowKey&&key!==nowKey&&!off&&!done){const y=$('say');y.classList.remove('in');void y.offsetWidth;y.classList.add('in')}nowKey=key;
   $('stepT').textContent=tt;$('stepP').textContent=tp;
   $('bar').innerHTML=Array.from({length:v.end},(_,i)=>`<div class="${i+1<v.step?'on':i+1===v.step?'cur':''}"><i></i><span>${stepName(i+1,v.end)}</span></div>`).join('');
   $('pick').hidden=!pick;$('undo').hidden=$('next').hidden=pick;
-  $('pick').querySelectorAll('button').forEach((b,i)=>b.textContent=S.n===2&&!low.matches?name(i)+' deals':name(i));
-  if(!pick){$('undoT').textContent=last.h?'Undo hand':last.s||last.o?'Back':`Undo +${last.n+(last.x||0)}`;$('undo').setAttribute('aria-label',last.h?'Undo next hand':last.s||last.o?'Back':`Undo ${brief(last.p)} +${last.n}`)}
-  $('next').textContent=done?'Play again':v.out===1&&!(guided()&&v.step<v.end)?'Final totals':guided()?doneText(v):'Next hand';
+  $('pick').querySelectorAll('button').forEach((b,i)=>b.textContent=S.n===2&&!low.matches?playerName(i)+' deals':playerName(i));
+  if(!pick){$('undoT').textContent=last.h?'Undo hand':last.s||last.o?'Back':`Undo +${last.n+(last.x||0)}`;$('undo').setAttribute('aria-label',last.h?'Undo next hand':last.s||last.o?'Back':`Undo ${shortName(last.p)} +${last.n}`)}
+  $('next').textContent=done?'Play again':v.out===1&&!(guideOn()&&v.step<v.end)?'Final totals':guideOn()?doneText(v):'Next hand';
   hero(v);if($('menu').open)peek();
-  fit();raceDraw();if(tblOn()&&!cardsOn())rtRender();
+  fit();raceDraw();if(tableOn()&&!cardsOn())rtRender();
   // menu
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.n));
   $('segN').textContent=arm[0]==='c'?`This starts a new game. Tap ${arm[1]} players again to confirm.`:['Tap a name to change it.','Enter names in order around the table, going left.','Go around the table to the left. Partners sit across from each other.'][S.n-2];
-  const pg=past();
-  $('gamesS').textContent=pg.length?K().map(p=>`${brief(p)}: ${wins(p)}`).join(', '):`none yet with ${S.n}`;
-  $('games').innerHTML=pg.length?`<div id="gameL">${pg.map((x,i)=>{const l=[].concat(x.s).map(Number);return `<button data-g="${S.games.indexOf(x)}"${x.log?'':' disabled'}><span>${i+1}. ${esc(side(x.w))}${S.n!==3&&skunk(l[0])?', '+skunk(l[0]):''}</span><small>121 to ${l.join(' and ')}${x.log?' ›':''}</small></button>`}).reverse().join('')}</div>`:'<p>Finished games will be listed here.</p>';
+  const pg=finishedGames();
+  $('gamesS').textContent=pg.length?sideNumbers().map(p=>`${shortName(p)}: ${gamesWon(p)}`).join(', '):`none yet with ${S.n}`;
+  $('games').innerHTML=pg.length?`<div id="gameL">${pg.map((x,i)=>{const l=[].concat(x.s).map(Number);return `<button data-g="${S.games.indexOf(x)}"${x.log?'':' disabled'}><span>${i+1}. ${esc(sideName(x.w))}${S.n!==3&&skunkKind(l[0])?', '+skunkKind(l[0]):''}</span><small>121 to ${l.join(' and ')}${x.log?' ›':''}</small></button>`}).reverse().join('')}</div>`:'<p>Finished games will be listed here.</p>';
   $('fresh').textContent=arm==='fresh'?'Tap to restart':'Restart game';
   $('wipe').textContent=arm==='wipe'?'Tap to clear':'Clear wins';
   $('fresh').disabled=pick;$('wipe').disabled=!S.games.length;
@@ -1752,19 +2245,19 @@ function draw(){cgDraw();
 // The sheet that opens when a game ends, or from the Menu: who won, and the scorecard.
 // the scorecard: opens when a game ends, from the Menu during one, and for past games
 function openCard(g,jump){
-  const v=view(),now=!g,won=now?v.won:g.w,score=now?v.snap||v.score:null;
+  const v=gameNow(),now=!g,won=now?v.won:g.w,score=now?v.snap||v.score:null;
   $('winSk').hidden=true;
   if(now&&won>=0){const low=Math.min(...score);if(skunkOn()&&low<91){$('winSk').hidden=false;$('winSk').innerHTML=skArt(low<61?'wink':'sorry',false,low<61?2:1)}
-    const rest=K().filter(p=>p!==won),a=p=>{const s=skunk(score[p]);return s?`, a ${s}`:''};
+    const rest=sideNumbers().filter(p=>p!==won),a=p=>{const s=skunkKind(score[p]);return s?`, a ${s}`:''};
     const pw=won===2&&pacerOn();
-    $('winT').textContent=pw?`${pName()} wins!`:S.n===4?`${brief(won)} team wins!`:`${name(won)} wins!`;
-    $('winP').textContent=(pw?K().map(p=>`${name(p)} ${score[p]}${a(p)}`).join('. ')+'. Nobody takes this one':S.n===3?rest.map(p=>`${name(p)} ${score[p]}${a(p)}`).join('. '):`121 to ${score[rest[0]]}${a(rest[0])}`)+(v.out===2?'. Counted out: '+K().map(p=>`${brief(p)} ${v.tot[p]}`).join(', ')+'. '+(()=>{const m=Math.max(...v.tot),top=K().filter(p=>v.tot[p]===m);return top.length>1?'Level on total':`${brief(top[0])} had the higher total`})():'')+'. Games won: '+K().map(p=>`${brief(p)}: ${wins(p,v)}`).join(', ')}
+    $('winT').textContent=pw?`${pacerName()} wins!`:S.n===4?`${shortName(won)} team wins!`:`${playerName(won)} wins!`;
+    $('winP').textContent=(pw?sideNumbers().map(p=>`${playerName(p)} ${score[p]}${a(p)}`).join('. ')+'. Nobody takes this one':S.n===3?rest.map(p=>`${playerName(p)} ${score[p]}${a(p)}`).join('. '):`121 to ${score[rest[0]]}${a(rest[0])}`)+(v.out===2?'. Counted out: '+sideNumbers().map(p=>`${shortName(p)} ${v.tot[p]}`).join(', ')+'. '+(()=>{const m=Math.max(...v.tot),top=sideNumbers().filter(p=>v.tot[p]===m);return top.length>1?'Level on total':`${shortName(top[0])} had the higher total`})():'')+'. Games won: '+sideNumbers().map(p=>`${shortName(p)}: ${gamesWon(p,v)}`).join(', ')}
   else if(now){$('winT').textContent='Scorecard';$('winP').textContent=S.log.length?`Hand ${v.hand}, so far`:'New game'}
   else if(g.pz){$('winT').textContent='The pacer won';$('winP').textContent=`You finished on ${[].concat(g.s).map(Number).join(' and ')}`}
-  else{$('winT').textContent=`${S.n===4?brief(g.w)+' team':name(g.w)} won`;$('winP').textContent=`121 to ${[].concat(g.s).map(Number).join(' and ')}`}
+  else{$('winT').textContent=`${S.n===4?shortName(g.w)+' team':playerName(g.w)} won`;$('winP').textContent=`121 to ${[].concat(g.s).map(Number).join(' and ')}`}
   $('card').innerHTML=now?scorecard(S.log,S.n,S.first):scorecard(g.log,g.n,g.first||0);
-  $('winB').hidden=!(now&&won>=0);$('keep').hidden=!(now&&won>=0&&won===v.champ&&!v.out&&!(won===2&&pacerOn())&&!(cardsOn()&&S.cg?S.cg.ph==='done'&&!(S.cg.pend||[]).length:guided()&&v.step>=v.end));if(!$('win').open)$('win').showModal();$('win').scrollTop=0;if(jump)$('byHand')?.scrollIntoView()}
-function finish(party=true){const v=view();if(v.won<0||document.querySelector('dialog[open]'))return;openCard();if(party&&!v.out)confetti(v.won)}
+  $('winB').hidden=!(now&&won>=0);$('keep').hidden=!(now&&won>=0&&won===v.champ&&!v.out&&!(won===2&&pacerOn())&&!(cardsOn()&&S.cg?S.cg.ph==='done'&&!(S.cg.pend||[]).length:guideOn()&&v.step>=v.end));if(!$('win').open)$('win').showModal();$('win').scrollTop=0;if(jump)$('byHand')?.scrollIntoView()}
+function finish(party=true){const v=gameNow();if(v.won<0||document.querySelector('dialog[open]'))return;openCard();if(party&&!v.out)confetti(v.won)}
 // The game and settings kept on the device: a new game, reading a saved one safely, saving.
 const KEY='cribbage-board-v1';   // where the game is kept on a device
 // log entries: {p:side,n:points} for a score, {s:1} for the next step, {h:1} for the next hand
@@ -1808,15 +2301,15 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let arm='',armT=0;
 const setArm=id=>{clearTimeout(armT);arm=id;if(id)armT=setTimeout(()=>{arm='';draw()},4000)};
 const change=land=>{hideNudge();save();draw();move(true,()=>{land?.();finish()})};
-const add=(p,n,k,from)=>{const v=view();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLead(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shake(e.n);puff(p);if(line)skShow(p,line,'','open',true,2800);else skWarn()});
-  const w=view();fly(from,p,e.n);countUp(p,v.score[p],w.score[p]);
-  if(scene()&&theme().monsterPegs&&!calm())for(const i of [0,1]){const m=$('g'+p+i);if(m){m.classList.remove('chomp');void m.getBoundingClientRect();m.classList.add('chomp');setTimeout(()=>m.classList.remove('chomp'),1800)}}
-  if(n>=12&&w.won<0)flash(p,`${brief(p)} +${n}!`);
-  if(line)alertMsg(p,`${brief(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
-  const now=lastLead(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)alertMsg(now,`${brief(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
-  $('live').textContent=`${side(p)} ${w.score[p]}`};
+const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shake(e.n);puff(p);if(line)skShow(p,line,'','open',true,2800);else skWarn()});
+  const w=gameNow();fly(from,p,e.n);countUp(p,v.score[p],w.score[p]);
+  if(sceneryOn()&&theme().monsterPegs&&!effectsOff())for(const i of [0,1]){const m=$('g'+p+i);if(m){m.classList.remove('chomp');void m.getBoundingClientRect();m.classList.add('chomp');setTimeout(()=>m.classList.remove('chomp'),1800)}}
+  if(n>=12&&w.won<0)flash(p,`${shortName(p)} +${n}!`);
+  if(line)alertMsg(p,`${shortName(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
+  const now=lastLeader(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)alertMsg(now,`${shortName(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
+  $('live').textContent=`${sideName(p)} ${w.score[p]}`};
 const undo=()=>{$('win').close();if(cardsOn()&&S.cg)return cgUndo();S.log.pop();change()};
-const again=()=>{const v=view();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
+const again=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
   const pw=v.won===2&&pacerOn();S.games.push(pw?{w:2,pz:1,n:2,s:[...fin],first:S.first,log:S.log}:{w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
   S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];change()};
 const seats=c=>{if(c===S.n)return;if(S.log.length&&arm!=='c'+c){setArm('c'+c);return draw()}setArm('');S.n=c;S.first=0;S.log=[];change()};
@@ -1825,44 +2318,44 @@ const seats=c=>{if(c===S.n)return;if(S.log.length&&arm!=='c'+c){setArm('c'+c);re
 let cgU=[],cgPk={},cgHold={},cgTap=[0,''],cgRot=[0,0,0],cgHint={},cgFlash={},cgPend=0,cgDock=null,cgLatch={},cgQuick={},cgBx=[0,0,0,0],cgToolsOpen=false,cgSHk='',cgSHx=0,cgFix=false,cgDown=null,cgLast={},cgPadP=0,cgPadV='';
 function cgDeal(){
   const d=[...Array(52).keys()],r=new Uint32Array(52);crypto.getRandomValues(r);for(let i=51;i>0;i--){const j=r[i]%(i+1);[d[i],d[j]]=[d[j],d[i]]}
-  const n=S.n,per=n===2?6:5,hands=[...Array(n)].map(()=>cSort(d.splice(0,per)));
-  S.cg={n,ph:'crib',hands,keep:[],crib:n===3?d.splice(0,1):[],deck:d,st:-1,sel:hands.map(()=>[]),sent:hands.map(()=>false),seq:[],cnt:0,turn:-1,pass:hands.map(()=>false),last:-1,rs:false,ci:0,msg:`Each pick ${cgNeed()===2?'2 cards':'1 card'} for the crib.`};
+  const n=S.n,per=n===2?6:5,hands=[...Array(n)].map(()=>sortCards(d.splice(0,per)));
+  S.cg={n,ph:'crib',hands,keep:[],crib:n===3?d.splice(0,1):[],deck:d,st:-1,sel:hands.map(()=>[]),sent:hands.map(()=>false),seq:[],cnt:0,turn:-1,pass:hands.map(()=>false),last:-1,rs:false,ci:0,msg:`Each pick ${cribCardsEach()===2?'2 cards':'1 card'} for the crib.`};
   cgU=[];cgPk={};cgTap=[0,''];cgLatch={};save()}
 const cgSnap=()=>{cgU.push(JSON.stringify({c:S.cg,n:S.log.length}));if(cgU.length>80)cgU.shift()};
 function cgUndo(){const u=cgU.pop();if(!u)return;const o=JSON.parse(u);S.cg=o.c;S.log.length=Math.min(S.log.length,o.n);cgPk={};change()}
-const cgScore=(p,n,k)=>{const sd=sideOf(p);if(cgOver()){(S.cg.pend=S.cg.pend||[]).push([sd,n,k]);return}add(sd,n,k,$('ss'+p))};
-function cgEndSeq(why){const g=S.cg;if(g.cnt<31&&g.last>=0){g.msg+=` ${why}: 1 for ${cgNm(g.last)}.`;cgScore(g.last,1,'play')}
-  g.rs=true;g.pass=g.pass.map(()=>false);g.turn=cgNextTurn(g.last);
+const cgScore=(p,n,k)=>{const sd=sideOf(p);if(gameIsOver()){(S.cg.pend=S.cg.pend||[]).push([sd,n,k]);return}add(sd,n,k,$('ss'+p))};
+function cgEndSeq(why){const g=S.cg;if(g.cnt<31&&g.last>=0){g.msg+=` ${why}: 1 for ${seatName(g.last)}.`;cgScore(g.last,1,'play')}
+  g.rs=true;g.pass=g.pass.map(()=>false);g.turn=nextToPlay(g.last);
   if(g.turn<0){g.ph='count';g.ci=0;g.turn=-1;g.msg+=' Now count the hands.';S.log.push({s:1})}return true}
 function cgPlay(p,c){const g=S.cg;if(g.rs){g.seq=[];g.cnt=0;g.rs=false}
-  if(g.cnt+cV(c)>31)return 'no';
-  cgSnap();if(S.cside)cgLatch[p]=0;g.hands[p]=g.hands[p].filter(x=>x!==c);g.seq.push({p,c});g.cnt+=cV(c);g.last=p;
-  const pts=cgPeg(g.seq,g.cnt),n=pts.reduce((a,x)=>a+x[0],0);g.msg=`${cgNm(p)} played ${cTxt(c)} for ${g.cnt}.`+(n?` ${pts.map(x=>x[1]).join(' and ').replace(/^./,m=>m.toUpperCase())}: ${n} for ${cgNm(p)}.`:'');
+  if(g.cnt+cardValue(c)>31)return 'no';
+  cgSnap();if(S.cside)cgLatch[p]=0;g.hands[p]=g.hands[p].filter(x=>x!==c);g.seq.push({p,c});g.cnt+=cardValue(c);g.last=p;
+  const pts=peggingPoints(g.seq,g.cnt),n=pts.reduce((a,x)=>a+x[0],0);g.msg=`${seatName(p)} played ${cardText(c)} for ${g.cnt}.`+(n?` ${pts.map(x=>x[1]).join(' and ').replace(/^./,m=>m.toUpperCase())}: ${n} for ${seatName(p)}.`:'');
   if(n)cgScore(p,n,'play');
-  if(g.cnt===31){g.rs=true;g.pass=g.pass.map(()=>false);g.turn=cgNextTurn(p);if(g.turn<0){g.ph='count';g.ci=0;g.msg+=' Now count the hands.';S.log.push({s:1})}}
-  else{g.turn=cgNextTurn(p);if(g.turn<0)cgEndSeq(g.hands.some(h=>h.length)?'Go':'Last card')}
+  if(g.cnt===31){g.rs=true;g.pass=g.pass.map(()=>false);g.turn=nextToPlay(p);if(g.turn<0){g.ph='count';g.ci=0;g.msg+=' Now count the hands.';S.log.push({s:1})}}
+  else{g.turn=nextToPlay(p);if(g.turn<0)cgEndSeq(g.hands.some(h=>h.length)?'Go':'Last card')}
   change()}
-function cgGo(p){const g=S.cg;if(g.turn!==p||g.rs||cgCan(p))return;cgSnap();if(S.cside)cgLatch[p]=0;g.pass[p]=true;g.msg=`${cgNm(p)} says go.`;g.turn=cgNextTurn(p);if(g.turn<0)cgEndSeq('Go');change()}
-function cgSend(p){const g=S.cg;if(g.sent[p]||g.sel[p].length!==cgNeed())return;cgSnap();cgLatch[p]=0;g.hands[p]=g.hands[p].filter(c=>!g.sel[p].includes(c));g.crib.push(...g.sel[p]);g.sel[p]=[];g.sent[p]=true;
-  if(g.sent.every(Boolean)){g.ph='cut';g.keep=g.hands.map(h=>[...h]);g.msg=`${cgNm((view().dealer+1)%g.n)} cuts: tap the deck.`;S.log.push({s:1})}else g.msg=`${cgNm(p)} has filled the crib.`;change()}
-function cgCut(){const g=S.cg,D=view().dealer;if(g.ph!=='cut')return;cgSnap();g.st=g.deck.pop();g.ph='play';g.turn=(D+1)%g.n;g.seq=[];g.cnt=0;g.rs=false;g.last=-1;g.msg=`Starter is ${cTxt(g.st)}. ${cgNm(g.turn)} plays first.`;
-  if(cR(g.st)===11){g.msg=`Starter is ${cTxt(g.st)}: 2 for ${cgNm(D)}. ${cgNm(g.turn)} plays first.`;cgScore(D,2)}
+function cgGo(p){const g=S.cg;if(g.turn!==p||g.rs||canPlayACard(p))return;cgSnap();if(S.cside)cgLatch[p]=0;g.pass[p]=true;g.msg=`${seatName(p)} says go.`;g.turn=nextToPlay(p);if(g.turn<0)cgEndSeq('Go');change()}
+function cgSend(p){const g=S.cg;if(g.sent[p]||g.sel[p].length!==cribCardsEach())return;cgSnap();cgLatch[p]=0;g.hands[p]=g.hands[p].filter(c=>!g.sel[p].includes(c));g.crib.push(...g.sel[p]);g.sel[p]=[];g.sent[p]=true;
+  if(g.sent.every(Boolean)){g.ph='cut';g.keep=g.hands.map(h=>[...h]);g.msg=`${seatName((gameNow().dealer+1)%g.n)} cuts: tap the deck.`;S.log.push({s:1})}else g.msg=`${seatName(p)} has filled the crib.`;change()}
+function cgCut(){const g=S.cg,D=gameNow().dealer;if(g.ph!=='cut')return;cgSnap();g.st=g.deck.pop();g.ph='play';g.turn=(D+1)%g.n;g.seq=[];g.cnt=0;g.rs=false;g.last=-1;g.msg=`Starter is ${cardText(g.st)}. ${seatName(g.turn)} plays first.`;
+  if(cardRank(g.st)===11){g.msg=`Starter is ${cardText(g.st)}: 2 for ${seatName(D)}. ${seatName(g.turn)} plays first.`;cgScore(D,2)}
   S.log.push({s:1});change()}
-function cgOpen(q){const g=S.cg,k=g.chk;if(g.ph!=='count'||!k||k.open)return;const w=cgWho(),n=cgTally().n;cgSnap();k.open=true;
-  if(q===undefined)g.msg=k.x===n?`Right: ${n}.`:k.x<n?`${cgNm(w)} said ${k.x}. The app finds ${n}, so ${cgNm(w)} takes ${n}.`:`${cgNm(w)} said ${k.x}, but the app only finds ${n}.`;
-  else{k.mug=q;const miss=n-k.x;if(miss>0){g.msg=`Muggins! ${cgNm(w)} missed ${miss}, so ${cgNm(q)} takes ${miss}.`;cgScore(q,miss)}else g.msg=k.x===n?`No muggins: ${n} is right.`:`No muggins: ${cgNm(w)} said ${k.x}, but the app only finds ${n}.`}
+function cgOpen(q){const g=S.cg,k=g.chk;if(g.ph!=='count'||!k||k.open)return;const w=whoCounts(),n=handBeingCounted().n;cgSnap();k.open=true;
+  if(q===undefined)g.msg=k.x===n?`Right: ${n}.`:k.x<n?`${seatName(w)} said ${k.x}. The app finds ${n}, so ${seatName(w)} takes ${n}.`:`${seatName(w)} said ${k.x}, but the app only finds ${n}.`;
+  else{k.mug=q;const miss=n-k.x;if(miss>0){g.msg=`Muggins! ${seatName(w)} missed ${miss}, so ${seatName(q)} takes ${miss}.`;cgScore(q,miss)}else g.msg=k.x===n?`No muggins: ${n} is right.`:`No muggins: ${seatName(w)} said ${k.x}, but the app only finds ${n}.`}
   change()}
-function cgTake(){const g=S.cg;if(g.ph!=='count')return;const w=cgWho(),{cr,n:full}=cgTally(),n=cgTakeN(full);cgSnap();delete g.chk;g.msg=n?`${cgNm(w)} takes ${n} for the ${cr?'crib':'hand'}.`:`Nothing in ${poss(w)} ${cr?'crib':'hand'}.`;
+function cgTake(){const g=S.cg;if(g.ph!=='count')return;const w=whoCounts(),{cr,n:full}=handBeingCounted(),n=pointsToTake(full);cgSnap();delete g.chk;g.msg=n?`${seatName(w)} takes ${n} for the ${cr?'crib':'hand'}.`:`Nothing in ${possessiveName(w)} ${cr?'crib':'hand'}.`;
   if(n)cgScore(w,n,cr?'crib':'hands');
   g.ci++;if(g.ci>g.n)g.ph='done';S.log.push({s:1});change()}
-function cgNextHand(){const g=S.cg;if(!g||g.ph!=='done'||cgOver())return;if(view().out===1){cgSnap();S.log.push({o:2});return change()}const v=view(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
-  if(cgOver()){S.cg.msg=`${pName()} got there first.`;change();return}
-  S.log.push({s:1});cgDeal();change();if(nx.z)alertMsg(2,`${pName()} moves ${nx.z}`,`Now on ${view().pace}`);skWarn()}
-function cgCard(p,c,el){const g=S.cg;if(!g||cgOver()||cgLocked(p))return;const key=p+':'+c,now=Date.now(),up=cgTap[1]===key&&now-cgTap[0]<450;cgTap=up?[0,'']:[now,key];clearTimeout(cgPend);const later=ms=>{cgPk[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())cgRender()},ms+50)};
+function cgNextHand(){const g=S.cg;if(!g||g.ph!=='done'||gameIsOver())return;if(gameNow().out===1){cgSnap();S.log.push({o:2});return change()}const v=gameNow(),nx={h:1};if(pacerOn())nx.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(nx);
+  if(gameIsOver()){S.cg.msg=`${pacerName()} got there first.`;change();return}
+  S.log.push({s:1});cgDeal();change();if(nx.z)alertMsg(2,`${pacerName()} moves ${nx.z}`,`Now on ${gameNow().pace}`);skWarn()}
+function cgCard(p,c,el){const g=S.cg;if(!g||gameIsOver()||seatMustWait(p))return;const key=p+':'+c,now=Date.now(),up=cgTap[1]===key&&now-cgTap[0]<450;cgTap=up?[0,'']:[now,key];clearTimeout(cgPend);const later=ms=>{cgPk[key]=Date.now()+ms;setTimeout(()=>{if(S.cg&&cardsOn())cgRender()},ms+50)};
   const act=g.ph==='crib'?!g.sent[p]:g.ph==='play'&&g.turn===p;
   if(up&&act){
-    if(g.ph==='crib'){const s=g.sel[p],i=s.indexOf(c);if(i>=0){s.splice(i,1);delete cgPk[key]}else{if(s.length>=cgNeed())s.shift();s.push(c);later(1000)}save();cgRender();return}
-    if(cgPlay(p,c)==='no'){S.cg.msg=`${cTxt(c)} would pass 31.`;cgRender();const e=document.querySelector(`[data-card="${key}"]`);e?.classList.add('no')}return}
+    if(g.ph==='crib'){const s=g.sel[p],i=s.indexOf(c);if(i>=0){s.splice(i,1);delete cgPk[key]}else{if(s.length>=cribCardsEach())s.shift();s.push(c);later(1000)}save();cgRender();return}
+    if(cgPlay(p,c)==='no'){S.cg.msg=`${cardText(c)} would pass 31.`;cgRender();const e=document.querySelector(`[data-card="${key}"]`);e?.classList.add('no')}return}
   if(g.ph==='count'||g.ph==='done')return;
   if(g.ph==='crib'&&g.sel[p].includes(c)){cgPend=setTimeout(()=>{if(S.cg&&cardsOn()){later(1000);cgRender()}},330);return}
   later(1000);el.classList.add('pk')}
@@ -1872,8 +2365,8 @@ $('ranks').innerHTML=RANKS.slice(1).map((t,i)=>`<button data-r="${i+1}">${t}</bu
 $('suits').innerHTML=SUIT_MARKS.map((p,i)=>`<button data-u="${i}" class="${i%2?'red':''}" aria-label="${SUIT_NAMES[i]}">${p}</button>`).join('');
 $('keys10').innerHTML=[1,2,3,4,5,6,7,8,9,'back',0,'ok'].map(k=>`<button data-d="${k}"${k==='back'?' aria-label="Erase"':k==='ok'?' aria-label="Add points"':''}>${k==='back'?`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5H9l-6.5 7L9 19h11.5A1.5 1.5 0 0 0 22 17.5v-11A1.5 1.5 0 0 0 20.5 5z"/><path d="m17 9.5-5 5M12 9.5l5 5"/></svg>`:k==='ok'?TICK_ICON:k}</button>`).join('');
 // What each tap, key and switch does on the main screen, the pad and the Menu.
-$('cadd').onclick=()=>{const n=tally(five,mode==='crib').reduce((a,x)=>a+x[0],0);$('more').close();add(who,n,mode==='crib'?'crib':'hands')};
-document.addEventListener('keydown',e=>{if(!$('more').open||face()!=='keys'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='Enter'?(typed&&!e.target.closest('#faces,[data-x]')?'ok':''):e.key==='Backspace'?'back':/^[0-9]$/.test(e.key)?e.key:'';if(k){e.preventDefault();press(k)}});
+$('cadd').onclick=()=>{const n=handPoints(five,mode==='crib').reduce((a,x)=>a+x[0],0);$('more').close();add(who,n,mode==='crib'?'crib':'hands')};
+document.addEventListener('keydown',e=>{if(!$('more').open||padFace()!=='keys'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='Enter'?(typed&&!e.target.closest('#faces,[data-x]')?'ok':''):e.key==='Backspace'?'back':/^[0-9]$/.test(e.key)?e.key:'';if(k){e.preventDefault();press(k)}});
 document.addEventListener('click',e=>{
   if(e.target.tagName==='DIALOG'){e.target.close();return}
   const rw=e.target.closest('.hb [data-row]');if(rw){const d=$('hd'+rw.dataset.row),o=d.hidden;d.hidden=!o;d.parentNode.querySelector(`.hn[data-row="${rw.dataset.row}"]`).setAttribute('aria-expanded',o);return}
@@ -1883,9 +2376,9 @@ document.addEventListener('click',e=>{
   else if(t.deal){S.first=+t.deal;S.log.push({s:1});change()}
   else if(t.who){if(e.target.closest('.sc')&&S.log.length)openCard(null,true);else menu(+t.who)}
   else if(b.id==='sceneB'){S.scene=true;save();look();build()}
-  else if(t.bg){const was=scene();S.bg=t.bg;S.scene=false;save();look();if(was)build()}
-  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...pal().colours].map((c,i)=>OWN_COLOURS.some(w=>w.colour===c)?c:OWN_COLOURS[[0,5,2][i]].colour);S.pal=t.pal;delete S.shapes;save();look();draw();build()}
-  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...own3()],c=OWN_COLOURS[i].colour,j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();look();draw();build()}
+  else if(t.bg){const was=sceneryOn();S.bg=t.bg;S.scene=false;save();look();if(was)build()}
+  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...colourSet().colours].map((c,i)=>OWN_COLOURS.some(w=>w.colour===c)?c:OWN_COLOURS[[0,5,2][i]].colour);S.pal=t.pal;delete S.shapes;save();look();draw();build()}
+  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...ownColours()],c=OWN_COLOURS[i].colour,j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();look();draw();build()}
   else if(t.theme){S.theme=t.theme;S.shape=THEMES[t.theme].shape;S.scene=t.theme!=='classic';save();look();draw();build()}
   else if(t.shape){S.shape=t.shape;save();look();build()}
   else if('more' in t){if(!locked(+t.p,()=>more(+t.p)))more(+t.p)}
@@ -1898,11 +2391,11 @@ document.addEventListener('click',e=>{
 $('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target.value;save();draw();move(false,after)});
 // taking something back needs two taps: the first asks, the second (on either button) does it
 $('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();const l=S.log[S.log.length-1];if(!l)return;hideNudge();$('undo').classList.add('arm');
-  $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${brief(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,5000)};$('winU').onclick=undo;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)cgSnap();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>add(p,n,k))}change()};$('again').onclick=again;$('open').onclick=()=>menu();
-$('next').onclick=()=>{const v=view();if(v.won>=0)return again();const next=guided()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missed(v);if(next.h&&pacerOn())next.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(next);change();
-  if(next.z){const w=view(),rel=K().map(p=>{const d=w.pace-w.score[p];return d?`${Math.abs(d)} ${d>0?'ahead of':'behind'} ${brief(p)}`:`level with ${brief(p)}`}).join(', ');if(w.won<0)alertMsg(2,`${pName()} moves ${next.z}`,`Now on ${w.pace}: ${rel}`)}
+  $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,5000)};$('winU').onclick=undo;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)cgSnap();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>add(p,n,k))}change()};$('again').onclick=again;$('open').onclick=()=>menu();
+$('next').onclick=()=>{const v=gameNow();if(v.won>=0)return again();const next=guideOn()&&v.step<v.end?{s:1}:v.out===1?{o:2}:{h:1},miss=missedCount(v);if(next.h&&pacerOn())next.z=Math.min(9+Math.floor(Math.random()*6),GOAL-v.pace);S.log.push(next);change();
+  if(next.z){const w=gameNow(),rel=sideNumbers().map(p=>{const d=w.pace-w.score[p];return d?`${Math.abs(d)} ${d>0?'ahead of':'behind'} ${shortName(p)}`:`level with ${shortName(p)}`}).join(', ');if(w.won<0)alertMsg(2,`${pacerName()} moves ${next.z}`,`Now on ${w.pace}: ${rel}`)}
   if(miss){$('nudgeT').textContent=miss;$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,7000)}
-  if(next.h){const z=hot3(),c=comeback();if(z)flash(z.p,`${brief(z.p)}: ${z.c} hands in a row!`);if(c)alertMsg(c.p,`${brief(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);skWarn()}};
+  if(next.h){const z=winningStreak(),c=comeback();if(z)flash(z.p,`${shortName(z.p)}: ${z.c} hands in a row!`);if(c)alertMsg(c.p,`${shortName(c.p)} is closing in`,`${c.was} behind two hands ago, ${c.now} behind now`);skWarn()}};
 $('nudgeB').onclick=e=>{e.stopPropagation();if(nudgeDo){const f=nudgeDo;hideNudge();f()}else undo()};
 $('raceB').onclick=()=>flip($('race').hidden);
 $('board').addEventListener('click',e=>{if(!e.target.closest('button'))flip($('race').hidden)});
@@ -1913,7 +2406,7 @@ $('dcs').onchange=e=>{S.cself=e.target.checked;if(S.cg)delete S.cg.chk;cgMenu();
 $('dcv').onchange=e=>{S.cside=e.target.checked;save();draw()};$('dcm').onchange=e=>{S.cmug=e.target.checked;save();draw()};
 let skM=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)skHide();const h=$('skHi');clearTimeout(skM);h.innerHTML=skArt(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skM=setTimeout(()=>{h.hidden=true},2400)};
 $('shp').onchange=e=>{S.shapes=e.target.checked;save();look();draw();build()};
-const rules=()=>{const v=view(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
+const rules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
 $('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openCard()};
 $('gd').onchange=e=>{S.guide=e.target.checked;save();draw()};
 const twice=(id,fn)=>$(id).onclick=()=>{if(arm===id){setArm('');fn()}else setArm(id);draw()};
@@ -1947,11 +2440,11 @@ const cgClick=e=>{if(e.target.closest('[data-real]'))return;e.stopPropagation();
   if(a==='rundo')return $('undo').click();if(a==='rnext')return $('next').click();if(a==='rrules')return $('rulesB').click();if(a==='race')return $('raceB').click();
   if(a==='menu')return menu();if(a==='full')return $('full').click();if(a==='undo')return cgUndo();if(a==='card')return openCard();if(a==='again')return again();
   if(a==='deal'){S.first=+x;S.log=[{s:1},{s:1}];cgDeal();return change()}
-  if(!g||cgOver())return;
+  if(!g||gameIsOver())return;
   if(a==='send')cgSend(+x);else if(a==='go')cgGo(+x);else if(a==='cut')cgCut();else if(a==='chk')cgOpen();else if(a==='mug')cgOpen(+x);else if(a==='take')cgTake();else if(a==='next')cgNextHand();
-  else if(a==='pad'){cgPadP=+x;cgPadV='';$('cgPadT').textContent=`${name(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${cgRot[+x]}deg)`;d.showModal()}};
+  else if(a==='pad'){cgPadP=+x;cgPadV='';$('cgPadT').textContent=`${playerName(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${cgRot[+x]}deg)`;d.showModal()}};
 $('tbl').addEventListener('click',cgClick);$('cgMid').addEventListener('click',cgClick);$('cgTools').addEventListener('click',cgClick);
-document.addEventListener('click',e=>{if(cgToolsOpen&&!e.target.closest('#cgTools')){cgToolsOpen=false;if(cardsOn())cgRender();else if(tblOn())rtRender()}},true);
+document.addEventListener('click',e=>{if(cgToolsOpen&&!e.target.closest('#cgTools')){cgToolsOpen=false;if(cardsOn())cgRender();else if(tableOn())rtRender()}},true);
 // Show: a press brings up the small numbers; held for three seconds the cards turn over and stay until Show is tapped again.
 // Passing the phone (side by side), a player's cards turn back down when their move ends; once they have held Show this game, a tap is enough next time.
 $('tbl').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold]');if(!h||h.disabled)return;e.preventDefault();const p=+h.dataset.hold;clearTimeout(cgDown?.T);
@@ -1960,13 +2453,13 @@ $('tbl').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-hold
   const bz=ms=>{try{navigator.vibrate?.(ms)}catch(e){}},need=S.cg&&S.cg.ph==='crib'?1:3,step=k=>setTimeout(()=>{if(k<need){bz(20);cgDown.T=step(k+1)}else{bz(60);cgLatch[p]=1;cgHint={};cgDown=null;cgRender()}},1000);cgDown={p,T:step(1)}});
 const cgRelease=()=>{if(!cgDown&&!Object.keys(cgHint).length)return;clearTimeout(cgDown?.T);cgDown=null;cgHint={};document.querySelectorAll('.seat.nums').forEach(e=>e.classList.remove('nums'))};
 addEventListener('pointerup',cgRelease);addEventListener('pointercancel',cgRelease);$('tbl').addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('resize',()=>{if(cardsOn())cgRender();else if(tblOn())rtRender()});document.addEventListener('fullscreenchange',()=>{if(cardsOn())cgRender();else if(tblOn())rtRender()});
+addEventListener('resize',()=>{if(cardsOn())cgRender();else if(tableOn())rtRender()});document.addEventListener('fullscreenchange',()=>{if(cardsOn())cgRender();else if(tableOn())rtRender()});
 $('cgPad').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('cgPad'))return $('cgPad').close();const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
-  if(k==='ok'){$('cgPad').close();const g=S.cg;if(!g||g.ph!=='count')return;cgSnap();g.chk={x:+cgPadV||0};g.msg=`${brief(cgWho())} says ${g.chk.x}.`;if(S.cmug===false){cgU.pop();return cgOpen()}save();return cgRender()}
+  if(k==='ok'){$('cgPad').close();const g=S.cg;if(!g||g.ph!=='count')return;cgSnap();g.chk={x:+cgPadV||0};g.msg=`${shortName(whoCounts())} says ${g.chk.x}.`;if(S.cmug===false){cgU.pop();return cgOpen()}save();return cgRender()}
   cgPadV=k==='b'?cgPadV.slice(0,-1):(cgPadV+k).slice(0,2);if(+cgPadV>29)cgPadV='29';$('cgPadN').textContent=cgPadV||'0'});
 // The version, installing as an app, and checking for an update.
 // ---- install as an app (only on the hosted page, where the manifest and offline worker live) ----
-const BUILD='2026-12-28 j';
+const BUILD='2026-12-28 k';
 {const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
   // the page is one file, so the newest version is whatever the site serves now; the game and settings live in this browser and are untouched by a reload
