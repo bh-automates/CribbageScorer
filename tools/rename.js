@@ -4,7 +4,9 @@
      node tools/rename.js tally=handPoints cgPeg=peggingPoints      rename these
      node tools/rename.js --list 4-model                            list every name a stage declares
      node tools/rename.js --in drawBoard W=width H=height           rename names used only inside one thing
-     node tools/rename.js --locals drawBoard                        list the names used inside it
+     node tools/rename.js --in scorecardMarkup a:1=totals a:2=first one short name that means two things: the first and
+                                                                    the second thing called `a` inside it, top to bottom
+     node tools/rename.js --locals drawBoard                        list the names used inside it, with the line of each
 
    It reads the code the way the browser does, so it only touches real uses of that one thing. A word inside a text,
    a column of a table (`row.name`) or a different thing with the same short name inside a function is left alone.
@@ -88,25 +90,45 @@ if (args[0] === '--in' || args[0] === '--locals') {
   // names it reaches outside itself for: a new name must not be one of those either
   const reached = new Set();
   for (const sc of inside) for (const ref of sc.through) reached.add(ref.identifier.name);
+  // the things that share one name, in the order they are written
+  for (const vs of declared.values()) vs.sort((a, b) => a.identifiers[0].range[0] - b.identifiers[0].range[0]);
+  const lineOf = offset => {
+    const home = fileOf(offset);
+    return home.text.slice(0, offset - home.at).split('\n').length;
+  };
   if (args[0] === '--locals') {
-    console.log([...declared].map(([name, vs]) => `${name}(${vs.reduce((n, v) => n + v.references.length, 0)})`).join(' '));
+    for (const [name, vs] of declared) {
+      const each = vs.map((v, i) => `${vs.length > 1 ? `${name}:${i + 1}` : name} line ${lineOf(v.identifiers[0].range[0])}, used ${v.references.length} times`);
+      console.log(each.join('   |   '));
+    }
     process.exit(0);
   }
+  const blockOf = v => v.scope.block.range;
+  const apart = (a, b) => blockOf(a)[1] <= blockOf(b)[0] || blockOf(b)[1] <= blockOf(a)[0];
   const localPairs = args.slice(2).map(a => a.split('='));
   const localEdits = [];
-  const fresh = new Set();
-  for (const [from, to] of localPairs) {
-    if (!declared.has(from)) {
-      console.error(`"${from}" is not a name inside ${args[1]}. Nothing was changed.`);
+  const fresh = new Map(); // new name -> the things that get it
+  for (const [fromAsWritten, to] of localPairs) {
+    const [from, nth] = fromAsWritten.split(':');
+    if (!declared.has(from) || (nth && !declared.get(from)[nth - 1])) {
+      console.error(`"${fromAsWritten}" is not a name inside ${args[1]}. Nothing was changed.`);
       process.exit(1);
     }
-    if (!/^[A-Za-z_$][\w$]*$/.test(to || '') || declared.has(to) || reached.has(to) || fresh.has(to)) {
+    const chosen = nth ? [declared.get(from)[nth - 1]] : declared.get(from);
+    // one new name for two things is only safe when neither sits inside the other
+    const sameName = fresh.get(to) || [];
+    if (
+      !/^[A-Za-z_$][\w$]*$/.test(to || '') ||
+      declared.has(to) ||
+      reached.has(to) ||
+      !sameName.every(other => chosen.every(v => apart(v, other)))
+    ) {
       console.error(`"${to}" is already used inside ${args[1]}, or stands for something it uses. Pick another. Nothing was changed.`);
       process.exit(1);
     }
-    fresh.add(to);
+    fresh.set(to, [...sameName, ...chosen]);
     const spots = new Map();
-    for (const v of declared.get(from)) {
+    for (const v of chosen) {
       for (const id of v.identifiers) spots.set(id.range[0], id);
       for (const ref of v.references) spots.set(ref.identifier.range[0], ref.identifier);
     }

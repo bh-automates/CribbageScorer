@@ -237,7 +237,7 @@ function drawBoard() {
     );
   const gapHeight = rowDepth - 2 * halfBand - 2,
     sceneryMarkup = drawScenery(width, height, [], null, {
-      n: 3,
+      count: 3,
       size: gapHeight,
       at: (row, share) => toScreen(margin + share * (longSide - 2 * margin), topMargin + rowDepth * (row + 1))
     });
@@ -347,9 +347,9 @@ function drawLoopOrHill(box, width, height) {
           )
         : centreY + spotSize * 0.48;
     centreSpots = [
-      { x: width / 2, y: footY - spotSize * 0.48, s: spotSize },
-      { x: width / 2 - innerWidth * 0.33, y: footY - spotSize * 0.31, s: spotSize * 0.62 },
-      { x: width / 2 + innerWidth * 0.33, y: footY - spotSize * 0.31, s: spotSize * 0.62 }
+      { x: width / 2, y: footY - spotSize * 0.48, size: spotSize },
+      { x: width / 2 - innerWidth * 0.33, y: footY - spotSize * 0.31, size: spotSize * 0.62 },
+      { x: width / 2 + innerWidth * 0.33, y: footY - spotSize * 0.31, size: spotSize * 0.62 }
     ];
     distanceText = { x: width / 2, y: (innerY + innerHeight - 1).toFixed(0) };
     inner = { x0: innerX, y0: innerY, x1: width - innerX, y1: height - innerY };
@@ -382,7 +382,7 @@ function drawLoopOrHill(box, width, height) {
             Math.floor(((score - 1) % 30) / 5) * 0.7 * holeGap;
     hillHoleGap = holeGap;
     gaps = {
-      n: 3,
+      count: 3,
       size: gap - 2 * halfBand,
       at: (i, share) => {
         const oneSide = centreLine.pointAt(startStub + i * (rowLength + turnLength) + share * rowLength),

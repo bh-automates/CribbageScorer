@@ -1,80 +1,96 @@
 // The race view that takes the place of the board.
-// race view: the board flips to the running score after every hand, at full size
+// The board flips to the running score after every hand, at full size. It is the scorecard's race, drawn to fill the
+// board's space, with a heading that says who leads. The pacer, when it is on, runs as side 2.
 function drawRaceView() {
-  const box = $('race');
-  if (box.hidden) return;
-  const v = gameNow(),
-    t = gameStory(S.log, S.n, S.first),
-    H = t.rows.length,
-    cum = t.ks.map(p => t.rows.reduce((a, q) => [...a, a[a.length - 1] + q.pts[p]], [0]));
-  const top = Math.max(...v.score),
-    lead = sideNumbers().filter(p => v.score[p] === top),
-    nx = Math.max(...v.score.filter(x => x < top), 0),
-    pzOn = pacerOn(),
-    pc = [0];
-  if (pzOn) for (const e of S.log) if (e.h) pc.push(Math.min(GOAL, pc[pc.length - 1] + (e.z || 0)));
-  while (pc.length <= H) pc.push(pc[pc.length - 1]);
-  const head = !S.log.length
+  const raceBox = $('race');
+  if (raceBox.hidden) return;
+  const now = gameNow(),
+    story = gameStory(S.log, S.n, S.first),
+    handCount = story.rows.length,
+    // each side's score after every hand, starting at 0
+    runningScores = story.ks.map(side =>
+      story.rows.reduce((totals, handRow) => [...totals, totals[totals.length - 1] + handRow.pts[side]], [0])
+    );
+  const bestScore = Math.max(...now.score),
+    leaders = sideNumbers().filter(side => now.score[side] === bestScore),
+    nextBest = Math.max(...now.score.filter(score => score < bestScore), 0),
+    pacerIsOn = pacerOn(),
+    pacerScores = [0];
+  // the pacer's score after every hand, from the points it was given at each one
+  if (pacerIsOn)
+    for (const tap of S.log)
+      if (tap.h) pacerScores.push(Math.min(GOAL, pacerScores[pacerScores.length - 1] + (tap.z || 0)));
+  while (pacerScores.length <= handCount) pacerScores.push(pacerScores[pacerScores.length - 1]);
+  // who leads and by how much, with the pacer counted in
+  const heading = !S.log.length
     ? 'New game'
-    : v.won === 2 && pzOn
+    : now.won === 2 && pacerIsOn
       ? `${pacerName()} wins`
-      : pzOn && v.pace > top
-        ? `${pacerName()} leads by ${v.pace - top}`
-        : lead.length > 1
-          ? `Tied at ${top}`
-          : pzOn && v.pace === top
-            ? `Level with ${pacerName().toLowerCase()} at ${top}`
-            : `${shortName(lead[0])} leads by ${top - Math.max(nx, pzOn ? v.pace : 0)}`;
-  const tiny = box.clientHeight < 130;
-  box.classList.toggle('tiny', tiny);
-  const W = Math.max(220, box.clientWidth - 24),
-    Ht = tiny ? Math.max(36, box.clientHeight - 30) : Math.max(90, box.clientHeight - 70),
-    X = i => 34 + (i * (W - 76)) / H,
-    Y = s => Ht - (tiny ? 6 : 24) - (Math.min(s, GOAL) * (Ht - (tiny ? 14 : 36))) / GOAL,
-    every = Math.ceil(H / 12),
-    col = p => `var(--q${p})`;
-  const ks2 = pzOn ? [0, 1, 2] : t.ks,
-    cm = pzOn ? [...cum, pc] : cum,
-    nm2 = q => (pzOn && q === 2 ? pacerName() : shortName(q));
-  let ends = ks2.map(p => ({ p, y: Y(cm[p][H]) })).sort((a, b) => a.y - b.y);
-  const gapY = tiny ? 13 : 19;
-  ends.forEach((e, i) => {
-    if (i && e.y < ends[i - 1].y + gapY) e.y = ends[i - 1].y + gapY;
+      : pacerIsOn && now.pace > bestScore
+        ? `${pacerName()} leads by ${now.pace - bestScore}`
+        : leaders.length > 1
+          ? `Tied at ${bestScore}`
+          : pacerIsOn && now.pace === bestScore
+            ? `Level with ${pacerName().toLowerCase()} at ${bestScore}`
+            : `${shortName(leaders[0])} leads by ${bestScore - Math.max(nextBest, pacerIsOn ? now.pace : 0)}`;
+  // with very little height only the lines and the end scores are kept
+  const isTiny = raceBox.clientHeight < 130;
+  raceBox.classList.toggle('tiny', isTiny);
+  const width = Math.max(220, raceBox.clientWidth - 24),
+    height = isTiny ? Math.max(36, raceBox.clientHeight - 30) : Math.max(90, raceBox.clientHeight - 70),
+    xOfHand = handsPlayed => 34 + (handsPlayed * (width - 76)) / handCount,
+    yOfScore = score =>
+      height - (isTiny ? 6 : 24) - (Math.min(score, GOAL) * (height - (isTiny ? 14 : 36))) / GOAL,
+    labelEvery = Math.ceil(handCount / 12),
+    sideColour = side => `var(--q${side})`;
+  const sidesShown = pacerIsOn ? [0, 1, 2] : story.ks,
+    scoresShown = pacerIsOn ? [...runningScores, pacerScores] : runningScores,
+    nameShown = side => (pacerIsOn && side === 2 ? pacerName() : shortName(side));
+  // the final score at the end of each line, moved apart where they would sit on top of each other
+  let endLabels = sidesShown
+    .map(side => ({ side, y: yOfScore(scoresShown[side][handCount]) }))
+    .sort((firstLabel, secondLabel) => firstLabel.y - secondLabel.y);
+  const labelGap = isTiny ? 13 : 19;
+  endLabels.forEach((endLabel, position) => {
+    if (position && endLabel.y < endLabels[position - 1].y + labelGap)
+      endLabel.y = endLabels[position - 1].y + labelGap;
   });
-  const over = Math.max(0, ends[ends.length - 1].y - (Ht - (tiny ? 8 : 20)));
-  ends.forEach(e => (e.y -= over));
-  box.innerHTML =
-    `<h2><span>${safeText(head)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${ks2.map(p => safeText(nm2(p)) + ' ' + cm[p].slice(1).join(', ')).join('; ')}">` +
-    (tiny ? [0, GOAL] : [0, 61, 91, GOAL])
+  const overflow = Math.max(0, endLabels[endLabels.length - 1].y - (height - (isTiny ? 8 : 20)));
+  endLabels.forEach(endLabel => (endLabel.y -= overflow));
+  raceBox.innerHTML =
+    `<h2><span>${safeText(heading)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${sidesShown.map(side => safeText(nameShown(side)) + ' ' + scoresShown[side].slice(1).join(', ')).join('; ')}">` +
+    (isTiny ? [0, GOAL] : [0, 61, 91, GOAL])
       .map(
-        s =>
-          `<path d="M34 ${Y(s)}H${W - 42}" stroke="var(--line)"/><text x="28" y="${Y(s) + 4.5}" text-anchor="end">${s}</text>`
+        score =>
+          `<path d="M34 ${yOfScore(score)}H${width - 42}" stroke="var(--line)"/><text x="28" y="${yOfScore(score) + 4.5}" text-anchor="end">${score}</text>`
       )
       .join('') +
-    t.rows
-      .map((_, i) =>
-        tiny || ((i + 1) % every && H > 12)
+    story.rows
+      .map((_, handIndex) =>
+        isTiny || ((handIndex + 1) % labelEvery && handCount > 12)
           ? ''
-          : `<text x="${X(i + 1)}" y="${Ht - 5}" text-anchor="middle">${i + 1}</text>`
+          : `<text x="${xOfHand(handIndex + 1)}" y="${height - 5}" text-anchor="middle">${handIndex + 1}</text>`
       )
       .join('') +
-    ks2
+    sidesShown
       .map(
-        p =>
-          `<polyline points="${cm[p].map((s, i) => X(i).toFixed(1) + ',' + Y(s).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cm[p][H])}" r="6" fill="${col(p)}" stroke="var(--bg)" stroke-width="2"/>`
+        side =>
+          `<polyline points="${scoresShown[side].map((score, handsPlayed) => xOfHand(handsPlayed).toFixed(1) + ',' + yOfScore(score).toFixed(1)).join(' ')}" fill="none" stroke="${sideColour(side)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[side]}"/><circle cx="${xOfHand(handCount)}" cy="${yOfScore(scoresShown[side][handCount])}" r="6" fill="${sideColour(side)}" stroke="var(--bg)" stroke-width="2"/>`
       )
       .join('') +
-    ends
+    endLabels
       .map(
-        e => `<text x="${W - 30}" y="${e.y + 6}" style="font-size:${tiny ? 14 : 18}px">${cm[e.p][H]}</text>`
+        endLabel =>
+          `<text x="${width - 30}" y="${endLabel.y + 6}" style="font-size:${isTiny ? 14 : 18}px">${scoresShown[endLabel.side][handCount]}</text>`
       )
       .join('') +
     '</svg>' +
-    `<div class="key">${ks2.map(p => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${safeText(S.n === 4 ? `${shortName(p)}: ${sideName(p)}` : nm2(p))}</span>`).join('')}</div>`;
+    `<div class="key">${sidesShown.map(side => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${sideColour(side)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[side]}"/></svg>${safeText(S.n === 4 ? `${shortName(side)}: ${sideName(side)}` : nameShown(side))}</span>`).join('')}</div>`;
 }
-const showRaceView = on => {
-  $('race').hidden = !on;
-  $('raceB').setAttribute('aria-pressed', on);
-  $('raceB').setAttribute('aria-label', on ? 'Board view' : 'Race view');
+// turn the race view on or off, and say so on its button
+const showRaceView = show => {
+  $('race').hidden = !show;
+  $('raceB').setAttribute('aria-pressed', show);
+  $('raceB').setAttribute('aria-label', show ? 'Board view' : 'Race view');
   drawRaceView();
 };

@@ -1620,7 +1620,11 @@ const pageBackground = () =>
 
 // the track's shade runs from 20 (near black) to 92 (near white). Until someone moves it, it suits the background
 const trackShade = () =>
-  Number.isFinite(S.shade) ? Math.min(92, Math.max(20, S.shade)) : brightnessOf(pageBackground()) < 0.19 ? 35 : 72;
+  Number.isFinite(S.shade)
+    ? Math.min(92, Math.max(20, S.shade))
+    : brightnessOf(pageBackground()) < 0.19
+      ? 35
+      : 72;
 
 const themeId = () => (Object.hasOwn(THEMES, S.theme) ? S.theme : 'classic');
 const theme = () => THEMES[themeId()];
@@ -1779,155 +1783,159 @@ const $ = id => document.getElementById(id),
 // text a player typed, made safe to put into the page
 const safeText = text => String(text).replace(/[&<>"']/g, character => '&#' + character.charCodeAt() + ';');
 // The backdrop behind the track, one drawing per theme. The name is the theme's name in 3-tables/themes.js.
-// Each is handed the size of the board and the shared brushes: q gives the next number of a fixed scatter (so a theme
-// looks the same every time), n a place along a length, dots a field of dots, ridge a line of hills, pines a wood.
+// Each is handed the size of the board and the shared brushes: random gives the next number, from 0 to 1, of a fixed
+// scatter (so a theme looks the same every time), whole a whole number up to a limit, dots a field of dots, ridge a
+// line of hills, pines a wood. ground is how far down the board the ground starts, as a share of its height.
+// The long lines are drawings written as text.
 const BACKDROPS = {
-  classic({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o += dots(Math.round((W * H) / 1300), '#fff', 1.2) + ridge(H * 0.96, H * 0.12, 6, '#0c1230');
-    return o;
+  classic({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      dots(Math.round((width * height) / 1300), '#fff', 1.2) +
+      ridge(height * 0.96, height * 0.12, 6, '#0c1230');
+    return drawing;
   },
-  hike({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine();
-    o +=
-      `<circle cx="${W * 0.12}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.09}" fill="#ffe07a"/><circle cx="${W * 0.12}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.14}" fill="#ffe07a" opacity=".3"/>` +
-      ridge(H * (g - 0.2), H * 0.32, 3, '#8fb0cc') +
-      ridge(H * g, H * 0.2, 5, '#6dbb63') +
-      `<rect y="${H * (g + 0.04)}" width="${W}" height="${H}" fill="#57a852"/><path d="M${W * 0.1} ${H}Q${W * 0.4} ${H * (g + 0.3)} ${W * 0.55} ${H * (g + 0.12)}T${W * 0.8} ${H * (g + 0.02)}" stroke="#d9c08a" stroke-width="${Math.max(6, H * 0.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;
-    return o;
+  hike({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine();
+    drawing +=
+      `<circle cx="${width * 0.12}" cy="${height * 0.14}" r="${Math.min(width, height) * 0.09}" fill="#ffe07a"/><circle cx="${width * 0.12}" cy="${height * 0.14}" r="${Math.min(width, height) * 0.14}" fill="#ffe07a" opacity=".3"/>` +
+      ridge(height * (ground - 0.2), height * 0.32, 3, '#8fb0cc') +
+      ridge(height * ground, height * 0.2, 5, '#6dbb63') +
+      `<rect y="${height * (ground + 0.04)}" width="${width}" height="${height}" fill="#57a852"/><path d="M${width * 0.1} ${height}Q${width * 0.4} ${height * (ground + 0.3)} ${width * 0.55} ${height * (ground + 0.12)}T${width * 0.8} ${height * (ground + 0.02)}" stroke="#d9c08a" stroke-width="${Math.max(6, height * 0.03)}" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    return drawing;
   },
-  camp({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine();
-    o +=
-      dots(Math.round((W * H) / 2400), '#ffe9c4', 1.1, g - 0.06) +
-      ridge(H * g, H * 0.16, 7, '#1a1622') +
-      ridge(H * (g + 0.02), H * 0.07, 13, '#0f1a12') +
-      `<rect y="${H * g}" width="${W}" height="${H}" fill="#17241a"/><ellipse cx="${W * 0.46}" cy="${H * (g + (1 - g) * 0.55)}" rx="${W * 0.3}" ry="${H * (1 - g) * 0.34}" fill="#2a3524"/><ellipse cx="${W * 0.46}" cy="${H * (g + (1 - g) * 0.55)}" rx="${W * 0.16}" ry="${H * (1 - g) * 0.2}" fill="#f47a20" opacity=".13"/>`;
-    return o;
+  camp({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine();
+    drawing +=
+      dots(Math.round((width * height) / 2400), '#ffe9c4', 1.1, ground - 0.06) +
+      ridge(height * ground, height * 0.16, 7, '#1a1622') +
+      ridge(height * (ground + 0.02), height * 0.07, 13, '#0f1a12') +
+      `<rect y="${height * ground}" width="${width}" height="${height}" fill="#17241a"/><ellipse cx="${width * 0.46}" cy="${height * (ground + (1 - ground) * 0.55)}" rx="${width * 0.3}" ry="${height * (1 - ground) * 0.34}" fill="#2a3524"/><ellipse cx="${width * 0.46}" cy="${height * (ground + (1 - ground) * 0.55)}" rx="${width * 0.16}" ry="${height * (1 - ground) * 0.2}" fill="#f47a20" opacity=".13"/>`;
+    return drawing;
   },
-  cabin({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine(),
-      w = g - 0.17,
-      sx = W * 0.68;
-    o +=
-      `<circle cx="${sx}" cy="${H * w}" r="${Math.min(W, H) * 0.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sx}" cy="${H * w}" r="${Math.min(W, H) * 0.12}" fill="#ffe29a"/>` +
-      ridge(H * w, H * 0.2, 4, '#4b3a78') +
-      ridge(H * w, H * 0.1, 7, '#3a2c60') +
-      `<rect y="${H * w}" width="${W}" height="${H * 0.2}" fill="#2f78b8"/><rect y="${H * w}" width="${W}" height="${H * 0.025}" fill="#7fc0e8" opacity=".7"/>` +
+  cabin({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine(),
+      waterLine = ground - 0.17,
+      sunX = width * 0.68;
+    drawing +=
+      `<circle cx="${sunX}" cy="${height * waterLine}" r="${Math.min(width, height) * 0.2}" fill="#ffd27a" opacity=".35"/><circle cx="${sunX}" cy="${height * waterLine}" r="${Math.min(width, height) * 0.12}" fill="#ffe29a"/>` +
+      ridge(height * waterLine, height * 0.2, 4, '#4b3a78') +
+      ridge(height * waterLine, height * 0.1, 7, '#3a2c60') +
+      `<rect y="${height * waterLine}" width="${width}" height="${height * 0.2}" fill="#2f78b8"/><rect y="${height * waterLine}" width="${width}" height="${height * 0.025}" fill="#7fc0e8" opacity=".7"/>` +
       Array.from(
         { length: 6 },
-        (_, i) =>
-          `<path d="M${(sx - 18 - i * 4 + q() * 10).toFixed(0)} ${(H * (w + 0.035 + i * 0.022)).toFixed(0)}h${(30 + i * 6 + q() * 10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`
+        (_, index) =>
+          `<path d="M${(sunX - 18 - index * 4 + random() * 10).toFixed(0)} ${(height * (waterLine + 0.035 + index * 0.022)).toFixed(0)}h${(30 + index * 6 + random() * 10).toFixed(0)}" stroke="#ffd9a0" stroke-width="2.5" opacity=".8" stroke-linecap="round"/>`
       ).join('') +
       Array.from(
-        { length: Math.round(W / 40) },
+        { length: Math.round(width / 40) },
         () =>
-          `<path d="M${n(W)} ${n(H * 0.13, H * (w + 0.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`
+          `<path d="M${whole(width)} ${whole(height * 0.13, height * (waterLine + 0.03))}q5-3 10 0t10 0" stroke="#bfe0f5" stroke-width="1.5" fill="none" opacity=".5"/>`
       ).join('') +
-      `<path d="M0 ${H * g}Q${W * 0.3} ${H * (g - 0.035)} ${W * 0.6} ${H * g}T${W} ${H * (g - 0.02)}V${H}H0Z" fill="#2f6a3f"/><path d="M0 ${H * (g + 0.12)}Q${W * 0.4} ${H * (g + 0.06)} ${W} ${H * (g + 0.14)}V${H}H0Z" fill="#285a36"/>`;
-    return o;
+      `<path d="M0 ${height * ground}Q${width * 0.3} ${height * (ground - 0.035)} ${width * 0.6} ${height * ground}T${width} ${height * (ground - 0.02)}V${height}H0Z" fill="#2f6a3f"/><path d="M0 ${height * (ground + 0.12)}Q${width * 0.4} ${height * (ground + 0.06)} ${width} ${height * (ground + 0.14)}V${height}H0Z" fill="#285a36"/>`;
+    return drawing;
   },
-  race({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      `<path d="M0 4H${W}M0 ${H - 4}H${W}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${W}M0 ${H - 4}H${W}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>` +
-      dots(Math.round((W * H) / 2200), '#0b0d10', 2.4);
-    return o;
+  race({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      `<path d="M0 4H${width}M0 ${height - 4}H${width}" stroke="#d22c22" stroke-width="8"/><path d="M0 4H${width}M0 ${height - 4}H${width}" stroke="#fff" stroke-width="8" stroke-dasharray="18 18"/>` +
+      dots(Math.round((width * height) / 2200), '#0b0d10', 2.4);
+    return drawing;
   },
-  golf({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      Array.from({ length: Math.ceil(W / 44) }, (_, i) =>
-        i % 2 ? '' : `<rect x="${i * 44}" width="44" height="${H}" fill="#fff" opacity=".05"/>`
-      ).join('') + dots(Math.round((W * H) / 5200), '#215c33', 16);
-    return o;
+  golf({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      Array.from({ length: Math.ceil(width / 44) }, (_, index) =>
+        index % 2 ? '' : `<rect x="${index * 44}" width="44" height="${height}" fill="#fff" opacity=".05"/>`
+      ).join('') + dots(Math.round((width * height) / 5200), '#215c33', 16);
+    return drawing;
   },
-  snow({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine();
-    o +=
-      ridge(H * (g + 0.02), H * 0.14, 4, '#cfe2f1') +
-      `<ellipse cx="${W * 0.22}" cy="${H * (g + 0.3)}" rx="${W * 0.55}" ry="${H * 0.3}" fill="#fff"/><ellipse cx="${W * 0.8}" cy="${H * (g + 0.34)}" rx="${W * 0.5}" ry="${H * 0.38}" fill="#f6fbff"/><rect y="${H * (g + 0.05)}" width="${W}" height="${H}" fill="#fff"/>` +
-      dots(Math.round((W * H) / 1800), '#fff', 1.9);
-    return o;
+  snow({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine();
+    drawing +=
+      ridge(height * (ground + 0.02), height * 0.14, 4, '#cfe2f1') +
+      `<ellipse cx="${width * 0.22}" cy="${height * (ground + 0.3)}" rx="${width * 0.55}" ry="${height * 0.3}" fill="#fff"/><ellipse cx="${width * 0.8}" cy="${height * (ground + 0.34)}" rx="${width * 0.5}" ry="${height * 0.38}" fill="#f6fbff"/><rect y="${height * (ground + 0.05)}" width="${width}" height="${height}" fill="#fff"/>` +
+      dots(Math.round((width * height) / 1800), '#fff', 1.9);
+    return drawing;
   },
-  game({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      Array.from({ length: Math.round(H / 11) }, (_, i) => {
-        const y = i * 11 + q() * 6;
-        return `<path d="M0 ${y.toFixed(0)}C${W * 0.3} ${(y + q() * 14 - 7).toFixed(0)} ${W * 0.6} ${(y + q() * 14 - 7).toFixed(0)} ${W} ${(y + q() * 8 - 4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1 + q() * 1.6).toFixed(1)}" fill="none" opacity=".45"/>`;
+  game({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      Array.from({ length: Math.round(height / 11) }, (_, index) => {
+        const y = index * 11 + random() * 6;
+        return `<path d="M0 ${y.toFixed(0)}C${width * 0.3} ${(y + random() * 14 - 7).toFixed(0)} ${width * 0.6} ${(y + random() * 14 - 7).toFixed(0)} ${width} ${(y + random() * 8 - 4).toFixed(0)}" stroke="#2c1608" stroke-width="${(1 + random() * 1.6).toFixed(1)}" fill="none" opacity=".45"/>`;
       }).join('') +
-      `<ellipse cx="${W * 0.5}" cy="${H * 0.45}" rx="${W * 0.5}" ry="${H * 0.5}" fill="#f2b05e" opacity=".08"/>`;
-    return o;
+      `<ellipse cx="${width * 0.5}" cy="${height * 0.45}" rx="${width * 0.5}" ry="${height * 0.5}" fill="#f2b05e" opacity=".08"/>`;
+    return drawing;
   },
-  regatta({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      `<circle cx="${W * 0.86}" cy="${H * 0.1}" r="${Math.min(W, H) * 0.09}" fill="#ffd98a" opacity=".85"/>` +
+  regatta({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      `<circle cx="${width * 0.86}" cy="${height * 0.1}" r="${Math.min(width, height) * 0.09}" fill="#ffd98a" opacity=".85"/>` +
       Array.from(
-        { length: Math.round((W * H) / 2600) },
+        { length: Math.round((width * height) / 2600) },
         () =>
-          `<path d="M${n(W)} ${n(H)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`
+          `<path d="M${whole(width)} ${whole(height)}q5-5 10 0t10 0" stroke="#9fd0ee" stroke-width="1.8" fill="none" opacity=".45"/>`
       ).join('');
-    return o;
+    return drawing;
   },
-  woods({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      `<path d="M${W * 0.55} 0L${W * 0.2} ${H}H${W * 0.38}L${W * 0.62} 0ZM${W * 0.75} 0L${W * 0.55} ${H}H${W * 0.7}L${W * 0.82} 0Z" fill="#f4f0b0" opacity=".06"/>` +
-      pines(Math.round((W * H) / 3800), '#1b3325', 1.2) +
-      pines(Math.round((W * H) / 6000), '#28492f', 1) +
-      dots(Math.round(W / 40), '#e8f2a0', 1.5);
-    return o;
+  woods({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      `<path d="M${width * 0.55} 0L${width * 0.2} ${height}H${width * 0.38}L${width * 0.62} 0ZM${width * 0.75} 0L${width * 0.55} ${height}H${width * 0.7}L${width * 0.82} 0Z" fill="#f4f0b0" opacity=".06"/>` +
+      pines(Math.round((width * height) / 3800), '#1b3325', 1.2) +
+      pines(Math.round((width * height) / 6000), '#28492f', 1) +
+      dots(Math.round(width / 40), '#e8f2a0', 1.5);
+    return drawing;
   },
-  thanks({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine(),
-      lf = ['#c8401e', '#e8730c', '#f5a623', '#a8501e', '#d9a01c'];
-    o +=
-      `<circle cx="${W * 0.84}" cy="${H * 0.16}" r="${Math.min(W, H) * 0.09}" fill="#fff6d0"/>` +
-      Array.from({ length: Math.ceil(W / (Math.min(W, H) * 0.15)) + 1 }, (_, i) => {
-        const u = Math.min(W, H),
-          x = i * u * 0.15 + q() * u * 0.04,
-          r0 = u * (0.065 + q() * 0.055);
-        return `<rect x="${(x - 2).toFixed(0)}" y="${(H * g - r0).toFixed(0)}" width="4" height="${r0.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(H * g - r0 * 1.4).toFixed(0)}" r="${r0.toFixed(0)}" fill="${lf[i % 5]}"/>`;
+  thanks({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine(),
+      leafColours = ['#c8401e', '#e8730c', '#f5a623', '#a8501e', '#d9a01c'];
+    drawing +=
+      `<circle cx="${width * 0.84}" cy="${height * 0.16}" r="${Math.min(width, height) * 0.09}" fill="#fff6d0"/>` +
+      Array.from({ length: Math.ceil(width / (Math.min(width, height) * 0.15)) + 1 }, (_, index) => {
+        const shortSide = Math.min(width, height),
+          x = index * shortSide * 0.15 + random() * shortSide * 0.04,
+          treeRadius = shortSide * (0.065 + random() * 0.055);
+        return `<rect x="${(x - 2).toFixed(0)}" y="${(height * ground - treeRadius).toFixed(0)}" width="4" height="${treeRadius.toFixed(0)}" fill="#6b4a2c"/><circle cx="${x.toFixed(0)}" cy="${(height * ground - treeRadius * 1.4).toFixed(0)}" r="${treeRadius.toFixed(0)}" fill="${leafColours[index % 5]}"/>`;
       }).join('') +
-      `<rect y="${H * g}" width="${W}" height="${H}" fill="#d8b44a"/><rect y="${H * g}" width="${W}" height="${H * 0.05}" fill="#b9d46a"/>` +
+      `<rect y="${height * ground}" width="${width}" height="${height}" fill="#d8b44a"/><rect y="${height * ground}" width="${width}" height="${height * 0.05}" fill="#b9d46a"/>` +
       Array.from(
         { length: 7 },
-        (_, i) =>
-          `<path d="M0 ${(H * (g + 0.09 + i * i * 0.012 + i * 0.03)).toFixed(0)}H${W}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`
+        (_, index) =>
+          `<path d="M0 ${(height * (ground + 0.09 + index * index * 0.012 + index * 0.03)).toFixed(0)}H${width}" stroke="#c19a34" stroke-width="2" opacity=".7"/>`
       ).join('') +
       Array.from({ length: 26 }, () => {
-        const x = +n(W),
-          y = +n(H * 0.98),
-          c = lf[Math.floor(q() * 5)],
-          z = (((0.7 + q() * 0.7) * Math.min(W, H)) / 240).toFixed(2);
-        return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${c}" stroke="${c}" stroke-width="1" transform="translate(${x} ${y}) rotate(${n(360)}) scale(${z})"/>`;
+        const x = +whole(width),
+          y = +whole(height * 0.98),
+          colour = leafColours[Math.floor(random() * 5)],
+          leafScale = (((0.7 + random() * 0.7) * Math.min(width, height)) / 240).toFixed(2);
+        return `<path d="M0-8C7-6 8 1 0 9-8 1-7-6 0-8ZM0 9v5" fill="${colour}" stroke="${colour}" stroke-width="1" transform="translate(${x} ${y}) rotate(${whole(360)}) scale(${leafScale})"/>`;
       }).join('');
-    return o;
+    return drawing;
   },
-  xmas({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine();
-    o +=
-      ridge(H * (g + 0.02), H * 0.16, 5, '#1d3a68') +
-      `<ellipse cx="${W * 0.25}" cy="${H * (g + 0.3)}" rx="${W * 0.6}" ry="${H * 0.3}" fill="#fff"/><ellipse cx="${W * 0.82}" cy="${H * (g + 0.34)}" rx="${W * 0.5}" ry="${H * 0.36}" fill="#eef5fb"/><rect y="${H * (g + 0.05)}" width="${W}" height="${H}" fill="#fff"/>` +
-      dots(Math.round((W * H) / 1500), '#fff', 1.6) +
+  xmas({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine();
+    drawing +=
+      ridge(height * (ground + 0.02), height * 0.16, 5, '#1d3a68') +
+      `<ellipse cx="${width * 0.25}" cy="${height * (ground + 0.3)}" rx="${width * 0.6}" ry="${height * 0.3}" fill="#fff"/><ellipse cx="${width * 0.82}" cy="${height * (ground + 0.34)}" rx="${width * 0.5}" ry="${height * 0.36}" fill="#eef5fb"/><rect y="${height * (ground + 0.05)}" width="${width}" height="${height}" fill="#fff"/>` +
+      dots(Math.round((width * height) / 1500), '#fff', 1.6) +
       Array.from(
-        { length: Math.round(W / 26) },
-        (_, i) =>
-          `<circle cx="${13 + i * 26}" cy="${7 + Math.sin(i * 1.3) * 3}" r="3.4" fill="${['#e23b3b', '#f5c542', '#4aa3e0', '#5fbf6b'][i % 4]}"/>`
+        { length: Math.round(width / 26) },
+        (_, index) =>
+          `<circle cx="${13 + index * 26}" cy="${7 + Math.sin(index * 1.3) * 3}" r="3.4" fill="${['#e23b3b', '#f5c542', '#4aa3e0', '#5fbf6b'][index % 4]}"/>`
       ).join('');
-    return o;
+    return drawing;
   },
-  easter({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
+  easter({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
       [
         ['#f4b6c8', 0],
         ['#f5d76e', 1],
@@ -1935,154 +1943,154 @@ const BACKDROPS = {
         ['#7cc6e8', 3]
       ]
         .map(
-          ([c, i]) =>
-            `<path d="M${W * 0.12 + i * 7} ${H * (groundLine() + 0.04)}A${W * 0.38 - i * 7} ${W * 0.38 - i * 7} 0 0 1 ${W * 0.88 - i * 7} ${H * (groundLine() + 0.04)}" stroke="${c}" stroke-width="7" fill="none" opacity=".75"/>`
+          ([colour, index]) =>
+            `<path d="M${width * 0.12 + index * 7} ${height * (groundLine() + 0.04)}A${width * 0.38 - index * 7} ${width * 0.38 - index * 7} 0 0 1 ${width * 0.88 - index * 7} ${height * (groundLine() + 0.04)}" stroke="${colour}" stroke-width="7" fill="none" opacity=".75"/>`
         )
         .join('') +
-      `<circle cx="${W * 0.1}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.08}" fill="#ffe07a"/><ellipse cx="${W * 0.5}" cy="${H * (groundLine() + 0.55)}" rx="${W * 0.8}" ry="${H * 0.6}" fill="#8fd07a"/><ellipse cx="${W * 0.1}" cy="${H * (groundLine() + 0.48)}" rx="${W * 0.5}" ry="${H * 0.45}" fill="#a2db8c"/><rect y="${H * (groundLine() + 0.3)}" width="${W}" height="${H}" fill="#8fd07a"/>` +
-      dots(Math.round((W * H) / 6000), '#f4b6c8', 2.8) +
-      dots(Math.round((W * H) / 7000), '#fff', 2.4) +
-      dots(Math.round((W * H) / 8000), '#f5d76e', 2.6);
-    return o;
+      `<circle cx="${width * 0.1}" cy="${height * 0.14}" r="${Math.min(width, height) * 0.08}" fill="#ffe07a"/><ellipse cx="${width * 0.5}" cy="${height * (groundLine() + 0.55)}" rx="${width * 0.8}" ry="${height * 0.6}" fill="#8fd07a"/><ellipse cx="${width * 0.1}" cy="${height * (groundLine() + 0.48)}" rx="${width * 0.5}" ry="${height * 0.45}" fill="#a2db8c"/><rect y="${height * (groundLine() + 0.3)}" width="${width}" height="${height}" fill="#8fd07a"/>` +
+      dots(Math.round((width * height) / 6000), '#f4b6c8', 2.8) +
+      dots(Math.round((width * height) / 7000), '#fff', 2.4) +
+      dots(Math.round((width * height) / 8000), '#f5d76e', 2.6);
+    return drawing;
   },
-  july({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const cs = ['#e23b3b', '#f3f4f6', '#4aa3e0', '#f5c542'],
-      burst = (cx, cy, R, c, c2) =>
-        `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R * 1.1).toFixed(1)}" fill="${c}" opacity=".1"/>` +
-        Array.from({ length: 14 }, (_, i) => {
-          const a = (i * Math.PI) / 7,
-            k = i % 2 ? 1 : 0.72;
-          return `<path d="M${(cx + R * 0.28 * Math.cos(a)).toFixed(1)} ${(cy + R * 0.28 * Math.sin(a)).toFixed(1)}L${(cx + R * k * Math.cos(a)).toFixed(1)} ${(cy + R * k * Math.sin(a)).toFixed(1)}" stroke="${i % 2 ? c : c2}" stroke-width="2.6" stroke-linecap="round"/>`;
+  july({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const colours = ['#e23b3b', '#f3f4f6', '#4aa3e0', '#f5c542'],
+      burst = (cx, cy, radius, colour, secondColour) =>
+        `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(radius * 1.1).toFixed(1)}" fill="${colour}" opacity=".1"/>` +
+        Array.from({ length: 14 }, (_, index) => {
+          const angle = (index * Math.PI) / 7,
+            reach = index % 2 ? 1 : 0.72;
+          return `<path d="M${(cx + radius * 0.28 * Math.cos(angle)).toFixed(1)} ${(cy + radius * 0.28 * Math.sin(angle)).toFixed(1)}L${(cx + radius * reach * Math.cos(angle)).toFixed(1)} ${(cy + radius * reach * Math.sin(angle)).toFixed(1)}" stroke="${index % 2 ? colour : secondColour}" stroke-width="2.6" stroke-linecap="round"/>`;
         }).join(''),
-      R = Math.min(W, H) * 0.15,
-      nb = W < 500 ? 5 : 7;
-    o +=
-      dots(Math.round((W * H) / 2400), '#fff', 1.1, 0.7) +
-      Array.from({ length: nb }, (_, i) =>
+      radius = Math.min(width, height) * 0.15,
+      burstCount = width < 500 ? 5 : 7;
+    drawing +=
+      dots(Math.round((width * height) / 2400), '#fff', 1.1, 0.7) +
+      Array.from({ length: burstCount }, (_, index) =>
         burst(
-          (W * (i + 0.5)) / nb + (q() - 0.5) * W * 0.06,
-          H * (0.1 + q() * (groundLine() - 0.32)),
-          R * (0.7 + q() * 0.6),
-          cs[i % 4],
-          cs[(i + 1) % 4]
+          (width * (index + 0.5)) / burstCount + (random() - 0.5) * width * 0.06,
+          height * (0.1 + random() * (groundLine() - 0.32)),
+          radius * (0.7 + random() * 0.6),
+          colours[index % 4],
+          colours[(index + 1) % 4]
         )
       ).join('') +
       (() => {
-        const g = groundLine(),
-          w = g - 0.13;
+        const ground = groundLine(),
+          waterLine = ground - 0.13;
         return (
-          ridge(H * w, H * 0.06, 12, '#0a1a2a') +
-          `<rect y="${H * w}" width="${W}" height="${H * 0.15}" fill="#10265a"/>` +
+          ridge(height * waterLine, height * 0.06, 12, '#0a1a2a') +
+          `<rect y="${height * waterLine}" width="${width}" height="${height * 0.15}" fill="#10265a"/>` +
           Array.from(
-            { length: nb * 3 },
-            (_, i) =>
-              `<path d="M${n(W)} ${(H * (w + 0.015 + q() * 0.1)).toFixed(0)}h${n(26, 10)}" stroke="${cs[i % 4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`
+            { length: burstCount * 3 },
+            (_, index) =>
+              `<path d="M${whole(width)} ${(height * (waterLine + 0.015 + random() * 0.1)).toFixed(0)}h${whole(26, 10)}" stroke="${colours[index % 4]}" stroke-width="2" opacity=".55" stroke-linecap="round"/>`
           ).join('') +
-          `<path d="M0 ${H * g}Q${W * 0.3} ${H * (g - 0.03)} ${W * 0.6} ${H * g}T${W} ${H * (g - 0.02)}V${H}H0Z" fill="#12301f"/>`
+          `<path d="M0 ${height * ground}Q${width * 0.3} ${height * (ground - 0.03)} ${width * 0.6} ${height * ground}T${width} ${height * (ground - 0.02)}V${height}H0Z" fill="#12301f"/>`
         );
       })();
-    return o;
+    return drawing;
   },
-  beach({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const g = groundLine();
-    o +=
-      `<circle cx="${W * 0.84}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.1}" fill="#ffe07a"/><circle cx="${W * 0.84}" cy="${H * 0.14}" r="${Math.min(W, H) * 0.16}" fill="#ffe07a" opacity=".3"/><rect y="${H * (g - 0.2)}" width="${W}" height="${H * 0.24}" fill="#2f9fd0"/><rect y="${H * (g - 0.2)}" width="${W}" height="${H * 0.04}" fill="#1f86b8"/>` +
+  beach({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const ground = groundLine();
+    drawing +=
+      `<circle cx="${width * 0.84}" cy="${height * 0.14}" r="${Math.min(width, height) * 0.1}" fill="#ffe07a"/><circle cx="${width * 0.84}" cy="${height * 0.14}" r="${Math.min(width, height) * 0.16}" fill="#ffe07a" opacity=".3"/><rect y="${height * (ground - 0.2)}" width="${width}" height="${height * 0.24}" fill="#2f9fd0"/><rect y="${height * (ground - 0.2)}" width="${width}" height="${height * 0.04}" fill="#1f86b8"/>` +
       Array.from(
-        { length: Math.round(W / 34) },
+        { length: Math.round(width / 34) },
         () =>
-          `<path d="M${n(W)} ${n(H * 0.13, H * (g - 0.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`
+          `<path d="M${whole(width)} ${whole(height * 0.13, height * (ground - 0.15))}q5-4 10 0t10 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".6"/>`
       ).join('') +
-      `<path d="M0 ${H * g}Q${W * 0.25} ${H * (g - 0.04)} ${W * 0.5} ${H * g}T${W} ${H * (g - 0.01)}V${H}H0Z" fill="#f2dfa7"/><path d="M0 ${H * g}Q${W * 0.25} ${H * (g - 0.04)} ${W * 0.5} ${H * g}T${W} ${H * (g - 0.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>` +
-      dots(Math.round((W * H) / 6000), '#e3c98a', 1.6);
-    return o;
+      `<path d="M0 ${height * ground}Q${width * 0.25} ${height * (ground - 0.04)} ${width * 0.5} ${height * ground}T${width} ${height * (ground - 0.01)}V${height}H0Z" fill="#f2dfa7"/><path d="M0 ${height * ground}Q${width * 0.25} ${height * (ground - 0.04)} ${width * 0.5} ${height * ground}T${width} ${height * (ground - 0.01)}" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>` +
+      dots(Math.round((width * height) / 6000), '#e3c98a', 1.6);
+    return drawing;
   },
-  lake({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      `<circle cx="${W * 0.12}" cy="${H * 0.1}" r="${Math.min(W, H) * 0.08}" fill="#ffe07a"/>` +
-      ridge(H * 0.13, H * 0.1, 16, '#2f7a4a') +
-      `<rect y="${H * 0.13}" width="${W}" height="${H * 0.87}" fill="url(#sk)"/><rect y="${H * 0.13}" width="${W}" height="4" fill="#e9d8a6" opacity=".7"/>` +
+  lake({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      `<circle cx="${width * 0.12}" cy="${height * 0.1}" r="${Math.min(width, height) * 0.08}" fill="#ffe07a"/>` +
+      ridge(height * 0.13, height * 0.1, 16, '#2f7a4a') +
+      `<rect y="${height * 0.13}" width="${width}" height="${height * 0.87}" fill="url(#sk)"/><rect y="${height * 0.13}" width="${width}" height="4" fill="#e9d8a6" opacity=".7"/>` +
       Array.from(
-        { length: Math.round((W * H) / 3200) },
+        { length: Math.round((width * height) / 3200) },
         () =>
-          `<path d="M${n(W)} ${n(H * 0.8, H * 0.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`
+          `<path d="M${whole(width)} ${whole(height * 0.8, height * 0.18)}q5-4 10 0t10 0" stroke="#d7f0fb" stroke-width="1.6" fill="none" opacity=".5"/>`
       ).join('');
-    return o;
+    return drawing;
   },
-  bar({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const bw = 44,
-      bh = 20,
-      fy = H * 0.76,
-      tube = (d, c) =>
-        `<path d="${d}" stroke="${c}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    o +=
-      `<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({ length: Math.ceil(fy / bh) + 1 }, (_, j) => `<path d="M0 ${j * bh}H${W}"/>` + Array.from({ length: Math.ceil(W / bw) + 1 }, (_, i) => `<path d="M${i * bw + ((j % 2) * bw) / 2} ${j * bh}v${bh}"/>`).join('')).join('')}</g>` +
-      tube(`M${W * 0.04} ${H * 0.08}H${W * 0.96}`, '#ff3fa4') +
-      tube(`M${W * 0.04} ${fy - 6}H${W * 0.96}`, '#00e5ff') +
-      `<rect y="${fy}" width="${W}" height="${H - fy}" fill="#120a22"/><g fill="#3a2460">${Array.from({ length: Math.ceil((H - fy) / 16) + 1 }, (_, j) => Array.from({ length: Math.ceil(W / 32) + 1 }, (_, i) => `<rect x="${i * 32 + (j % 2) * 16}" y="${(fy + j * 16).toFixed(0)}" width="16" height="16"/>`).join('')).join('')}</g>`;
-    return o;
+  bar({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const brickWidth = 44,
+      brickHeight = 20,
+      floorY = height * 0.76,
+      tube = (pathText, colour) =>
+        `<path d="${pathText}" stroke="${colour}" stroke-width="11" fill="none" opacity=".28" stroke-linecap="round" stroke-linejoin="round"/><path d="${pathText}" stroke="${colour}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    drawing +=
+      `<g stroke="#3f2760" stroke-width="1.5" opacity=".8">${Array.from({ length: Math.ceil(floorY / brickHeight) + 1 }, (_, row) => `<path d="M0 ${row * brickHeight}H${width}"/>` + Array.from({ length: Math.ceil(width / brickWidth) + 1 }, (_, index) => `<path d="M${index * brickWidth + ((row % 2) * brickWidth) / 2} ${row * brickHeight}v${brickHeight}"/>`).join('')).join('')}</g>` +
+      tube(`M${width * 0.04} ${height * 0.08}H${width * 0.96}`, '#ff3fa4') +
+      tube(`M${width * 0.04} ${floorY - 6}H${width * 0.96}`, '#00e5ff') +
+      `<rect y="${floorY}" width="${width}" height="${height - floorY}" fill="#120a22"/><g fill="#3a2460">${Array.from({ length: Math.ceil((height - floorY) / 16) + 1 }, (_, row) => Array.from({ length: Math.ceil(width / 32) + 1 }, (_, index) => `<rect x="${index * 32 + (row % 2) * 16}" y="${(floorY + row * 16).toFixed(0)}" width="16" height="16"/>`).join('')).join('')}</g>`;
+    return drawing;
   },
-  arena({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    const cs = ['#ff3fa4', '#00e5ff', '#f5e642', '#ffffff', '#7dff5a'],
-      L = Math.max(5, Math.min(9, Math.round(W / 70))),
-      spk = (x, w) => {
-        const h = H * 0.62,
-          y = H - h - 6;
+  arena({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    const colours = ['#ff3fa4', '#00e5ff', '#f5e642', '#ffffff', '#7dff5a'],
+      lightCount = Math.max(5, Math.min(9, Math.round(width / 70))),
+      speaker = (x, speakerWidth) => {
+        const speakerHeight = height * 0.62,
+          y = height - speakerHeight - 6;
         return (
-          `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#0b0b12" stroke="#cfd4dc" stroke-width="2"/>` +
+          `<rect x="${x}" y="${y}" width="${speakerWidth}" height="${speakerHeight}" rx="4" fill="#0b0b12" stroke="#cfd4dc" stroke-width="2"/>` +
           [0, 1, 2]
             .map(
-              i =>
-                `<circle cx="${x + w / 2}" cy="${y + (h * (i + 0.5)) / 3}" r="${Math.min(w * 0.36, h / 7)}" fill="#23232e" stroke="#cfd4dc" stroke-width="2.5"/><circle cx="${x + w / 2}" cy="${y + (h * (i + 0.5)) / 3}" r="${Math.min(w * 0.12, h / 20)}" fill="#8a8f99"/>`
+              index =>
+                `<circle cx="${x + speakerWidth / 2}" cy="${y + (speakerHeight * (index + 0.5)) / 3}" r="${Math.min(speakerWidth * 0.36, speakerHeight / 7)}" fill="#23232e" stroke="#cfd4dc" stroke-width="2.5"/><circle cx="${x + speakerWidth / 2}" cy="${y + (speakerHeight * (index + 0.5)) / 3}" r="${Math.min(speakerWidth * 0.12, speakerHeight / 20)}" fill="#8a8f99"/>`
             )
             .join('')
         );
       };
-    o +=
-      Array.from({ length: L }, (_, i) => {
-        const x = (W * (i + 0.5)) / L,
-          c = cs[i % 5],
-          t = (W * (((i * 3) % L) + 0.5)) / L;
-        return `<path d="M${x} 12L${t - W * 0.07} ${H}H${t + W * 0.07}Z" fill="${c}" opacity=".3"/>`;
+    drawing +=
+      Array.from({ length: lightCount }, (_, index) => {
+        const x = (width * (index + 0.5)) / lightCount,
+          colour = colours[index % 5],
+          beamFoot = (width * (((index * 3) % lightCount) + 0.5)) / lightCount;
+        return `<path d="M${x} 12L${beamFoot - width * 0.07} ${height}H${beamFoot + width * 0.07}Z" fill="${colour}" opacity=".3"/>`;
       }).join('') +
-      `<ellipse cx="${W / 2}" cy="${H}" rx="${W * 0.6}" ry="${H * 0.3}" fill="#ff3fa4" opacity=".35"/>` +
-      dots(Math.round((W * H) / 3200), '#fff', 1.2, 0.5) +
-      `<path d="M0 10H${W}" stroke="#3a3a46" stroke-width="9"/><path d="M0 10H${W}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="10 8"/>` +
-      Array.from({ length: L }, (_, i) => {
-        const x = (W * (i + 0.5)) / L,
-          c = cs[i % 5];
-        return `<circle cx="${x}" cy="13" r="13" fill="${c}" opacity=".35"/><circle cx="${x}" cy="13" r="6.500" fill="${c}"/><circle cx="${x}" cy="13" r="2.5" fill="#fff"/>`;
+      `<ellipse cx="${width / 2}" cy="${height}" rx="${width * 0.6}" ry="${height * 0.3}" fill="#ff3fa4" opacity=".35"/>` +
+      dots(Math.round((width * height) / 3200), '#fff', 1.2, 0.5) +
+      `<path d="M0 10H${width}" stroke="#3a3a46" stroke-width="9"/><path d="M0 10H${width}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="10 8"/>` +
+      Array.from({ length: lightCount }, (_, index) => {
+        const x = (width * (index + 0.5)) / lightCount,
+          colour = colours[index % 5];
+        return `<circle cx="${x}" cy="13" r="13" fill="${colour}" opacity=".35"/><circle cx="${x}" cy="13" r="6.500" fill="${colour}"/><circle cx="${x}" cy="13" r="2.5" fill="#fff"/>`;
       }).join('') +
-      spk(4, Math.min(W * 0.1, 46)) +
-      spk(W - 4 - Math.min(W * 0.1, 46), Math.min(W * 0.1, 46)) +
-      `<g fill="#07051a">${Array.from({ length: Math.ceil(W / 15) + 1 }, (_, i) => {
-        const x = i * 15,
-          y = H - 7 - q() * 9;
-        return `<circle cx="${x}" cy="${y.toFixed(0)}" r="7.500"/>${q() > 0.5 ? `<path d="M${x - 4} ${y.toFixed(0)}l-5-15M${x + 4} ${y.toFixed(0)}l5-15" stroke="#07051a" stroke-width="3.5" stroke-linecap="round"/>` : ''}`;
-      }).join('')}<rect y="${H - 5}" width="${W}" height="5"/></g>`;
-    return o;
+      speaker(4, Math.min(width * 0.1, 46)) +
+      speaker(width - 4 - Math.min(width * 0.1, 46), Math.min(width * 0.1, 46)) +
+      `<g fill="#07051a">${Array.from({ length: Math.ceil(width / 15) + 1 }, (_, index) => {
+        const x = index * 15,
+          y = height - 7 - random() * 9;
+        return `<circle cx="${x}" cy="${y.toFixed(0)}" r="7.500"/>${random() > 0.5 ? `<path d="M${x - 4} ${y.toFixed(0)}l-5-15M${x + 4} ${y.toFixed(0)}l5-15" stroke="#07051a" stroke-width="3.5" stroke-linecap="round"/>` : ''}`;
+      }).join('')}<rect y="${height - 5}" width="${width}" height="5"/></g>`;
+    return drawing;
   },
-  casino({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o += `<g fill="#0d3f26">${Array.from({ length: Math.round((W * H) / 2200) }, () => {
-      const x = +n(W),
-        y = +n(H);
+  casino({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing += `<g fill="#0d3f26">${Array.from({ length: Math.round((width * height) / 2200) }, () => {
+      const x = +whole(width),
+        y = +whole(height);
       return `<path d="M${x} ${y - 7}l6 7-6 7-6-7Z"/>`;
     }).join(
       ''
-    )}</g><rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="12" fill="none" stroke="#3b2314" stroke-width="8"/><rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="12" fill="none" stroke="#ffe07a" stroke-width="5" stroke-dasharray="0 16" stroke-linecap="round"/><rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="12" fill="none" stroke="#e23b3b" stroke-width="5" stroke-dasharray="0 16" stroke-dashoffset="8" stroke-linecap="round"/>`;
-    return o;
+    )}</g><rect x="5" y="5" width="${width - 10}" height="${height - 10}" rx="12" fill="none" stroke="#3b2314" stroke-width="8"/><rect x="5" y="5" width="${width - 10}" height="${height - 10}" rx="12" fill="none" stroke="#ffe07a" stroke-width="5" stroke-dasharray="0 16" stroke-linecap="round"/><rect x="5" y="5" width="${width - 10}" height="${height - 10}" rx="12" fill="none" stroke="#e23b3b" stroke-width="5" stroke-dasharray="0 16" stroke-dashoffset="8" stroke-linecap="round"/>`;
+    return drawing;
   },
-  arcade({ W, H, q, n, dots, ridge, pines }) {
-    let o = '';
-    o +=
-      dots(Math.round((W * H) / 1800), '#fff', 1.3, 0.5) +
-      `<g stroke="#ff3fa4" stroke-width="1.5" opacity=".4">${Array.from({ length: 15 }, (_, i) => `<path d="M${W / 2 + (i - 7) * W * 0.03} ${H * 0.52}L${W / 2 + (i - 7) * W * 0.22} ${H}"/>`).join('')}${Array.from({ length: 8 }, (_, i) => `<path d="M0 ${(H * 0.52 + H * 0.48 * Math.pow((i + 1) / 8, 1.8)).toFixed(1)}H${W}"/>`).join('')}</g><path d="M0 ${H * 0.52}H${W}" stroke="#19e3b1" stroke-width="2" opacity=".7"/>`;
-    return o;
+  arcade({ width, height, random, whole, dots, ridge, pines }) {
+    let drawing = '';
+    drawing +=
+      dots(Math.round((width * height) / 1800), '#fff', 1.3, 0.5) +
+      `<g stroke="#ff3fa4" stroke-width="1.5" opacity=".4">${Array.from({ length: 15 }, (_, index) => `<path d="M${width / 2 + (index - 7) * width * 0.03} ${height * 0.52}L${width / 2 + (index - 7) * width * 0.22} ${height}"/>`).join('')}${Array.from({ length: 8 }, (_, index) => `<path d="M0 ${(height * 0.52 + height * 0.48 * Math.pow((index + 1) / 8, 1.8)).toFixed(1)}H${width}"/>`).join('')}</g><path d="M0 ${height * 0.52}H${width}" stroke="#19e3b1" stroke-width="2" opacity=".7"/>`;
+    return drawing;
   }
 };
 // The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill.
@@ -2324,7 +2332,7 @@ function drawBoard() {
     );
   const gapHeight = rowDepth - 2 * halfBand - 2,
     sceneryMarkup = drawScenery(width, height, [], null, {
-      n: 3,
+      count: 3,
       size: gapHeight,
       at: (row, share) => toScreen(margin + share * (longSide - 2 * margin), topMargin + rowDepth * (row + 1))
     });
@@ -2434,9 +2442,9 @@ function drawLoopOrHill(box, width, height) {
           )
         : centreY + spotSize * 0.48;
     centreSpots = [
-      { x: width / 2, y: footY - spotSize * 0.48, s: spotSize },
-      { x: width / 2 - innerWidth * 0.33, y: footY - spotSize * 0.31, s: spotSize * 0.62 },
-      { x: width / 2 + innerWidth * 0.33, y: footY - spotSize * 0.31, s: spotSize * 0.62 }
+      { x: width / 2, y: footY - spotSize * 0.48, size: spotSize },
+      { x: width / 2 - innerWidth * 0.33, y: footY - spotSize * 0.31, size: spotSize * 0.62 },
+      { x: width / 2 + innerWidth * 0.33, y: footY - spotSize * 0.31, size: spotSize * 0.62 }
     ];
     distanceText = { x: width / 2, y: (innerY + innerHeight - 1).toFixed(0) };
     inner = { x0: innerX, y0: innerY, x1: width - innerX, y1: height - innerY };
@@ -2469,7 +2477,7 @@ function drawLoopOrHill(box, width, height) {
             Math.floor(((score - 1) % 30) / 5) * 0.7 * holeGap;
     hillHoleGap = holeGap;
     gaps = {
-      n: 3,
+      count: 3,
       size: gap - 2 * halfBand,
       at: (i, share) => {
         const oneSide = centreLine.pointAt(startStub + i * (rowLength + turnLength) + share * rowLength),
@@ -2961,340 +2969,439 @@ const pacerToken = radius => {
   return `<circle r="${radius}" fill="${background}" stroke="#fff" stroke-width="2.5"/><g transform="scale(${((radius * 1.45) / 100).toFixed(3)})">${picture}</g>`;
 };
 // The race view that takes the place of the board.
-// race view: the board flips to the running score after every hand, at full size
+// The board flips to the running score after every hand, at full size. It is the scorecard's race, drawn to fill the
+// board's space, with a heading that says who leads. The pacer, when it is on, runs as side 2.
 function drawRaceView() {
-  const box = $('race');
-  if (box.hidden) return;
-  const v = gameNow(),
-    t = gameStory(S.log, S.n, S.first),
-    H = t.rows.length,
-    cum = t.ks.map(p => t.rows.reduce((a, q) => [...a, a[a.length - 1] + q.pts[p]], [0]));
-  const top = Math.max(...v.score),
-    lead = sideNumbers().filter(p => v.score[p] === top),
-    nx = Math.max(...v.score.filter(x => x < top), 0),
-    pzOn = pacerOn(),
-    pc = [0];
-  if (pzOn) for (const e of S.log) if (e.h) pc.push(Math.min(GOAL, pc[pc.length - 1] + (e.z || 0)));
-  while (pc.length <= H) pc.push(pc[pc.length - 1]);
-  const head = !S.log.length
+  const raceBox = $('race');
+  if (raceBox.hidden) return;
+  const now = gameNow(),
+    story = gameStory(S.log, S.n, S.first),
+    handCount = story.rows.length,
+    // each side's score after every hand, starting at 0
+    runningScores = story.ks.map(side =>
+      story.rows.reduce((totals, handRow) => [...totals, totals[totals.length - 1] + handRow.pts[side]], [0])
+    );
+  const bestScore = Math.max(...now.score),
+    leaders = sideNumbers().filter(side => now.score[side] === bestScore),
+    nextBest = Math.max(...now.score.filter(score => score < bestScore), 0),
+    pacerIsOn = pacerOn(),
+    pacerScores = [0];
+  // the pacer's score after every hand, from the points it was given at each one
+  if (pacerIsOn)
+    for (const tap of S.log)
+      if (tap.h) pacerScores.push(Math.min(GOAL, pacerScores[pacerScores.length - 1] + (tap.z || 0)));
+  while (pacerScores.length <= handCount) pacerScores.push(pacerScores[pacerScores.length - 1]);
+  // who leads and by how much, with the pacer counted in
+  const heading = !S.log.length
     ? 'New game'
-    : v.won === 2 && pzOn
+    : now.won === 2 && pacerIsOn
       ? `${pacerName()} wins`
-      : pzOn && v.pace > top
-        ? `${pacerName()} leads by ${v.pace - top}`
-        : lead.length > 1
-          ? `Tied at ${top}`
-          : pzOn && v.pace === top
-            ? `Level with ${pacerName().toLowerCase()} at ${top}`
-            : `${shortName(lead[0])} leads by ${top - Math.max(nx, pzOn ? v.pace : 0)}`;
-  const tiny = box.clientHeight < 130;
-  box.classList.toggle('tiny', tiny);
-  const W = Math.max(220, box.clientWidth - 24),
-    Ht = tiny ? Math.max(36, box.clientHeight - 30) : Math.max(90, box.clientHeight - 70),
-    X = i => 34 + (i * (W - 76)) / H,
-    Y = s => Ht - (tiny ? 6 : 24) - (Math.min(s, GOAL) * (Ht - (tiny ? 14 : 36))) / GOAL,
-    every = Math.ceil(H / 12),
-    col = p => `var(--q${p})`;
-  const ks2 = pzOn ? [0, 1, 2] : t.ks,
-    cm = pzOn ? [...cum, pc] : cum,
-    nm2 = q => (pzOn && q === 2 ? pacerName() : shortName(q));
-  let ends = ks2.map(p => ({ p, y: Y(cm[p][H]) })).sort((a, b) => a.y - b.y);
-  const gapY = tiny ? 13 : 19;
-  ends.forEach((e, i) => {
-    if (i && e.y < ends[i - 1].y + gapY) e.y = ends[i - 1].y + gapY;
+      : pacerIsOn && now.pace > bestScore
+        ? `${pacerName()} leads by ${now.pace - bestScore}`
+        : leaders.length > 1
+          ? `Tied at ${bestScore}`
+          : pacerIsOn && now.pace === bestScore
+            ? `Level with ${pacerName().toLowerCase()} at ${bestScore}`
+            : `${shortName(leaders[0])} leads by ${bestScore - Math.max(nextBest, pacerIsOn ? now.pace : 0)}`;
+  // with very little height only the lines and the end scores are kept
+  const isTiny = raceBox.clientHeight < 130;
+  raceBox.classList.toggle('tiny', isTiny);
+  const width = Math.max(220, raceBox.clientWidth - 24),
+    height = isTiny ? Math.max(36, raceBox.clientHeight - 30) : Math.max(90, raceBox.clientHeight - 70),
+    xOfHand = handsPlayed => 34 + (handsPlayed * (width - 76)) / handCount,
+    yOfScore = score =>
+      height - (isTiny ? 6 : 24) - (Math.min(score, GOAL) * (height - (isTiny ? 14 : 36))) / GOAL,
+    labelEvery = Math.ceil(handCount / 12),
+    sideColour = side => `var(--q${side})`;
+  const sidesShown = pacerIsOn ? [0, 1, 2] : story.ks,
+    scoresShown = pacerIsOn ? [...runningScores, pacerScores] : runningScores,
+    nameShown = side => (pacerIsOn && side === 2 ? pacerName() : shortName(side));
+  // the final score at the end of each line, moved apart where they would sit on top of each other
+  let endLabels = sidesShown
+    .map(side => ({ side, y: yOfScore(scoresShown[side][handCount]) }))
+    .sort((firstLabel, secondLabel) => firstLabel.y - secondLabel.y);
+  const labelGap = isTiny ? 13 : 19;
+  endLabels.forEach((endLabel, position) => {
+    if (position && endLabel.y < endLabels[position - 1].y + labelGap)
+      endLabel.y = endLabels[position - 1].y + labelGap;
   });
-  const over = Math.max(0, ends[ends.length - 1].y - (Ht - (tiny ? 8 : 20)));
-  ends.forEach(e => (e.y -= over));
-  box.innerHTML =
-    `<h2><span>${safeText(head)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${W} ${Ht}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${ks2.map(p => safeText(nm2(p)) + ' ' + cm[p].slice(1).join(', ')).join('; ')}">` +
-    (tiny ? [0, GOAL] : [0, 61, 91, GOAL])
+  const overflow = Math.max(0, endLabels[endLabels.length - 1].y - (height - (isTiny ? 8 : 20)));
+  endLabels.forEach(endLabel => (endLabel.y -= overflow));
+  raceBox.innerHTML =
+    `<h2><span>${safeText(heading)}</span><small>Tap for the board</small></h2><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Running score after each hand: ${sidesShown.map(side => safeText(nameShown(side)) + ' ' + scoresShown[side].slice(1).join(', ')).join('; ')}">` +
+    (isTiny ? [0, GOAL] : [0, 61, 91, GOAL])
       .map(
-        s =>
-          `<path d="M34 ${Y(s)}H${W - 42}" stroke="var(--line)"/><text x="28" y="${Y(s) + 4.5}" text-anchor="end">${s}</text>`
+        score =>
+          `<path d="M34 ${yOfScore(score)}H${width - 42}" stroke="var(--line)"/><text x="28" y="${yOfScore(score) + 4.5}" text-anchor="end">${score}</text>`
       )
       .join('') +
-    t.rows
-      .map((_, i) =>
-        tiny || ((i + 1) % every && H > 12)
+    story.rows
+      .map((_, handIndex) =>
+        isTiny || ((handIndex + 1) % labelEvery && handCount > 12)
           ? ''
-          : `<text x="${X(i + 1)}" y="${Ht - 5}" text-anchor="middle">${i + 1}</text>`
+          : `<text x="${xOfHand(handIndex + 1)}" y="${height - 5}" text-anchor="middle">${handIndex + 1}</text>`
       )
       .join('') +
-    ks2
+    sidesShown
       .map(
-        p =>
-          `<polyline points="${cm[p].map((s, i) => X(i).toFixed(1) + ',' + Y(s).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cm[p][H])}" r="6" fill="${col(p)}" stroke="var(--bg)" stroke-width="2"/>`
+        side =>
+          `<polyline points="${scoresShown[side].map((score, handsPlayed) => xOfHand(handsPlayed).toFixed(1) + ',' + yOfScore(score).toFixed(1)).join(' ')}" fill="none" stroke="${sideColour(side)}" stroke-width="3.5" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[side]}"/><circle cx="${xOfHand(handCount)}" cy="${yOfScore(scoresShown[side][handCount])}" r="6" fill="${sideColour(side)}" stroke="var(--bg)" stroke-width="2"/>`
       )
       .join('') +
-    ends
+    endLabels
       .map(
-        e => `<text x="${W - 30}" y="${e.y + 6}" style="font-size:${tiny ? 14 : 18}px">${cm[e.p][H]}</text>`
+        endLabel =>
+          `<text x="${width - 30}" y="${endLabel.y + 6}" style="font-size:${isTiny ? 14 : 18}px">${scoresShown[endLabel.side][handCount]}</text>`
       )
       .join('') +
     '</svg>' +
-    `<div class="key">${ks2.map(p => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${safeText(S.n === 4 ? `${shortName(p)}: ${sideName(p)}` : nm2(p))}</span>`).join('')}</div>`;
+    `<div class="key">${sidesShown.map(side => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${sideColour(side)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[side]}"/></svg>${safeText(S.n === 4 ? `${shortName(side)}: ${sideName(side)}` : nameShown(side))}</span>`).join('')}</div>`;
 }
-const showRaceView = on => {
-  $('race').hidden = !on;
-  $('raceB').setAttribute('aria-pressed', on);
-  $('raceB').setAttribute('aria-label', on ? 'Board view' : 'Race view');
+// turn the race view on or off, and say so on its button
+const showRaceView = show => {
+  $('race').hidden = !show;
+  $('raceB').setAttribute('aria-pressed', show);
+  $('raceB').setAttribute('aria-label', show ? 'Board view' : 'Race view');
   drawRaceView();
 };
 // What is behind the track: the backdrop, the pictures placed on it, the finish mark.
-function scatterPictures(W, H, small, gaps, inner, spots) {
-  // The same number of things on every screen size, each one placed only where it does not sit on top of another (a little overlap is allowed on the ground, for depth).
-  const c = theme().place,
-    hz = groundLine(),
-    q = repeatableRandom(41 + themeId().length * 53 + themeId().charCodeAt(0)),
-    o = [],
-    put = [],
-    m = Math.min(W, H) * (small ? 0.78 : 1),
-    sk = c.inSky || [],
-    u = c.oneOfAKind || [],
-    g = c.onGround || [];
-  const free = (x, y, rr, t) => put.every(e => Math.hypot(e[0] - x, e[1] - y) > (e[2] + rr) * t),
-    add = (k, x, y, z, f) => {
-      o.push([k, x, y, z, f]);
-      put.push([x, y, z * 0.42]);
+//
+// The board hands over where there is room, and the theme's row in 3-tables/themes.js says what goes there:
+//   spots   free places in the middle of the loop board, each with x, y and size. The first is the biggest
+//   gaps    the strips between the rows of the classic board: how many (count), how deep (size), and at(gap, share)
+//           for a point along one
+//   inner   the free space inside the loop: x0, y0, x1, y1
+// repeatableRandom gives the same numbers every time, so a theme looks the same each time the board is drawn.
+
+// the pictures a theme scatters: in the sky, one of a kind, and on the ground. small: there is less room, because
+// the middle also holds the distance to go
+function scatterPictures(width, height, small, gaps, inner, spots) {
+  // The same number of things on every screen size, each one placed only where it does not sit on top of another
+  // (a little overlap is allowed on the ground, for depth).
+  const placing = theme().place,
+    ground = groundLine(),
+    random = repeatableRandom(41 + themeId().length * 53 + themeId().charCodeAt(0)),
+    placed = [],
+    taken = [],
+    room = Math.min(width, height) * (small ? 0.78 : 1),
+    skyPictures = placing.inSky || [],
+    oneOfAKind = placing.oneOfAKind || [],
+    groundPictures = placing.onGround || [];
+  // placed: [picture, x, y, size, foot] for each picture, drawn from the back to the front by its foot.
+  // taken: [x, y, radius] of each place already used. closeness under 1 lets two pictures overlap a little
+  const isFree = (x, y, radius, closeness) =>
+      taken.every(other => Math.hypot(other[0] - x, other[1] - y) > (other[2] + radius) * closeness),
+    addPicture = (picture, x, y, size, foot) => {
+      placed.push([picture, x, y, size, foot]);
+      taken.push([x, y, size * 0.42]);
     };
-  const place = (k, z, gen, t) => {
-    for (let a = 0; a < 18; a++) {
-      const e = gen();
-      if (e && free(e[0], e[1], z * 0.42, t)) {
-        add(k, e[0], e[1], z, e[2]);
+  // try up to 18 spots for a picture and keep the first that is free. If none is, the picture is left out
+  const tryToPlace = (picture, size, pickSpot, closeness) => {
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const spot = pickSpot();
+      if (spot && isFree(spot[0], spot[1], size * 0.42, closeness)) {
+        addPicture(picture, spot[0], spot[1], size, spot[2]);
         return;
       }
     }
   };
-  const done = () =>
-    o
-      .sort((a, b) => a[4] - b[4])
-      .map(e => placePicture(e[0], e[1], e[2], e[3]))
+  const placedMarkup = () =>
+    placed
+      .sort((first, second) => first[4] - second[4])
+      .map(item => placePicture(item[0], item[1], item[2], item[3]))
       .join('');
-  if (themeId() !== 'classic') for (const e of spots || []) if (e.s >= 11) put.push([e.x, e.y, e.s * 0.45]);
-  sk.forEach((k, i) => {
-    let x, y, z;
+  // the centre pictures come first, so nothing is scattered on top of them
+  if (themeId() !== 'classic')
+    for (const centreSpot of spots || [])
+      if (centreSpot.size >= 11) taken.push([centreSpot.x, centreSpot.y, centreSpot.size * 0.45]);
+  // the sky: spread across the top, with the moon kept to the right
+  skyPictures.forEach((picture, index) => {
+    let x, y, size;
     if (inner) {
-      z = Math.min(m * 0.3, (inner.y1 - inner.y0) * 0.36) * (k === 'moon' ? 0.7 : 1);
+      size = Math.min(room * 0.3, (inner.y1 - inner.y0) * 0.36) * (picture === 'moon' ? 0.7 : 1);
       x =
-        inner.x0 + (inner.x1 - inner.x0) * (k === 'moon' ? 0.86 : (i + 0.5) / sk.length + (q() - 0.5) * 0.1);
-      y = inner.y0 + z * 0.52 + q() * 5;
+        inner.x0 +
+        (inner.x1 - inner.x0) *
+          (picture === 'moon' ? 0.86 : (index + 0.5) / skyPictures.length + (random() - 0.5) * 0.1);
+      y = inner.y0 + size * 0.52 + random() * 5;
     } else {
-      z = m * (k === 'moon' ? 0.2 : 0.3);
-      x = W * (k === 'moon' ? 0.84 : (i + 0.5) / sk.length + (q() - 0.5) * 0.16);
-      y = Math.min(hz ? hz * H - z * 0.6 : H * 0.3, z * 0.5 + 4 + q() * H * 0.12);
+      size = room * (picture === 'moon' ? 0.2 : 0.3);
+      x = width * (picture === 'moon' ? 0.84 : (index + 0.5) / skyPictures.length + (random() - 0.5) * 0.16);
+      y = Math.min(
+        ground ? ground * height - size * 0.6 : height * 0.3,
+        size * 0.5 + 4 + random() * height * 0.12
+      );
     }
-    if (free(x, y, z * 0.42, 0.9)) add(k, x, y, z, 0);
+    if (isFree(x, y, size * 0.42, 0.9)) addPicture(picture, x, y, size, 0);
   });
-  if (gaps && !hz && g.length) {
-    const pc = W < 340 ? 2 : 3,
-      z = Math.max(18, Math.min(gaps.size * 1.55, m * 0.26));
-    for (let gi = 0; gi < gaps.n; gi++)
-      for (let j = 0; j < pc; j++)
-        place(
-          g[(gi * pc + j) % g.length],
-          z,
+  // the classic board with no ground line: two or three pictures in each strip between the rows
+  if (gaps && !ground && groundPictures.length) {
+    const perGap = width < 340 ? 2 : 3,
+      size = Math.max(18, Math.min(gaps.size * 1.55, room * 0.26));
+    for (let gapIndex = 0; gapIndex < gaps.count; gapIndex++)
+      for (let pictureIndex = 0; pictureIndex < perGap; pictureIndex++)
+        tryToPlace(
+          groundPictures[(gapIndex * perGap + pictureIndex) % groundPictures.length],
+          size,
           () => {
-            const e = gaps.at(gi, 0.06 + q() * 0.88);
-            return [e[0], e[1], e[1]];
+            const point = gaps.at(gapIndex, 0.06 + random() * 0.88);
+            return [point[0], point[1], point[1]];
           },
           1.25
         );
-    return done();
+    return placedMarkup();
   }
+  // the loop, when its pictures are spread over the ground inside it: bigger towards the front, with the very middle
+  // kept clear for the theme's middle picture
   if (inner && spreadOnLoop()) {
-    const iw = inner.x1 - inner.x0,
-      g0 = hz * H,
-      g1 = inner.y1 + 6,
-      zb = Math.min((inner.y1 - inner.y0) * 0.5, iw * 0.2),
-      nu = Math.min(u.length, 2);
-    if (c.middle) {
-      const z = zb * 1.25,
-        f = g0 + (g1 - g0) * 0.62;
-      add(c.middle, inner.x0 + iw * 0.44, f - z * 0.46, z, f);
+    const innerWidth = inner.x1 - inner.x0,
+      groundTop = ground * height,
+      groundBottom = inner.y1 + 6,
+      baseSize = Math.min((inner.y1 - inner.y0) * 0.5, innerWidth * 0.2),
+      oneOfAKindCount = Math.min(oneOfAKind.length, 2);
+    if (placing.middle) {
+      const size = baseSize * 1.25,
+        foot = groundTop + (groundBottom - groundTop) * 0.62;
+      addPicture(placing.middle, inner.x0 + innerWidth * 0.44, foot - size * 0.46, size, foot);
     }
-    for (let i = 0; i < (c.middle ? 7 : 8); i++) {
-      const isU = i < nu,
-        k = isU ? u[i] : g[(i - nu) % g.length],
-        d = isU ? 0.85 + q() * 0.15 : q() * 0.7,
-        z = zb * (0.5 + d * 0.5);
-      place(
-        k,
-        z,
+    for (let index = 0; index < (placing.middle ? 7 : 8); index++) {
+      const isOneOfAKind = index < oneOfAKindCount,
+        picture = isOneOfAKind
+          ? oneOfAKind[index]
+          : groundPictures[(index - oneOfAKindCount) % groundPictures.length],
+        depth = isOneOfAKind ? 0.85 + random() * 0.15 : random() * 0.7,
+        size = baseSize * (0.5 + depth * 0.5);
+      tryToPlace(
+        picture,
+        size,
         () => {
-          const fx = isU ? (i ? 0.7 + q() * 0.2 : 0.1 + q() * 0.2) : 0.04 + q() * 0.92;
-          if (z > zb * 0.7 && Math.abs(fx - 0.5) < 0.1) return null;
-          const f = g0 + (g1 - g0) * (0.12 + (isU ? d : q() * 0.7) * 0.88);
-          return [inner.x0 + iw * fx, f - z * 0.46, f];
+          const acrossShare = isOneOfAKind
+            ? index
+              ? 0.7 + random() * 0.2
+              : 0.1 + random() * 0.2
+            : 0.04 + random() * 0.92;
+          if (size > baseSize * 0.7 && Math.abs(acrossShare - 0.5) < 0.1) return null;
+          const foot =
+            groundTop + (groundBottom - groundTop) * (0.12 + (isOneOfAKind ? depth : random() * 0.7) * 0.88);
+          return [inner.x0 + innerWidth * acrossShare, foot - size * 0.46, foot];
         },
         0.92
       );
     }
-    return done();
+    return placedMarkup();
   }
-  if (hz) {
-    for (let i = 0; i < 8; i++) {
-      const isU = i < u.length,
-        k = isU ? u[i] : g[(i - u.length) % g.length];
-      if (small && isU && theme().centrePictures.includes(k)) continue;
-      const d0 = isU ? 0.25 + q() * 0.3 : q(),
-        z = m * (0.17 + d0 * 0.15) * (isU ? 1.25 : 1);
-      place(
-        k,
-        z,
+  // any other board with a ground line: up to eight pictures on the ground, bigger towards the front
+  if (ground) {
+    for (let index = 0; index < 8; index++) {
+      const isOneOfAKind = index < oneOfAKind.length,
+        picture = isOneOfAKind
+          ? oneOfAKind[index]
+          : groundPictures[(index - oneOfAKind.length) % groundPictures.length];
+      if (small && isOneOfAKind && theme().centrePictures.includes(picture)) continue;
+      const fixedDepth = isOneOfAKind ? 0.25 + random() * 0.3 : random(),
+        size = room * (0.17 + fixedDepth * 0.15) * (isOneOfAKind ? 1.25 : 1);
+      tryToPlace(
+        picture,
+        size,
         () => {
-          const d = isU ? d0 : q(),
-            f = Math.min(H + 6, H * (hz + (1 - hz) * (0.15 + d * 0.85)));
-          return [W * (isU ? 0.15 + q() * 0.7 : q()), f - z * 0.46, f];
+          const depth = isOneOfAKind ? fixedDepth : random(),
+            foot = Math.min(height + 6, height * (ground + (1 - ground) * (0.15 + depth * 0.85)));
+          return [width * (isOneOfAKind ? 0.15 + random() * 0.7 : random()), foot - size * 0.46, foot];
         },
         0.86
       );
     }
-    return done();
+    return placedMarkup();
   }
-  for (let i = 0; i < (inner ? 6 : 10) && g.length; i++) {
-    const z = m * (0.15 + q() * 0.1);
-    place(
-      g[i % g.length],
-      z,
+  // no ground line: pictures anywhere in the free space
+  for (let index = 0; index < (inner ? 6 : 10) && groundPictures.length; index++) {
+    const size = room * (0.15 + random() * 0.1);
+    tryToPlace(
+      groundPictures[index % groundPictures.length],
+      size,
       () => {
-        const x = inner ? inner.x0 + q() * (inner.x1 - inner.x0) : q() * W,
-          y = inner ? inner.y0 + z * 0.4 + q() * (inner.y1 - inner.y0 - z * 0.8) : H * (0.1 + q() * 0.84);
-        return [x, y, y + z / 2];
+        const x = inner ? inner.x0 + random() * (inner.x1 - inner.x0) : random() * width,
+          y = inner
+            ? inner.y0 + size * 0.4 + random() * (inner.y1 - inner.y0 - size * 0.8)
+            : height * (0.1 + random() * 0.84);
+        return [x, y, y + size / 2];
       },
       1.1
     );
   }
-  return done();
+  return placedMarkup();
 }
 
-const repeatableRandom = x => () => (x = (x * 16807) % 2147483647) / 2147483647;
-function drawBackdrop(W, H) {
-  const t = theme(),
+// numbers from 0 to 1 that look random but are the same every time for the same seed
+const repeatableRandom = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// the sky and what is painted behind everything: the theme's two sky colours, then its own drawing
+function drawBackdrop(width, height) {
+  const themeRow = theme(),
     id = themeId(),
-    q = repeatableRandom(7 + id.length * 31),
-    n = (a, b = 0) => (b + q() * a).toFixed(0);
-  const dots = (c, col, r, ym = 1) =>
-    `<g fill="${col}">${Array.from({ length: c }, () => `<circle cx="${n(W)}" cy="${n(H * ym)}" r="${(r * (0.6 + q() * 0.8)).toFixed(1)}" opacity="${(0.35 + q() * 0.6).toFixed(2)}"/>`).join('')}</g>`;
-  const ridge = (y, amp, c, col) => {
-    let D = `M0 ${H}V${y.toFixed(0)}`;
-    for (let i = 1; i <= c; i++)
-      D += `L${((W * (i - 0.5)) / c).toFixed(0)} ${(y - amp * (0.45 + q() * 0.55)).toFixed(0)}L${((W * i) / c).toFixed(0)} ${(y - amp * q() * 0.3).toFixed(0)}`;
-    return `<path d="${D}V${H}Z" fill="${col}"/>`;
+    random = repeatableRandom(7 + id.length * 31),
+    whole = (range, from = 0) => (from + random() * range).toFixed(0);
+  // the brushes every theme's drawing can use
+  const dots = (count, colour, radius, heightShare = 1) =>
+    `<g fill="${colour}">${Array.from({ length: count }, () => `<circle cx="${whole(width)}" cy="${whole(height * heightShare)}" r="${(radius * (0.6 + random() * 0.8)).toFixed(1)}" opacity="${(0.35 + random() * 0.6).toFixed(2)}"/>`).join('')}</g>`;
+  const ridge = (y, peakHeight, peaks, colour) => {
+    let pathText = `M0 ${height}V${y.toFixed(0)}`;
+    for (let peak = 1; peak <= peaks; peak++)
+      pathText += `L${((width * (peak - 0.5)) / peaks).toFixed(0)} ${(y - peakHeight * (0.45 + random() * 0.55)).toFixed(0)}L${((width * peak) / peaks).toFixed(0)} ${(y - peakHeight * random() * 0.3).toFixed(0)}`;
+    return `<path d="${pathText}V${height}Z" fill="${colour}"/>`;
   };
-  const pines = (c, col, sc) =>
-    Array.from({ length: c }, () => [+n(W), +n(H * 0.8, H * 0.25), sc * (0.7 + q() * 0.7)])
-      .sort((a, b) => a[1] - b[1])
+  const pines = (count, colour, scale) =>
+    Array.from({ length: count }, () => [
+      +whole(width),
+      +whole(height * 0.8, height * 0.25),
+      scale * (0.7 + random() * 0.7)
+    ])
+      .sort((firstTree, secondTree) => firstTree[1] - secondTree[1])
       .map(
-        ([x, y, z]) =>
-          `<path d="M${x} ${y - 22 * z}l${7 * z} ${13 * z}h${-3 * z}l${5 * z} ${9 * z}H${x - 9 * z}l${5 * z} ${-9 * z}h${-3 * z}Z" fill="${col}"/>`
+        ([x, y, size]) =>
+          `<path d="M${x} ${y - 22 * size}l${7 * size} ${13 * size}h${-3 * size}l${5 * size} ${9 * size}H${x - 9 * size}l${5 * size} ${-9 * size}h${-3 * size}Z" fill="${colour}"/>`
       )
       .join('');
-  let o = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/>`;
-  const draw = BACKDROPS[id];
-  if (draw) o += draw({ W, H, q, n, dots, ridge, pines }); // each theme's own drawing is in backdrops.js
-  return o;
+  let drawing = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${themeRow.sky[0]}"/><stop offset="1" stop-color="${themeRow.sky[1]}"/></linearGradient></defs><rect width="${width}" height="${height}" fill="url(#sk)"/>`;
+  const drawTheme = BACKDROPS[id];
+  if (drawTheme) drawing += drawTheme({ width, height, random, whole, dots, ridge, pines }); // each theme's own drawing is in backdrops.js
+  return drawing;
 }
-const placePicture = (k, x, y, z) =>
-  `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z / 100).toFixed(3)})">${PICTURES[k]}</g>`;
-// spots: where there is free space for props on this board shape; the first is the biggest
-const drawScenery = (W, H, spots, txt, gaps, inner) => {
+// a picture from the picture table, centred on a point. The pictures are drawn 100 across, so size 50 is half size
+const placePicture = (picture, x, y, size) =>
+  `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 100).toFixed(3)})">${PICTURES[picture]}</g>`;
+// everything under the track, as one group: the backdrop, the scattered pictures, the theme's centre pictures in the
+// free spots, and the words for the distance to go
+const drawScenery = (width, height, spots, distanceText, gaps, inner) => {
   if (!sceneryOn()) return '';
-  const ps = theme().centrePictures;
-  return `<g id="under">${drawBackdrop(W, H)}${scatterPictures(W, H, !!txt, gaps, inner, spots)}${(themeId() === 'classic' ? [] : spots).map((q, i) => (q.s < 11 ? '' : placePicture(ps[i % ps.length], q.x, q.y, q.s))).join('')}${txt && theme().showsDistance ? `<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>` : ''}</g>`;
+  const centrePictures = theme().centrePictures;
+  return `<g id="under">${drawBackdrop(width, height)}${scatterPictures(width, height, !!distanceText, gaps, inner, spots)}${(themeId() === 'classic' ? [] : spots).map((spot, index) => (spot.size < 11 ? '' : placePicture(centrePictures[index % centrePictures.length], spot.x, spot.y, spot.size))).join('')}${distanceText && theme().showsDistance ? `<text id="heroT" x="${distanceText.x}" y="${distanceText.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>` : ''}</g>`;
 };
-const finishMark = (fin, u, w) => {
+// the theme's mark at the finish: a flag on a pole, a chequered line across the tracks, or nothing
+const finishMark = (finish, nearEnd, farEnd) => {
   if (!sceneryOn()) return '';
   const mark = theme().finish,
-    F = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+    fixed = point => point[0].toFixed(1) + ' ' + point[1].toFixed(1);
   if (mark === 'flag')
-    return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1] - 24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
+    return `<path d="M${fixed(finish)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${finish[0].toFixed(1)} ${(finish[1] - 24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
   if (mark === 'line')
-    return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
+    return `<path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="#fff" stroke-width="7"/><path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;
   return '';
 };
 // The scorecard: the race, points by hand, where the points came from.
-function scorecardMarkup(log, n, first) {
-  const t = gameStory(log, n, first),
-    nm = p => (n === 4 ? sideColourNames()[p] : playerName(p)),
-    cum = t.ks.map(p => t.rows.reduce((a, q) => [...a, a[a.length - 1] + q.pts[p]], [0])),
-    H = t.rows.length;
-  if (!t.best) return '<p>Your scores will fill in here as you play.</p>';
-  const W = 360,
-    X = i => 30 + (i * (W - 66)) / H,
-    Y = v => 150 - (Math.min(v, GOAL) * 136) / GOAL,
-    every = Math.ceil(H / 12),
-    col = p => `var(--q${p})`;
-  let ends = t.ks.map(p => ({ p, y: Y(cum[p][H]) })).sort((a, b) => a.y - b.y);
-  ends.forEach((e, i) => {
-    if (i && e.y < ends[i - 1].y + 15) e.y = ends[i - 1].y + 15;
+//
+// It is given a game's taps, so it draws a finished game as well as the one in play. All its numbers come from
+// gameStory in 4-model/scorecard.js. That file says what story.rows, .ks, .src, .best and the rest hold.
+function scorecardMarkup(log, playerCount, firstDealer) {
+  const story = gameStory(log, playerCount, firstDealer),
+    nameOf = side => (playerCount === 4 ? sideColourNames()[side] : playerName(side)),
+    // each side's score after every hand, starting at 0
+    runningScores = story.ks.map(side =>
+      story.rows.reduce((totals, handRow) => [...totals, totals[totals.length - 1] + handRow.pts[side]], [0])
+    ),
+    handCount = story.rows.length;
+  if (!story.best) return '<p>Your scores will fill in here as you play.</p>';
+  const width = 360,
+    xOfHand = handsPlayed => 30 + (handsPlayed * (width - 66)) / handCount,
+    yOfScore = score => 150 - (Math.min(score, GOAL) * 136) / GOAL,
+    labelEvery = Math.ceil(handCount / 12),
+    sideColour = side => `var(--q${side})`;
+  // the final score at the end of each line. Labels that would sit on top of each other are moved apart, then all of
+  // them are moved up if the last one would fall off the bottom
+  let endLabels = story.ks
+    .map(side => ({ side, y: yOfScore(runningScores[side][handCount]) }))
+    .sort((firstLabel, secondLabel) => firstLabel.y - secondLabel.y);
+  endLabels.forEach((endLabel, position) => {
+    if (position && endLabel.y < endLabels[position - 1].y + 15) endLabel.y = endLabels[position - 1].y + 15;
   });
-  const over = Math.max(0, ends[ends.length - 1].y - 152);
-  ends.forEach(e => (e.y -= over));
-  const race =
-    `<svg class="race" viewBox="0 0 ${W} 174" role="img" aria-label="Running score after each hand: ${t.ks.map(p => safeText(nm(p)) + ' ' + cum[p].slice(1).join(', ')).join('; ')}">` +
+  const overflow = Math.max(0, endLabels[endLabels.length - 1].y - 152);
+  endLabels.forEach(endLabel => (endLabel.y -= overflow));
+  // the race: grid lines, a hand number under every hand (or every few, past 12), a line per side, the end labels
+  const raceChart =
+    `<svg class="race" viewBox="0 0 ${width} 174" role="img" aria-label="Running score after each hand: ${story.ks.map(side => safeText(nameOf(side)) + ' ' + runningScores[side].slice(1).join(', ')).join('; ')}">` +
     [0, 60, 90, GOAL]
       .map(
-        v =>
-          `<path d="M30 ${Y(v)}H${W - 36}" stroke="var(--line)"/><text x="24" y="${Y(v) + 4.5}" text-anchor="end">${v}</text>`
+        score =>
+          `<path d="M30 ${yOfScore(score)}H${width - 36}" stroke="var(--line)"/><text x="24" y="${yOfScore(score) + 4.5}" text-anchor="end">${score}</text>`
       )
       .join('') +
-    t.rows
-      .map((_, i) =>
-        (i + 1) % every && H > 12 ? '' : `<text x="${X(i + 1)}" y="170" text-anchor="middle">${i + 1}</text>`
+    story.rows
+      .map((_, handIndex) =>
+        (handIndex + 1) % labelEvery && handCount > 12
+          ? ''
+          : `<text x="${xOfHand(handIndex + 1)}" y="170" text-anchor="middle">${handIndex + 1}</text>`
       )
       .join('') +
-    t.ks
+    story.ks
       .map(
-        p =>
-          `<polyline points="${cum[p].map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cum[p][H])}" r="5" fill="${col(p)}" stroke="var(--card)" stroke-width="2"/>`
+        side =>
+          `<polyline points="${runningScores[side].map((score, handsPlayed) => xOfHand(handsPlayed).toFixed(1) + ',' + yOfScore(score).toFixed(1)).join(' ')}" fill="none" stroke="${sideColour(side)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[side]}"/><circle cx="${xOfHand(handCount)}" cy="${yOfScore(runningScores[side][handCount])}" r="5" fill="${sideColour(side)}" stroke="var(--card)" stroke-width="2"/>`
       )
       .join('') +
-    ends.map(e => `<text x="${W - 26}" y="${e.y + 4.5}">${cum[e.p][H]}</text>`).join('') +
+    endLabels
+      .map(
+        endLabel =>
+          `<text x="${width - 26}" y="${endLabel.y + 4.5}">${runningScores[endLabel.side][handCount]}</text>`
+      )
+      .join('') +
     '</svg>';
-  const key = `<div class="key">${t.ks.map(p => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${safeText(n === 4 ? `${nm(p)}: ${sideName(p)}` : nm(p))}</span>`).join('')}</div>`;
-  const top = Math.max(...t.rows.flatMap(q => q.pts), 1),
-    sd = i => (n === 4 ? i % 2 : i);
-  const lastR = t.rows.reduce((a, q, i) => (q.ent.some(x => x.length) ? i : a), -1),
-    ORD = ['Cut', 'Play', 'Hand', 'Crib', 'Entered'];
-  const detail = q =>
-    t.ks
-      .map(p => {
-        const by = {};
-        for (const [l, v] of q.ent[p]) (by[l] = by[l] || []).push(v);
-        const ls = ORD.filter(l => by[l]);
-        return `<div>${ls.length ? ls.map(l => `<p><small>${l}</small> ${by[l].length > 1 ? by[l].join(' + ') + ' = ' : ''}<b>${by[l].reduce((a, b) => a + b, 0)}</b></p>`).join('') : '<p><small>No points</small></p>'}</div>`;
+  // which line is whose. The dashes differ as well as the colours
+  const chartKey = `<div class="key">${story.ks.map(side => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${sideColour(side)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[side]}"/></svg>${safeText(playerCount === 4 ? `${nameOf(side)}: ${sideName(side)}` : nameOf(side))}</span>`).join('')}</div>`;
+  // points by hand: one bar per side per hand, as long as its share of the most scored in any hand. The dealer's bar
+  // carries the cards icon. Tapping a hand opens every score entered in it, and the last hand played starts open
+  const mostInAHand = Math.max(...story.rows.flatMap(handRow => handRow.pts), 1),
+    dealerSide = seat => (playerCount === 4 ? seat % 2 : seat);
+  const lastHandWithTaps = story.rows.reduce(
+      (lastSoFar, handRow, handIndex) =>
+        handRow.ent.some(entries => entries.length) ? handIndex : lastSoFar,
+      -1
+    ),
+    kindOrder = ['Cut', 'Play', 'Hand', 'Crib', 'Entered'];
+  // every score a side entered in one hand, grouped by kind: 4 + 2 = 6
+  const handDetail = handRow =>
+    story.ks
+      .map(side => {
+        const byKind = {};
+        for (const [kind, pointsScored] of handRow.ent[side])
+          (byKind[kind] = byKind[kind] || []).push(pointsScored);
+        const kindsShown = kindOrder.filter(kind => byKind[kind]);
+        return `<div>${kindsShown.length ? kindsShown.map(kind => `<p><small>${kind}</small> ${byKind[kind].length > 1 ? byKind[kind].join(' + ') + ' = ' : ''}<b>${byKind[kind].reduce((sum, points) => sum + points, 0)}</b></p>`).join('') : '<p><small>No points</small></p>'}</div>`;
       })
       .join('');
-  const bars = `<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${t.ks.length}"><span></span>${t.ks.map(p => `<b>${safeText(nm(p))}</b>`).join('')}${t.rows.map((q, i) => `<button class="hn" data-row="${i}" aria-expanded="${i === lastR}" aria-label="Hand ${i + 1}, show each score">${i + 1}</button>` + q.pts.map((v, p) => `<div data-row="${i}" class="${t.win[i] === p ? 'w' : ''}"><i style="width:calc((100% - ${t.ks.length === 3 ? 42 : 50}px)*${v / top});background:${col(p)}"></i><span>${v}</span>${sd(q.dealer) === p ? CARDS_ICON : ''}</div>`).join('') + `<div class="hd" id="hd${i}"${i === lastR ? '' : ' hidden'}><span></span>${detail(q)}</div>`).join('')}</div>`;
-  const known = t.src.reduce((a, x) => a + x.play + x.hands + x.crib, 0),
-    all = t.tot.reduce((a, b) => a + b, 0);
-  const from =
-    known * 2 < all
+  const handBars = `<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${story.ks.length}"><span></span>${story.ks.map(side => `<b>${safeText(nameOf(side))}</b>`).join('')}${story.rows.map((handRow, handIndex) => `<button class="hn" data-row="${handIndex}" aria-expanded="${handIndex === lastHandWithTaps}" aria-label="Hand ${handIndex + 1}, show each score">${handIndex + 1}</button>` + handRow.pts.map((pointsScored, side) => `<div data-row="${handIndex}" class="${story.win[handIndex] === side ? 'w' : ''}"><i style="width:calc((100% - ${story.ks.length === 3 ? 42 : 50}px)*${pointsScored / mostInAHand});background:${sideColour(side)}"></i><span>${pointsScored}</span>${dealerSide(handRow.dealer) === side ? CARDS_ICON : ''}</div>`).join('') + `<div class="hd" id="hd${handIndex}"${handIndex === lastHandWithTaps ? '' : ' hidden'}><span></span>${handDetail(handRow)}</div>`).join('')}</div>`;
+  // where the points came from. It needs the guide on: with under half the points marked as play, hands or crib it
+  // says so instead
+  const knownPoints = story.src.reduce(
+      (sum, sideSources) => sum + sideSources.play + sideSources.hands + sideSources.crib,
+      0
+    ),
+    allPoints = story.tot.reduce((sum, points) => sum + points, 0);
+  const pointSources =
+    knownPoints * 2 < allPoints
       ? '<p>Keep the guide on to see points from play, hands and crib.</p>'
-      : t.ks
-          .map(p => {
-            const q = t.src[p],
+      : story.ks
+          .map(side => {
+            const sources = story.src[side],
               parts = [
-                ['Play', q.play],
-                ['hands', q.hands],
-                ['crib', q.crib],
-                ['other', q.other]
-              ].filter((x, i) => i < 3 || x[1]);
-            return `<div><b>${safeText(nm(p))}</b><div class="mk">${parts.map(x => `<i style="flex:${x[1] || 0.001};background:${col(p)}"></i>`).join('')}</div><p>${parts.map(x => x.join(' ')).join(', ')}</p></div>`;
+                ['Play', sources.play],
+                ['hands', sources.hands],
+                ['crib', sources.crib],
+                ['other', sources.other]
+              ].filter((part, partIndex) => partIndex < 3 || part[1]);
+            return `<div><b>${safeText(nameOf(side))}</b><div class="mk">${parts.map(part => `<i style="flex:${part[1] || 0.001};background:${sideColour(side)}"></i>`).join('')}</div><p>${parts.map(part => part.join(' ')).join(', ')}</p></div>`;
           })
           .join('');
-  const b = t.best,
+  // the facts under the bars. A streak or a lead is only listed when there was one
+  const best = story.best,
     facts = [
       [
-        b.kind === 'hands' ? 'Best hand' : b.kind === 'crib' ? 'Best crib' : 'Biggest score',
-        `${nm(b.p)}, ${b.n} points`
+        best.kind === 'hands' ? 'Best hand' : best.kind === 'crib' ? 'Best crib' : 'Biggest score',
+        `${nameOf(best.p)}, ${best.n} points`
       ],
-      t.streak.c > 1 && ['Longest streak', `${nm(t.streak.p)}, ${t.streak.c} hands`],
-      t.gap.n && ['Biggest lead', `${nm(t.gap.p)}, by ${t.gap.n}`],
-      ['Lead changes', t.swaps]
+      story.streak.c > 1 && ['Longest streak', `${nameOf(story.streak.p)}, ${story.streak.c} hands`],
+      story.gap.n && ['Biggest lead', `${nameOf(story.gap.p)}, by ${story.gap.n}`],
+      ['Lead changes', story.swaps]
     ].filter(Boolean);
-  return `<section><h3>The race</h3>${race}${key}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${bars}<dl class="facts">${facts.map(([a, c]) => `<dt>${a}</dt><dd>${safeText(c)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${from}</section>`;
+  return `<section><h3>The race</h3>${raceChart}${chartKey}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${handBars}<dl class="facts">${facts.map(([label, value]) => `<dt>${label}</dt><dd>${safeText(value)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${pointSources}</section>`;
 }
 // The skunk: its drawing, its waves and its warnings.
 // It waves when a peg passes a skunk line, warns a player who is in danger, and turns up at the end with a stink cloud
@@ -3816,7 +3923,7 @@ $('cgPad').addEventListener('click',e=>{e.stopPropagation();if(e.target===$('cgP
   cgPadV=k==='b'?cgPadV.slice(0,-1):(cgPadV+k).slice(0,2);if(+cgPadV>29)cgPadV='29';$('cgPadN').textContent=cgPadV||'0'});
 // The version, installing as an app, and checking for an update.
 // ---- install as an app (only on the hosted page, where the manifest and offline worker live) ----
-const BUILD='2026-12-28 l';
+const BUILD='2026-12-28 m';
 {const host=location.hostname,live=host.endsWith('github.io')||host==='localhost'||host==='127.0.0.1',alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let ask=null;const b=$('inst'),p=$('instP'),say=t=>{p.textContent=t;p.hidden=!t};
   // the page is one file, so the newest version is whatever the site serves now; the game and settings live in this browser and are untouched by a reload

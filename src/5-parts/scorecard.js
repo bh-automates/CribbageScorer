@@ -1,83 +1,116 @@
 // The scorecard: the race, points by hand, where the points came from.
-function scorecardMarkup(log, n, first) {
-  const t = gameStory(log, n, first),
-    nm = p => (n === 4 ? sideColourNames()[p] : playerName(p)),
-    cum = t.ks.map(p => t.rows.reduce((a, q) => [...a, a[a.length - 1] + q.pts[p]], [0])),
-    H = t.rows.length;
-  if (!t.best) return '<p>Your scores will fill in here as you play.</p>';
-  const W = 360,
-    X = i => 30 + (i * (W - 66)) / H,
-    Y = v => 150 - (Math.min(v, GOAL) * 136) / GOAL,
-    every = Math.ceil(H / 12),
-    col = p => `var(--q${p})`;
-  let ends = t.ks.map(p => ({ p, y: Y(cum[p][H]) })).sort((a, b) => a.y - b.y);
-  ends.forEach((e, i) => {
-    if (i && e.y < ends[i - 1].y + 15) e.y = ends[i - 1].y + 15;
+//
+// It is given a game's taps, so it draws a finished game as well as the one in play. All its numbers come from
+// gameStory in 4-model/scorecard.js. That file says what story.rows, .ks, .src, .best and the rest hold.
+function scorecardMarkup(log, playerCount, firstDealer) {
+  const story = gameStory(log, playerCount, firstDealer),
+    nameOf = side => (playerCount === 4 ? sideColourNames()[side] : playerName(side)),
+    // each side's score after every hand, starting at 0
+    runningScores = story.ks.map(side =>
+      story.rows.reduce((totals, handRow) => [...totals, totals[totals.length - 1] + handRow.pts[side]], [0])
+    ),
+    handCount = story.rows.length;
+  if (!story.best) return '<p>Your scores will fill in here as you play.</p>';
+  const width = 360,
+    xOfHand = handsPlayed => 30 + (handsPlayed * (width - 66)) / handCount,
+    yOfScore = score => 150 - (Math.min(score, GOAL) * 136) / GOAL,
+    labelEvery = Math.ceil(handCount / 12),
+    sideColour = side => `var(--q${side})`;
+  // the final score at the end of each line. Labels that would sit on top of each other are moved apart, then all of
+  // them are moved up if the last one would fall off the bottom
+  let endLabels = story.ks
+    .map(side => ({ side, y: yOfScore(runningScores[side][handCount]) }))
+    .sort((firstLabel, secondLabel) => firstLabel.y - secondLabel.y);
+  endLabels.forEach((endLabel, position) => {
+    if (position && endLabel.y < endLabels[position - 1].y + 15) endLabel.y = endLabels[position - 1].y + 15;
   });
-  const over = Math.max(0, ends[ends.length - 1].y - 152);
-  ends.forEach(e => (e.y -= over));
-  const race =
-    `<svg class="race" viewBox="0 0 ${W} 174" role="img" aria-label="Running score after each hand: ${t.ks.map(p => safeText(nm(p)) + ' ' + cum[p].slice(1).join(', ')).join('; ')}">` +
+  const overflow = Math.max(0, endLabels[endLabels.length - 1].y - 152);
+  endLabels.forEach(endLabel => (endLabel.y -= overflow));
+  // the race: grid lines, a hand number under every hand (or every few, past 12), a line per side, the end labels
+  const raceChart =
+    `<svg class="race" viewBox="0 0 ${width} 174" role="img" aria-label="Running score after each hand: ${story.ks.map(side => safeText(nameOf(side)) + ' ' + runningScores[side].slice(1).join(', ')).join('; ')}">` +
     [0, 60, 90, GOAL]
       .map(
-        v =>
-          `<path d="M30 ${Y(v)}H${W - 36}" stroke="var(--line)"/><text x="24" y="${Y(v) + 4.5}" text-anchor="end">${v}</text>`
+        score =>
+          `<path d="M30 ${yOfScore(score)}H${width - 36}" stroke="var(--line)"/><text x="24" y="${yOfScore(score) + 4.5}" text-anchor="end">${score}</text>`
       )
       .join('') +
-    t.rows
-      .map((_, i) =>
-        (i + 1) % every && H > 12 ? '' : `<text x="${X(i + 1)}" y="170" text-anchor="middle">${i + 1}</text>`
+    story.rows
+      .map((_, handIndex) =>
+        (handIndex + 1) % labelEvery && handCount > 12
+          ? ''
+          : `<text x="${xOfHand(handIndex + 1)}" y="170" text-anchor="middle">${handIndex + 1}</text>`
       )
       .join('') +
-    t.ks
+    story.ks
       .map(
-        p =>
-          `<polyline points="${cum[p].map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${col(p)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[p]}"/><circle cx="${X(H)}" cy="${Y(cum[p][H])}" r="5" fill="${col(p)}" stroke="var(--card)" stroke-width="2"/>`
+        side =>
+          `<polyline points="${runningScores[side].map((score, handsPlayed) => xOfHand(handsPlayed).toFixed(1) + ',' + yOfScore(score).toFixed(1)).join(' ')}" fill="none" stroke="${sideColour(side)}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${SIDE_DASHES[side]}"/><circle cx="${xOfHand(handCount)}" cy="${yOfScore(runningScores[side][handCount])}" r="5" fill="${sideColour(side)}" stroke="var(--card)" stroke-width="2"/>`
       )
       .join('') +
-    ends.map(e => `<text x="${W - 26}" y="${e.y + 4.5}">${cum[e.p][H]}</text>`).join('') +
+    endLabels
+      .map(
+        endLabel =>
+          `<text x="${width - 26}" y="${endLabel.y + 4.5}">${runningScores[endLabel.side][handCount]}</text>`
+      )
+      .join('') +
     '</svg>';
-  const key = `<div class="key">${t.ks.map(p => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${col(p)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[p]}"/></svg>${safeText(n === 4 ? `${nm(p)}: ${sideName(p)}` : nm(p))}</span>`).join('')}</div>`;
-  const top = Math.max(...t.rows.flatMap(q => q.pts), 1),
-    sd = i => (n === 4 ? i % 2 : i);
-  const lastR = t.rows.reduce((a, q, i) => (q.ent.some(x => x.length) ? i : a), -1),
-    ORD = ['Cut', 'Play', 'Hand', 'Crib', 'Entered'];
-  const detail = q =>
-    t.ks
-      .map(p => {
-        const by = {};
-        for (const [l, v] of q.ent[p]) (by[l] = by[l] || []).push(v);
-        const ls = ORD.filter(l => by[l]);
-        return `<div>${ls.length ? ls.map(l => `<p><small>${l}</small> ${by[l].length > 1 ? by[l].join(' + ') + ' = ' : ''}<b>${by[l].reduce((a, b) => a + b, 0)}</b></p>`).join('') : '<p><small>No points</small></p>'}</div>`;
+  // which line is whose. The dashes differ as well as the colours
+  const chartKey = `<div class="key">${story.ks.map(side => `<span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M0 3H26" stroke="${sideColour(side)}" stroke-width="4" stroke-dasharray="${SIDE_DASHES[side]}"/></svg>${safeText(playerCount === 4 ? `${nameOf(side)}: ${sideName(side)}` : nameOf(side))}</span>`).join('')}</div>`;
+  // points by hand: one bar per side per hand, as long as its share of the most scored in any hand. The dealer's bar
+  // carries the cards icon. Tapping a hand opens every score entered in it, and the last hand played starts open
+  const mostInAHand = Math.max(...story.rows.flatMap(handRow => handRow.pts), 1),
+    dealerSide = seat => (playerCount === 4 ? seat % 2 : seat);
+  const lastHandWithTaps = story.rows.reduce(
+      (lastSoFar, handRow, handIndex) =>
+        handRow.ent.some(entries => entries.length) ? handIndex : lastSoFar,
+      -1
+    ),
+    kindOrder = ['Cut', 'Play', 'Hand', 'Crib', 'Entered'];
+  // every score a side entered in one hand, grouped by kind: 4 + 2 = 6
+  const handDetail = handRow =>
+    story.ks
+      .map(side => {
+        const byKind = {};
+        for (const [kind, pointsScored] of handRow.ent[side])
+          (byKind[kind] = byKind[kind] || []).push(pointsScored);
+        const kindsShown = kindOrder.filter(kind => byKind[kind]);
+        return `<div>${kindsShown.length ? kindsShown.map(kind => `<p><small>${kind}</small> ${byKind[kind].length > 1 ? byKind[kind].join(' + ') + ' = ' : ''}<b>${byKind[kind].reduce((sum, points) => sum + points, 0)}</b></p>`).join('') : '<p><small>No points</small></p>'}</div>`;
       })
       .join('');
-  const bars = `<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${t.ks.length}"><span></span>${t.ks.map(p => `<b>${safeText(nm(p))}</b>`).join('')}${t.rows.map((q, i) => `<button class="hn" data-row="${i}" aria-expanded="${i === lastR}" aria-label="Hand ${i + 1}, show each score">${i + 1}</button>` + q.pts.map((v, p) => `<div data-row="${i}" class="${t.win[i] === p ? 'w' : ''}"><i style="width:calc((100% - ${t.ks.length === 3 ? 42 : 50}px)*${v / top});background:${col(p)}"></i><span>${v}</span>${sd(q.dealer) === p ? CARDS_ICON : ''}</div>`).join('') + `<div class="hd" id="hd${i}"${i === lastR ? '' : ' hidden'}><span></span>${detail(q)}</div>`).join('')}</div>`;
-  const known = t.src.reduce((a, x) => a + x.play + x.hands + x.crib, 0),
-    all = t.tot.reduce((a, b) => a + b, 0);
-  const from =
-    known * 2 < all
+  const handBars = `<p class="hint">Tap a hand to check every score that was entered.</p><div class="hb" style="--k:${story.ks.length}"><span></span>${story.ks.map(side => `<b>${safeText(nameOf(side))}</b>`).join('')}${story.rows.map((handRow, handIndex) => `<button class="hn" data-row="${handIndex}" aria-expanded="${handIndex === lastHandWithTaps}" aria-label="Hand ${handIndex + 1}, show each score">${handIndex + 1}</button>` + handRow.pts.map((pointsScored, side) => `<div data-row="${handIndex}" class="${story.win[handIndex] === side ? 'w' : ''}"><i style="width:calc((100% - ${story.ks.length === 3 ? 42 : 50}px)*${pointsScored / mostInAHand});background:${sideColour(side)}"></i><span>${pointsScored}</span>${dealerSide(handRow.dealer) === side ? CARDS_ICON : ''}</div>`).join('') + `<div class="hd" id="hd${handIndex}"${handIndex === lastHandWithTaps ? '' : ' hidden'}><span></span>${handDetail(handRow)}</div>`).join('')}</div>`;
+  // where the points came from. It needs the guide on: with under half the points marked as play, hands or crib it
+  // says so instead
+  const knownPoints = story.src.reduce(
+      (sum, sideSources) => sum + sideSources.play + sideSources.hands + sideSources.crib,
+      0
+    ),
+    allPoints = story.tot.reduce((sum, points) => sum + points, 0);
+  const pointSources =
+    knownPoints * 2 < allPoints
       ? '<p>Keep the guide on to see points from play, hands and crib.</p>'
-      : t.ks
-          .map(p => {
-            const q = t.src[p],
+      : story.ks
+          .map(side => {
+            const sources = story.src[side],
               parts = [
-                ['Play', q.play],
-                ['hands', q.hands],
-                ['crib', q.crib],
-                ['other', q.other]
-              ].filter((x, i) => i < 3 || x[1]);
-            return `<div><b>${safeText(nm(p))}</b><div class="mk">${parts.map(x => `<i style="flex:${x[1] || 0.001};background:${col(p)}"></i>`).join('')}</div><p>${parts.map(x => x.join(' ')).join(', ')}</p></div>`;
+                ['Play', sources.play],
+                ['hands', sources.hands],
+                ['crib', sources.crib],
+                ['other', sources.other]
+              ].filter((part, partIndex) => partIndex < 3 || part[1]);
+            return `<div><b>${safeText(nameOf(side))}</b><div class="mk">${parts.map(part => `<i style="flex:${part[1] || 0.001};background:${sideColour(side)}"></i>`).join('')}</div><p>${parts.map(part => part.join(' ')).join(', ')}</p></div>`;
           })
           .join('');
-  const b = t.best,
+  // the facts under the bars. A streak or a lead is only listed when there was one
+  const best = story.best,
     facts = [
       [
-        b.kind === 'hands' ? 'Best hand' : b.kind === 'crib' ? 'Best crib' : 'Biggest score',
-        `${nm(b.p)}, ${b.n} points`
+        best.kind === 'hands' ? 'Best hand' : best.kind === 'crib' ? 'Best crib' : 'Biggest score',
+        `${nameOf(best.p)}, ${best.n} points`
       ],
-      t.streak.c > 1 && ['Longest streak', `${nm(t.streak.p)}, ${t.streak.c} hands`],
-      t.gap.n && ['Biggest lead', `${nm(t.gap.p)}, by ${t.gap.n}`],
-      ['Lead changes', t.swaps]
+      story.streak.c > 1 && ['Longest streak', `${nameOf(story.streak.p)}, ${story.streak.c} hands`],
+      story.gap.n && ['Biggest lead', `${nameOf(story.gap.p)}, by ${story.gap.n}`],
+      ['Lead changes', story.swaps]
     ].filter(Boolean);
-  return `<section><h3>The race</h3>${race}${key}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${bars}<dl class="facts">${facts.map(([a, c]) => `<dt>${a}</dt><dd>${safeText(c)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${from}</section>`;
+  return `<section><h3>The race</h3>${raceChart}${chartKey}</section><section class="rb" id="byHand"><h3>Points by hand</h3>${handBars}<dl class="facts">${facts.map(([label, value]) => `<dt>${label}</dt><dd>${safeText(value)}</dd>`).join('')}</dl></section><section><h3>Where the points came from</h3>${pointSources}</section>`;
 }

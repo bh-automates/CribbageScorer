@@ -79,7 +79,7 @@ BREAKS = [
     ('game', 'the win sheet gives the winner\'s score for the loser',
      "`121 to ${score[rest[0]]}${a(rest[0])}`", "`121 to ${score[won]}${a(rest[0])}`", '2 players: the win sheet names the winner'),
     ('game', 'the scorecard drops the last hand',
-     "const t=gameStory(log,n,first),nm=p=>", "const t=gameStory(log.slice(0,-3),n,first),nm=p=>", '2 players: the win sheet names the winner'),
+     "const story = gameStory(log, playerCount, firstDealer),", "const story = gameStory(log.slice(0, -3), playerCount, firstDealer),", '2 players: the win sheet names the winner'),
     ('game', 'after a game the winner deals first, not the loser',
      "S.first=pw?1-S.first:S.n===2?1-v.won:0;", "S.first=pw?1-S.first:S.n===2?v.won:0;", '2 players: "Play again" keeps the finished game'),
 
@@ -135,7 +135,7 @@ BREAKS = [
     ('boards', 'one theme is missing its colours',
      "    sky: ['#120a2e', '#0a0a1e'],\n", "", 'every theme draws on every board'),
     ('boards', 'the finish flag is drawn for every theme',
-     "if(mark==='flag')return", "if(mark!=='line')return", 'the finish mark is a flag for golf and snow'),
+     "if (mark === 'flag')", "if (mark !== 'line')", 'the finish mark is a flag for golf and snow'),
 
     ('cards', 'every player is dealt the same cards',
      "hands=[...Array(n)].map(()=>sortCards(d.splice(0,per)))", "hands=[...Array(n)].map(()=>sortCards(d.slice(0,per)))", '2 players: a deal is 52 different cards'),

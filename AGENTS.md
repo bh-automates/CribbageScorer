@@ -52,8 +52,8 @@ sentence on what changed for the players, push to `main`, wait for GitHub's run.
 
 ## Known leftovers, and what only a real phone can confirm
 
-- `3-tables`, `4-model` and `5-parts/board.js` are readable: full names, formatted with Prettier. The other parts and
-  stages 6 and 7 are still compact. What is saved keeps its short names (`S`, `S.log`, `S.cg`): `4-model` says what each means.
+- `3-tables`, `4-model` and `5-parts` are readable: full names, formatted with `npx prettier --write "src/[345]-*/*.js"`.
+  Stages 6 and 7 are still compact. What is saved keeps its short names (`S`, `S.log`, `S.cg`): `4-model` says what each means.
 - `6-pages/look.js` sets the page's colours and also fills the Menu's pickers. `styles` is three files, not one per part.
 - A phone only: double tap and press-and-hold on cards, the buzz while holding Show, installing, opening with no
   signal, full screen, how the board reads lying flat between two people.

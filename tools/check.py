@@ -937,7 +937,7 @@ def files(failed):
         read = lambda name: open(os.path.join(ROOT, 'src', name), encoding='utf-8').read()
         themes, lost = read('3-tables/themes.js'), []
         rows = re.findall(r'^  (\w+): \{\n(.*?)^  \},?$', themes, re.S | re.M)
-        drawings = set(re.findall(r'^  (\w+)\(\{W,H', read('5-parts/backdrops.js'), re.M))
+        drawings = set(re.findall(r'^  (\w+)\(\{\s*width,\s*height', read('5-parts/backdrops.js'), re.M))
         pictures = set(re.findall(r'^  (\w+):', read('3-tables/pictures.js'), re.M))
         pacers = set(re.findall(r'^  (\w+): \{', read('3-tables/pacers.js'), re.M))
         for theme, row in rows:

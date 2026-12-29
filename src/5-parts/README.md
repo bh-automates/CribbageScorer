@@ -6,7 +6,8 @@
 
 A part saves nothing. In workbook terms: graph setup, one chart each.
 
-`board.js` is readable: full names, a comment for each step. The others are still compact.
+Every file here is readable: full names and a comment for each step. The long lines that remain are drawings written
+as text. After a change, format with `npx prettier --write "src/5-parts/*.js"`.
 
 | File | What it holds |
 | --- | --- |
