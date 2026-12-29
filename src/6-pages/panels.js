@@ -36,7 +36,7 @@ function draw(){cgDraw();
   $('pick').querySelectorAll('button').forEach((b,i)=>b.textContent=S.n===2&&!low.matches?playerName(i)+' deals':playerName(i));
   if(!pick){$('undoT').textContent=last.h?'Undo hand':last.s||last.o?'Back':`Undo +${last.n+(last.x||0)}`;$('undo').setAttribute('aria-label',last.h?'Undo next hand':last.s||last.o?'Back':`Undo ${shortName(last.p)} +${last.n}`)}
   $('next').textContent=done?'Play again':v.out===1&&!(guideOn()&&v.step<v.end)?'Final totals':guideOn()?doneText(v):'Next hand';
-  hero(v);if($('menu').open)peek();
+  showDistanceToGo(v);if($('menu').open)peek();
   fit();raceDraw();if(tableOn()&&!cardsOn())rtRender();
   // menu
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.n));

@@ -6,6 +6,8 @@
 
 A part saves nothing. In workbook terms: graph setup, one chart each.
 
+`board.js` is readable: full names, a comment for each step. The others are still compact.
+
 | File | What it holds |
 | --- | --- |
 | `0-colours.js` | Colour sums: mixing, brightness, and the greys of the track. |

@@ -9,12 +9,12 @@ document.addEventListener('click',e=>{
   else if(t.c){seats(+t.c);peek();$('pc').disabled=S.n!==2;$('dc').disabled=S.n===4;cgMenu()}
   else if(t.deal){S.first=+t.deal;S.log.push({s:1});change()}
   else if(t.who){if(e.target.closest('.sc')&&S.log.length)openCard(null,true);else menu(+t.who)}
-  else if(b.id==='sceneB'){S.scene=true;save();look();build()}
-  else if(t.bg){const was=sceneryOn();S.bg=t.bg;S.scene=false;save();look();if(was)build()}
-  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...colourSet().colours].map((c,i)=>OWN_COLOURS.some(w=>w.colour===c)?c:OWN_COLOURS[[0,5,2][i]].colour);S.pal=t.pal;delete S.shapes;save();look();draw();build()}
-  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...ownColours()],c=OWN_COLOURS[i].colour,j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();look();draw();build()}
-  else if(t.theme){S.theme=t.theme;S.shape=THEMES[t.theme].shape;S.scene=t.theme!=='classic';save();look();draw();build()}
-  else if(t.shape){S.shape=t.shape;save();look();build()}
+  else if(b.id==='sceneB'){S.scene=true;save();look();drawBoard()}
+  else if(t.bg){const was=sceneryOn();S.bg=t.bg;S.scene=false;save();look();if(was)drawBoard()}
+  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...colourSet().colours].map((c,i)=>OWN_COLOURS.some(w=>w.colour===c)?c:OWN_COLOURS[[0,5,2][i]].colour);S.pal=t.pal;delete S.shapes;save();look();draw();drawBoard()}
+  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...ownColours()],c=OWN_COLOURS[i].colour,j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();look();draw();drawBoard()}
+  else if(t.theme){S.theme=t.theme;S.shape=THEMES[t.theme].shape;S.scene=t.theme!=='classic';save();look();draw();drawBoard()}
+  else if(t.shape){S.shape=t.shape;save();look();drawBoard()}
   else if('more' in t){if(!locked(+t.p,()=>more(+t.p)))more(+t.p)}
   else if(t.g)openCard(S.games[+t.g]);
   else if(t.f){S.pad=t.f;save();sheet()}
@@ -22,7 +22,7 @@ document.addEventListener('click',e=>{
   else if(t.d)press(t.d);
   else if(t.n){if(t.p&&locked(+t.p,()=>add(+t.p,+t.n,'',b)))return;if(t.p)who=+t.p;$('more').close();add(who,+t.n,'',b)}
 });
-$('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target.value;save();draw();move(false,after)});
+$('names').addEventListener('input',e=>{S.names[+e.target.dataset.name]=e.target.value;save();draw();movePegs(false,afterMove)});
 // taking something back needs two taps: the first asks, the second (on either button) does it
 $('undo').onclick=()=>{if($('undo').classList.contains('arm'))return undo();const l=S.log[S.log.length-1];if(!l)return;hideNudge();$('undo').classList.add('arm');
   $('nudgeT').textContent=l.h?'Go back to the last hand?':l.o?(l.o===1?'Stop counting out?':'Go back to counting?'):l.s?'Go back one step?':`Take back ${shortName(l.p)} +${l.n}?`;$('nudgeB').textContent='Yes, undo';$('nudge').hidden=false;fit();nudgeT=setTimeout(hideNudge,5000)};$('winU').onclick=undo;$('keep').onclick=()=>{$('win').close();const dig=cardsOn()&&S.cg;if(dig)cgSnap();S.log.push({o:1});if(dig){const pd=S.cg.pend||[];delete S.cg.pend;pd.forEach(([p,n,k])=>add(p,n,k))}change()};$('again').onclick=again;$('open').onclick=()=>menu();
@@ -34,12 +34,12 @@ $('nudgeB').onclick=e=>{e.stopPropagation();if(nudgeDo){const f=nudgeDo;hideNudg
 $('raceB').onclick=()=>flip($('race').hidden);
 $('board').addEventListener('click',e=>{if(!e.target.closest('button'))flip($('race').hidden)});
 $('fx').onchange=e=>{S.fx=e.target.checked;save()};
-$('pc').onchange=e=>{S.pacer=e.target.checked;save();draw();build()};
-$('dc').onchange=e=>{S.cards=e.target.checked;if(S.cards){S.cself=true;$('dcs').checked=true}else S.cg=null;cgU=[];cgMenu();save();look();draw();build()};
+$('pc').onchange=e=>{S.pacer=e.target.checked;save();draw();drawBoard()};
+$('dc').onchange=e=>{S.cards=e.target.checked;if(S.cards){S.cself=true;$('dcs').checked=true}else S.cg=null;cgU=[];cgMenu();save();look();draw();drawBoard()};
 $('dcs').onchange=e=>{S.cself=e.target.checked;if(S.cg)delete S.cg.chk;cgMenu();save();draw()};
 $('dcv').onchange=e=>{S.cside=e.target.checked;save();draw()};$('dcm').onchange=e=>{S.cmug=e.target.checked;save();draw()};
 let skM=0;$('sk').onchange=e=>{S.skunk=e.target.checked;save();if(!S.skunk)skHide();const h=$('skHi');clearTimeout(skM);h.innerHTML=skArt(S.skunk?'open':'sorry',true,0);h.hidden=false;h.classList.remove('go');void h.offsetWidth;h.classList.add('go');skM=setTimeout(()=>{h.hidden=true},2400)};
-$('shp').onchange=e=>{S.shapes=e.target.checked;save();look();draw();build()};
+$('shp').onchange=e=>{S.shapes=e.target.checked;save();look();draw();drawBoard()};
 const rules=()=>{const v=gameNow(),i=v.step<5?v.step:v.step===v.end?6:5,all=[...document.querySelectorAll('#rules .in>details')];all.forEach((d,j)=>d.open=j===i);$('menu').close();$('rules').showModal();$('rules').scrollTop=0};
 $('rulesB').onclick=rules;$('howto').onclick=rules;$('cardB').onclick=()=>{$('menu').close();openCard()};
 $('gd').onchange=e=>{S.guide=e.target.checked;save();draw()};
@@ -57,7 +57,7 @@ $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFulls
 document.addEventListener('fullscreenchange',showFull);showFull();
 // phone held sideways: the header's buttons join the Next row
 const low=matchMedia('(min-aspect-ratio:5/4) and (max-height:520px)');
-const place=()=>{const L=low.matches;if(G)draw();
+const place=()=>{const L=low.matches;if(drawnBoard)draw();
   if(L){$('top').append($('status'),$('tools'));$('tools').prepend($('undo'),$('rulesB'))}
-  else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}way=null};
+  else{$('hd').append($('status'),$('tools'));$('acts').prepend($('undo'));$('undo').after($('rulesB'))}boardIsWide=null};
 low.addEventListener('change',place);place();

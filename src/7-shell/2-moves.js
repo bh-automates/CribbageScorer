@@ -1,7 +1,7 @@
 // What changes the game: points, undo, play again, a new number of players. Every change saves, redraws and moves the pegs.
 let arm='',armT=0;
 const setArm=id=>{clearTimeout(armT);arm=id;if(id)armT=setTimeout(()=>{arm='';draw()},4000)};
-const change=land=>{hideNudge();save();draw();move(true,()=>{land?.();finish()})};
+const change=land=>{hideNudge();save();draw();movePegs(true,()=>{land?.();finish()})};
 const add=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);change(()=>{shake(e.n);puff(p);if(line)skShow(p,line,'','open',true,2800);else skWarn()});
   const w=gameNow();fly(from,p,e.n);countUp(p,v.score[p],w.score[p]);
   if(sceneryOn()&&theme().monsterPegs&&!effectsOff())for(const i of [0,1]){const m=$('g'+p+i);if(m){m.classList.remove('chomp');void m.getBoundingClientRect();m.classList.add('chomp');setTimeout(()=>m.classList.remove('chomp'),1800)}}

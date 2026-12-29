@@ -5,12 +5,12 @@ let alertT=0;
 const alertMsg=(p,title,sub,ms=3600)=>{const a=$('alert');clearTimeout(alertT);a.className='c'+p;a.style.animationDuration=ms+'ms';a.innerHTML=`${esc(title)}<small>${esc(sub)}</small>`;void a.offsetWidth;a.classList.add('go');alertT=setTimeout(()=>{a.className='';a.textContent=''},ms)};
 // big scores: the points fly from the button to the peg, the score counts up and pops, and the board shakes when the peg lands
 function fly(from,p,n){
-  if(effectsOff()||!G)return;const a=(from&&from.offsetParent?from:$('o'+p)).getBoundingClientRect(),sv=$('svg').getBoundingClientRect();let x=sv.left+sv.width/2,y=sv.top+sv.height/2;
-  if($('race').hidden){const q=$('l'+p).getPointAtLength(G.lenAt[p](gameNow().score[p]));x=sv.left+q.x;y=sv.top+q.y}
+  if(effectsOff()||!drawnBoard)return;const a=(from&&from.offsetParent?from:$('o'+p)).getBoundingClientRect(),sv=$('svg').getBoundingClientRect();let x=sv.left+sv.width/2,y=sv.top+sv.height/2;
+  if($('race').hidden){const q=$('l'+p).getPointAtLength(drawnBoard.placeOf[p](gameNow().score[p]));x=sv.left+q.x;y=sv.top+q.y}
   const f=document.createElement('div'),sx=a.left+a.width/2,sy=a.top+a.height/2,dx=x-sx,dy=y-sy;f.className='fly c'+p;f.textContent='+'+n;f.style.cssText=`left:${sx}px;top:${sy}px;font-size:${22+Math.min(n,24)}px`;B.append(f);
   const an=f.animate([{transform:'translate(-50%,-50%) scale(.6)',opacity:.3},{transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-34}px)) scale(1.2)`,opacity:1,offset:.45},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.45)`,opacity:.1}],{duration:620+Math.min(n,24)*12,easing:'ease-in-out'});
   an.onfinish=an.oncancel=()=>f.remove()}
-const puff=p=>{if(effectsOff()||!sceneryOn()||!G||!$('race').hidden)return;const sv=$('svg'),q=$('l'+p).getPointAtLength(G.lenAt[p](gameNow().score[p])),ns='http://www.w3.org/2000/svg';
+const puff=p=>{if(effectsOff()||!sceneryOn()||!drawnBoard||!$('race').hidden)return;const sv=$('svg'),q=$('l'+p).getPointAtLength(drawnBoard.placeOf[p](gameNow().score[p])),ns='http://www.w3.org/2000/svg';
   for(let i=0;i<8;i++){const c=document.createElementNS(ns,'circle'),a=i*Math.PI/4+.3,d=16+i%3*7;c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',2.2+i%2);c.setAttribute('fill',theme().puff);sv.append(c);
     const an=c.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-6}px)`,opacity:0}],{duration:520,easing:'ease-out'});an.onfinish=an.oncancel=()=>c.remove()}};
 let cnt=0;

@@ -18,7 +18,7 @@ const skArt=(eye,wave,clouds)=>{
 let skT=0,warned='';
 function skShow(p,n,say,eye,wave,ms){
   const el=$('skunk'),bd=$('board'),W=bd.clientWidth,H=bd.clientHeight,z=Math.max(62,Math.min(Math.min(W,H)*.36,120));let x=W/2,y=H/2+z*.45;
-  if($('race').hidden&&G){const q=$('l'+p).getPointAtLength(G.lenAt[p](n));x=q.x;y=q.y-10}
+  if($('race').hidden&&drawnBoard){const q=$('l'+p).getPointAtLength(drawnBoard.placeOf[p](n));x=q.x;y=q.y-10}
   const top=z*.92+(say?34:0)+4;x=Math.max(z/2+6,Math.min(W-z/2-6,x));y=Math.max(top,Math.min(H-2,y));
   clearTimeout(skT);$('skSay').textContent=say;$('skArt').innerHTML=skArt(eye,wave,0);el.style.cssText=`left:${x}px;top:${y}px;width:${z}px;--d:${ms}ms`;el.hidden=false;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');skT=setTimeout(()=>{el.hidden=true},ms)}
 const skHide=()=>{clearTimeout(skT);$('skunk').hidden=true};

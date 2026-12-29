@@ -18,6 +18,7 @@ to the styles or to how something looks.
 """
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -250,7 +251,9 @@ def compare_pictures(a, b):
 
 
 def compare(a, b):
-    A, B = json.load(open(a)), json.load(open(b))
+    # the version shown in the Menu changes with every release, so it is left out of the comparison
+    load = lambda path: {k: re.sub(r'Version \d{4}-\d\d-\d\d \w+', 'Version', v) for k, v in json.load(open(path)).items()}
+    A, B = load(a), load(b)
     changed = sorted(k for k in set(A) | set(B) if A.get(k) != B.get(k))
     if changed:
         print(f'{len(changed)} of {len(A)} screens differ: ' + ', '.join(changed[:12]))

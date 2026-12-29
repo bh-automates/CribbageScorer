@@ -3,6 +3,8 @@
 
      node tools/rename.js tally=handPoints cgPeg=peggingPoints      rename these
      node tools/rename.js --list 4-model                            list every name a stage declares
+     node tools/rename.js --in drawBoard W=width H=height           rename names used only inside one thing
+     node tools/rename.js --locals drawBoard                        list the names used inside it
 
    It reads the code the way the browser does, so it only touches real uses of that one thing. A word inside a text,
    a column of a table (`row.name`) or a different thing with the same short name inside a function is left alone.
@@ -45,6 +47,76 @@ if (args[0] === '--list') {
   process.exit(0);
 }
 
+// a use written as shorthand, `{name}`, has to become `{name: newName}`
+const shorthand = new Set();
+(function walk(node) {
+  if (!node || typeof node.type !== 'string') return;
+  if (node.type === 'Property' && node.shorthand) shorthand.add(node.value.range[0]);
+  for (const key in node) {
+    const child = node[key];
+    if (Array.isArray(child)) child.forEach(walk);
+    else if (child && typeof child.type === 'string') walk(child);
+  }
+})(tree);
+
+function write(edits) {
+  // apply from the end of each file backwards, so earlier places do not move
+  edits.sort((a, b) => b.at - a.at);
+  const changed = new Map();
+  for (const edit of edits) {
+    const home = fileOf(edit.at);
+    const text = changed.get(home.file) ?? home.text;
+    const at = edit.at - home.at;
+    changed.set(home.file, text.slice(0, at) + edit.text + text.slice(at + (edit.end - edit.at)));
+  }
+  for (const [file, text] of changed) fs.writeFileSync(path.join(SRC, file), text);
+  return changed.size;
+}
+
+// ---- names inside one function (or one table of functions) ----
+if (args[0] === '--in' || args[0] === '--locals') {
+  const owner = top.set.get(args[1]);
+  const def = owner && owner.defs[0].node;
+  const body = def && (def.type === 'VariableDeclarator' ? def.init : def);
+  if (!body) {
+    console.error(`"${args[1]}" is not declared at the top of a stage file. Nothing was changed.`);
+    process.exit(1);
+  }
+  const inside = scopes.scopes.filter(sc => sc.block.range[0] >= body.range[0] && sc.block.range[1] <= body.range[1]);
+  const declared = new Map(); // name -> the variables of that name, in this function or one inside it
+  for (const sc of inside) for (const v of sc.variables) if (v.name !== 'arguments') declared.set(v.name, [...(declared.get(v.name) || []), v]);
+  // names it reaches outside itself for: a new name must not be one of those either
+  const reached = new Set();
+  for (const sc of inside) for (const ref of sc.through) reached.add(ref.identifier.name);
+  if (args[0] === '--locals') {
+    console.log([...declared].map(([name, vs]) => `${name}(${vs.reduce((n, v) => n + v.references.length, 0)})`).join(' '));
+    process.exit(0);
+  }
+  const localPairs = args.slice(2).map(a => a.split('='));
+  const localEdits = [];
+  const fresh = new Set();
+  for (const [from, to] of localPairs) {
+    if (!declared.has(from)) {
+      console.error(`"${from}" is not a name inside ${args[1]}. Nothing was changed.`);
+      process.exit(1);
+    }
+    if (!/^[A-Za-z_$][\w$]*$/.test(to || '') || declared.has(to) || reached.has(to) || fresh.has(to)) {
+      console.error(`"${to}" is already used inside ${args[1]}, or stands for something it uses. Pick another. Nothing was changed.`);
+      process.exit(1);
+    }
+    fresh.add(to);
+    const spots = new Map();
+    for (const v of declared.get(from)) {
+      for (const id of v.identifiers) spots.set(id.range[0], id);
+      for (const ref of v.references) spots.set(ref.identifier.range[0], ref.identifier);
+    }
+    for (const [at, id] of spots) localEdits.push({ at, end: id.range[1], text: shorthand.has(at) ? `${from}: ${to}` : to });
+  }
+  write(localEdits);
+  console.log(`${localPairs.length} names renamed inside ${args[1]}.`);
+  process.exit(0);
+}
+
 const pairs = args.map(a => a.split('='));
 if (!pairs.length || pairs.some(p => p.length !== 2 || !/^[A-Za-z_$][\w$]*$/.test(p[1]))) {
   console.error('Give pairs like old=new. See the top of tools/rename.js');
@@ -58,18 +130,6 @@ for (const scope of scopes.scopes) {
   for (const v of scope.variables) taken.add(v.name);
   for (const ref of scope.through) taken.add(ref.identifier.name);
 }
-
-// a use written as shorthand, `{name}`, has to become `{name: newName}`
-const shorthand = new Set();
-(function walk(node) {
-  if (!node || typeof node.type !== 'string') return;
-  if (node.type === 'Property' && node.shorthand) shorthand.add(node.value.range[0]);
-  for (const key in node) {
-    const child = node[key];
-    if (Array.isArray(child)) child.forEach(walk);
-    else if (child && typeof child.type === 'string') walk(child);
-  }
-})(tree);
 
 const edits = [];
 const news = new Set();
@@ -91,14 +151,4 @@ for (const [from, to] of pairs) {
   console.log(`${from} -> ${to}: ${spots.size} places`);
 }
 
-// apply from the end of each file backwards, so earlier places do not move
-edits.sort((a, b) => b.at - a.at);
-const changed = new Map();
-for (const edit of edits) {
-  const home = fileOf(edit.at);
-  const text = changed.get(home.file) ?? home.text;
-  const at = edit.at - home.at;
-  changed.set(home.file, text.slice(0, at) + edit.text + text.slice(at + (edit.end - edit.at)));
-}
-for (const [file, text] of changed) fs.writeFileSync(path.join(SRC, file), text);
-console.log(`${changed.size} files changed. Now build, compare the screen record and run the checks.`);
+console.log(`${write(edits)} files changed. Now build, compare the screen record and run the checks.`);
