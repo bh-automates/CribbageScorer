@@ -1,7 +1,7 @@
 // What is behind the track: the backdrop, the pictures placed on it, the finish mark.
 function scatter(W,H,small,gaps,inner,spots){
   // The same number of things on every screen size, each one placed only where it does not sit on top of another (a little overlap is allowed on the ground, for depth).
-  const c=theme().place,hz=HZ(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.s||[],u=c.u||[],g=c.g||[];
+  const c=theme().place,hz=HZ(),q=rnd(41+themeId().length*53+themeId().charCodeAt(0)),o=[],put=[],m=Math.min(W,H)*(small?.78:1),sk=c.inSky||[],u=c.oneOfAKind||[],g=c.onGround||[];
   const free=(x,y,rr,t)=>put.every(e=>Math.hypot(e[0]-x,e[1]-y)>(e[2]+rr)*t),add=(k,x,y,z,f)=>{o.push([k,x,y,z,f]);put.push([x,y,z*.42])};
   const place=(k,z,gen,t)=>{for(let a=0;a<18;a++){const e=gen();if(e&&free(e[0],e[1],z*.42,t)){add(k,e[0],e[1],z,e[2]);return}}};
   const done=()=>o.sort((a,b)=>a[4]-b[4]).map(e=>art(e[0],e[1],e[2],e[3])).join('');
@@ -14,11 +14,11 @@ function scatter(W,H,small,gaps,inner,spots){
     for(let gi=0;gi<gaps.n;gi++)for(let j=0;j<pc;j++)place(g[(gi*pc+j)%g.length],z,()=>{const e=gaps.at(gi,.06+q()*.88);return [e[0],e[1],e[1]]},1.25);
     return done()}
   if(inner&&SPREAD()){const iw=inner.x1-inner.x0,g0=hz*H,g1=inner.y1+6,zb=Math.min((inner.y1-inner.y0)*.5,iw*.2),nu=Math.min(u.length,2);
-    if(c.focal){const z=zb*1.25,f=g0+(g1-g0)*.62;add(c.focal,inner.x0+iw*.44,f-z*.46,z,f)}
-    for(let i=0;i<(c.focal?7:8);i++){const isU=i<nu,k=isU?u[i]:g[(i-nu)%g.length],d=isU?.85+q()*.15:q()*.7,z=zb*(.5+d*.5);
+    if(c.middle){const z=zb*1.25,f=g0+(g1-g0)*.62;add(c.middle,inner.x0+iw*.44,f-z*.46,z,f)}
+    for(let i=0;i<(c.middle?7:8);i++){const isU=i<nu,k=isU?u[i]:g[(i-nu)%g.length],d=isU?.85+q()*.15:q()*.7,z=zb*(.5+d*.5);
       place(k,z,()=>{const fx=isU?(i?.7+q()*.2:.1+q()*.2):.04+q()*.92;if(z>zb*.7&&Math.abs(fx-.5)<.1)return null;const f=g0+(g1-g0)*(.12+(isU?d:q()*.7)*.88);return [inner.x0+iw*fx,f-z*.46,f]},.92)}
     return done()}
-  if(hz){for(let i=0;i<8;i++){const isU=i<u.length,k=isU?u[i]:g[(i-u.length)%g.length];if(small&&isU&&theme().props.includes(k))continue;
+  if(hz){for(let i=0;i<8;i++){const isU=i<u.length,k=isU?u[i]:g[(i-u.length)%g.length];if(small&&isU&&theme().centrePictures.includes(k))continue;
       const d0=isU?.25+q()*.3:q(),z=m*(.17+d0*.15)*(isU?1.25:1);place(k,z,()=>{const d=isU?d0:q(),f=Math.min(H+6,H*(hz+(1-hz)*(.15+d*.85)));return [W*(isU?.15+q()*.7:q()),f-z*.46,f]},.86)}
     return done()}
   for(let i=0;i<(inner?6:10)&&g.length;i++){const z=m*(.15+q()*.1);place(g[i%g.length],z,()=>{const x=inner?inner.x0+q()*(inner.x1-inner.x0):q()*W,y=inner?inner.y0+z*.4+q()*(inner.y1-inner.y0-z*.8):H*(.1+q()*.84);return [x,y,y+z/2]},1.1)}
@@ -33,9 +33,9 @@ function backdrop(W,H){
   let o=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sk)"/>`;
   const draw=BACKDROPS[id];if(draw)o+=draw({W,H,q,n,dots,ridge,pines});   // each theme's own drawing is in backdrops.js
   return o}
-const art=(k,x,y,z)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z/100).toFixed(3)})">${ART[k]}</g>`;
+const art=(k,x,y,z)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(z/100).toFixed(3)})">${PICTURES[k]}</g>`;
 // spots: where there is free space for props on this board shape; the first is the biggest
-const scenery=(W,H,spots,txt,gaps,inner)=>{if(!scene())return '';const ps=theme().props;return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().txt?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
+const scenery=(W,H,spots,txt,gaps,inner)=>{if(!scene())return '';const ps=theme().centrePictures;return `<g id="under">${backdrop(W,H)}${scatter(W,H,!!txt,gaps,inner,spots)}${(themeId()==='classic'?[]:spots).map((q,i)=>q.s<11?'':art(ps[i%ps.length],q.x,q.y,q.s)).join('')}${txt&&theme().showsDistance?`<text id="heroT" x="${txt.x}" y="${txt.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6"></text>`:''}</g>`};
 const endMark=(fin,u,w)=>{if(!scene())return '';const mark=theme().finish,F=q=>q[0].toFixed(1)+' '+q[1].toFixed(1);
   if(mark==='flag')return `<path d="M${F(fin)}v-24" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"/><path d="M${fin[0].toFixed(1)} ${(fin[1]-24).toFixed(1)}l15 5-15 6Z" fill="#e23b3b"/>`;
   if(mark==='line')return `<path d="M${F(u)}L${F(w)}" stroke="#fff" stroke-width="7"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" transform="translate(-1.75 0)"/><path d="M${F(u)}L${F(w)}" stroke="#12161c" stroke-width="3.5" stroke-dasharray="3.5 3.5" stroke-dashoffset="3.5" transform="translate(1.75 0)"/>`;

@@ -1,5 +1,5 @@
 // Digital cards: what a card is worth, whose turn it is, who counts next.
-const cR=c=>c%13+1,cU=c=>c/13|0,cV=c=>Math.min(10,cR(c)),cTxt=c=>RK[cR(c)]+'♠♥♣♦'[cU(c)],cSort=a=>a.sort((x,y)=>cR(x)-cR(y)||x-y);
+const cR=c=>c%13+1,cU=c=>c/13|0,cV=c=>Math.min(10,cR(c)),cTxt=c=>RANKS[cR(c)]+'♠♥♣♦'[cU(c)],cSort=a=>a.sort((x,y)=>cR(x)-cR(y)||x-y);
 const cgNm=p=>S.n===4?name(p):brief(p),cgTm=p=>brief(p)+(S.n===4?' team':''),cgNeed=()=>S.n===2?2:1,cgOver=()=>view().won>=0;
 const cgNextTurn=after=>{const g=S.cg;for(let i=1;i<=g.n;i++){const q=(after+i)%g.n;if(g.hands[q].length&&!g.pass[q])return q}return -1};
 const cgCan=p=>S.cg.hands[p].some(c=>S.cg.cnt+cV(c)<=31);

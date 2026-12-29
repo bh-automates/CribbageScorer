@@ -5,7 +5,7 @@ function frame(){
   B.dataset.n=S.n;B.dataset.k=sides();const sk=S.n+S.pal+safe()+own3();if(shape===sk)return;shape=sk;
   const three=S.n===3,quick=three?[1,2,3]:[1,2,3,4,5];
   const low=three?4:6;$('grid').innerHTML=Array.from({length:30-low},(_,i)=>`<button data-n="${i+low}">${i+low}</button>`).join('');
-  $('pls').innerHTML=K().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${DOTS}${three?4:6}+</button></div></section>`).join('');
+  $('pls').innerHTML=K().map(p=>`<section class="pl" id="pl${p}"><button class="who" data-who="${p}"><span class="nm" id="h${p}"></span><span class="sub" id="s${p}"></span><span class="sc" id="o${p}"></span></button><div class="keys">${quick.map(n=>`<button data-p="${p}" data-n="${n}">+${n}</button>`).join('')}<button class="pad" data-p="${p}" data-more>${PAD_ICON}${three?4:6}+</button></div></section>`).join('');
   const C=COLN();
   $('names').innerHTML=[...Array(S.n).keys()].map(i=>`<label class="c${sideOf(i)}" for="n${i}">${S.n===4?`${i+1}. ${C[sideOf(i)]} team`:`${S.n===3?i+1+'. ':''}${C[i]} pegs`}<input id="n${i}" data-name="${i}" maxlength="12" autocomplete="off" value="${esc(S.names[i])}"></label>`).join('');
   $('pick').innerHTML=[...Array(S.n).keys()].map(i=>`<button data-deal="${i}" style="background:var(--p${sideOf(i)});color:var(--t${sideOf(i)})"></button>`).join('');
@@ -15,11 +15,11 @@ const fit=()=>{for(const b of [$('next'),$('nudgeT'),$('moreT'),$('crib').queryS
 function draw(){cgDraw();
   cancelAnimationFrame(cnt);frame();if(!S.log.length)starter={h:'',c:null};
   const v=view(),last=S.log[S.log.length-1],done=v.won>=0,pick=!S.log.length;
-  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS}<b>${esc(poss(v.dealer))}<i> crib</i></b>`;
+  $('handN').textContent=pick?'New game':v.out===1?'Counting out':'Hand '+v.hand;$('crib').hidden=pick;$('crib').className='c'+sideOf(v.dealer);$('crib').innerHTML=`${CARDS_ICON}<b>${esc(poss(v.dealer))}<i> crib</i></b>`;
     const hs=done?null:hot3();
   for(const p of K()){
     const w=wins(p,v),go=v.out?(p===v.champ?'Won at 121':'Counting out'):v.score[p]>=GOAL?'Winner':`${GOAL-v.score[p]} to go`;
-    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${SHP(p)}<span>${esc(name(i))}</span>${CARDS}</b>`:`<b>${SHP(p)}${esc(name(i))}</b>`).join('');
+    $('h'+p).innerHTML=(S.n===4?[p,p+2]:[p]).map(i=>!pick&&i===v.dealer?`<b class="d">${SHP(p)}<span>${esc(name(i))}</span>${CARDS_ICON}</b>`:`<b>${SHP(p)}${esc(name(i))}</b>`).join('');
     $('o'+p).textContent=v.score[p];$('s'+p).textContent=go+(hs&&hs.p===p?`\n${hs.c} in a row`:w?`\n${w} won`:'');
     const pl=$('pl'+p);pl.classList.toggle('deal',!pick&&p===sideOf(v.dealer));pl.classList.toggle('rest',!!lock(p,v));pl.classList.toggle('now',!done&&!pick&&guided()&&!lock(p,v)&&K().filter(q=>!lock(q,v)).length===1);
     pl.querySelectorAll('.keys button').forEach(b=>{b.disabled=done;b.setAttribute('aria-label',b.dataset.n?`${side(p)} plus ${b.dataset.n}`:`${side(p)}, ${S.n===3?4:6} points or more`)});

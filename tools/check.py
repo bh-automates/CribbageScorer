@@ -936,14 +936,14 @@ def files(failed):
         # every row of the theme table must find what it points at: its drawing, its pictures, its pacer
         read = lambda name: open(os.path.join(ROOT, 'src', name), encoding='utf-8').read()
         themes, lost = read('3-tables/themes.js'), []
-        rows = re.findall(r'^  (\w+): \{\n(.*?)^  \},', themes, re.S | re.M)
+        rows = re.findall(r'^  (\w+): \{\n(.*?)^  \},?$', themes, re.S | re.M)
         drawings = set(re.findall(r'^  (\w+)\(\{W,H', read('5-parts/backdrops.js'), re.M))
-        pictures = set(re.findall(r"(?:^const ART=\{|^ )(\w+):'", read('3-tables/pictures.js'), re.M))
-        pacers = set(re.findall(r"(\w+):\['", read('3-tables/pacers.js')))
+        pictures = set(re.findall(r'^  (\w+):', read('3-tables/pictures.js'), re.M))
+        pacers = set(re.findall(r'^  (\w+): \{', read('3-tables/pacers.js'), re.M))
         for theme, row in rows:
             if theme not in drawings:
                 lost.append(f'{theme} has no drawing in 5-parts/backdrops.js')
-            named = re.findall(r"'(\w+)'", ' '.join(re.findall(r'\b(?:props|u|g|s): \[(.*?)\]', row))) + re.findall(r"focal: '(\w+)'", row)
+            named = re.findall(r"'(\w+)'", ' '.join(re.findall(r'\b(?:centrePictures|oneOfAKind|onGround|inSky): \[(.*?)\]', row, re.S))) + re.findall(r"middle: '(\w+)'", row)
             lost += [f'{theme} names the picture {x}, which is not in pictures.js' for x in sorted(set(named) - pictures)]
             lost += [f'{theme} names the pacer {x}, which is not in pacers.js' for x in re.findall(r"pacer: '(\w+)'", row) if x not in pacers]
         lost += [f'the drawing {d} belongs to no theme' for d in sorted(drawings - {t for t, _ in rows})]

@@ -11,8 +11,8 @@ document.addEventListener('click',e=>{
   else if(t.who){if(e.target.closest('.sc')&&S.log.length)openCard(null,true);else menu(+t.who)}
   else if(b.id==='sceneB'){S.scene=true;save();look();build()}
   else if(t.bg){const was=scene();S.bg=t.bg;S.scene=false;save();look();if(was)build()}
-  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...pal().c].map((c,i)=>SWATCH.some(w=>w[1]===c)?c:SWATCH[[0,5,2][i]][1]);S.pal=t.pal;delete S.shapes;save();look();draw();build()}
-  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...own3()],c=SWATCH[i][1],j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();look();draw();build()}
+  else if(t.pal){if(t.pal==='own'&&S.pal!=='own')S.own=[...pal().colours].map((c,i)=>OWN_COLOURS.some(w=>w.colour===c)?c:OWN_COLOURS[[0,5,2][i]].colour);S.pal=t.pal;delete S.shapes;save();look();draw();build()}
+  else if(t.own){const [p,i]=t.own.split(',').map(Number),o=[...own3()],c=OWN_COLOURS[i].colour,j=o.indexOf(c);if(j>=0&&j!==p)o[j]=o[p];o[p]=c;S.own=o;save();look();draw();build()}
   else if(t.theme){S.theme=t.theme;S.shape=THEMES[t.theme].shape;S.scene=t.theme!=='classic';save();look();draw();build()}
   else if(t.shape){S.shape=t.shape;save();look();build()}
   else if('more' in t){if(!locked(+t.p,()=>more(+t.p)))more(+t.p)}
@@ -52,7 +52,7 @@ $('mine').onclick=()=>{mixing=true;look();$('mix').scrollIntoView({block:'neares
 $('menu').addEventListener('close',()=>{mixing=false;look()});
 ['mixH','mixS','mixL'].forEach((id,i)=>$(id).oninput=e=>{hsl[i]=+e.target.value;S.bg=toHex(...hsl);save();sliding=true;look();sliding=false});
 // full screen is the same screen without the browser around it; hidden where the browser or app has none
-const showFull=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?ICON.exit:ICON.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
+const showFull=()=>{const on=!!document.fullscreenElement;$('full').innerHTML=on?FULL_SCREEN_ICONS.exit:FULL_SCREEN_ICONS.full;$('full').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('full').hidden=!document.fullscreenEnabled};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{$('full').hidden=true})}catch(e){$('full').hidden=true}};
 document.addEventListener('fullscreenchange',showFull);showFull();
 // phone held sideways: the header's buttons join the Next row

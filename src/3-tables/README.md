@@ -6,13 +6,17 @@
 
 Nothing here draws and nothing here reads the saved game. In workbook terms: the mapping and colour tables.
 
+This stage is written to be read: full names for every table and column, one value per line. After a change, format it
+with `npx prettier --write "src/3-tables/*.js"` (the settings are in `.prettierrc.json`). The pictures stay long lines:
+they are drawings written as text.
+
 | File | What it holds |
 | --- | --- |
-| `backgrounds.js` | The plain background colours in the Menu. The first is the default. |
+| `backgrounds.js` | The plain background colours in the Menu. The first row is the default. |
 | `cards.js` | The ranks, the suits and the suit marks. |
-| `colour-sets.js` | The sets of peg colours, the colours to pick your own from, and the line style that tells each side apart in a chart. |
-| `icons.js` | The small line drawings on buttons: the cards, the tick, the nine dots of the pad, full screen. |
-| `limits.js` | The numbers the game is played to. |
-| `pacers.js` | The pacer tokens: name, background and picture. |
-| `pictures.js` | Every picture a theme can place on the board. |
+| `colour-sets.js` | The sets of peg colours, the colours to pick your own from, and each side's line in a chart. |
+| `icons.js` | The small line drawings on buttons. |
+| `limits.js` | The number the game is played to. |
+| `pacers.js` | The pacer tokens. One row is one token: its name ("The tortoise wins"), the colour behind it, and its picture. |
+| `pictures.js` | Every picture a theme can place on the board, by name. Each is drawn in a box 100 across with its foot at y 46. |
 | `themes.js` | The themes, one row each: colours, pegs, pictures and where they go, pacer, finish mark. |

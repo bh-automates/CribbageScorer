@@ -11,7 +11,7 @@ const suit=u=>{const c=five[at5];if(!c)return;c.u=u;keepSt();const g=gap5();if(g
 const keepSt=()=>{if(five[4])starter={h:tagH(),c:five[4]}};
 function hand(){
   const full=five.every(Boolean),t=tally(five,mode==='crib'),sum=t.reduce((a,x)=>a+x[0],0),cur=five[at5],left=five.filter(c=>!c).length;
-  $('slots').innerHTML=five.map((c,i)=>`<button data-slot="${i}" class="${[c?'full':'',c&&c.u%2===1?'red':'',i===at5?'cur':'',i===4?'st':''].join(' ')}" aria-label="${i===4?'Starter':'Card '+(i+1)}${c?', '+RK[c.r]+(c.u>=0?' of '+SN[c.u]:''):', empty'}">${c?RK[c.r]+(c.u>=0?PIP[c.u]:''):i===4?'Starter':'Card '+(i+1)}</button>`).join('');
+  $('slots').innerHTML=five.map((c,i)=>`<button data-slot="${i}" class="${[c?'full':'',c&&c.u%2===1?'red':'',i===at5?'cur':'',i===4?'st':''].join(' ')}" aria-label="${i===4?'Starter':'Card '+(i+1)}${c?', '+RANKS[c.r]+(c.u>=0?' of '+SUIT_NAMES[c.u]:''):', empty'}">${c?RANKS[c.r]+(c.u>=0?SUIT_MARKS[c.u]:''):i===4?'Starter':'Card '+(i+1)}</button>`).join('');
   $('ranks').querySelectorAll('button').forEach(b=>{const r=+b.dataset.r,skip=wait?-1:at5;b.disabled=five.filter((c,i)=>c&&c.r===r&&i!==skip).length>3||(wait&&!left)});
   $('suits').querySelectorAll('button').forEach(b=>{const u=+b.dataset.u;b.disabled=!cur||five.some((c,i)=>i!==at5&&c&&c.r===cur.r&&c.u===u);b.className=(u%2?'red':'')+(cur&&cur.u===u?' on':'')});
   $('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===mode));

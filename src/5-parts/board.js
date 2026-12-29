@@ -37,7 +37,7 @@ function build(){
   T+=mark(2,['double','skunk'])+mark(3,['skunk'])+endMark(fin,P(m-g*.75,mid(3)-tag),P(m-g*.75,mid(3)+tag));
   const gapH=col-2*tag-2,under=scenery(W,H,[],null,{n:3,size:gapH,at:(c,f)=>P(m+f*(A-2*m),top+col*(c+1))});
   const pr=Math.max(7.5,Math.min(lane*.64,15));
-  const peg=(p,i)=>scene()&&theme().gob&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
+  const peg=(p,i)=>scene()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
   $('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" id="svg">${under}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${paths.map((D,p)=>`<path d="${D}" stroke="var(--edge)" stroke-width="${lane+2.5}"/><path id="l${p}" d="${D}" stroke="var(--lane)" stroke-width="${lane}"/>`).join('')}${paths.map((D,p)=>`<path id="t${p}" d="${D}" stroke="var(--p${p})" stroke-width="${lane}"/>`).join('')}</g>
   <circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(lane*.62,9)-1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(r*1.4,3)}" fill="var(--lane)"/>
@@ -49,7 +49,7 @@ function build(){
     const fix=(total-stub-tail-4*span)/(raw[0]+raw[1]+raw[2]);
     return n=>{if(n>=GOAL)return total;if(n<1)return stub-(n<0?2.3:1.3)*g;const c=Math.floor((n-1)/30);return stub+c*span+raw.slice(0,c).reduce((a,b)=>a+b*fix,0)+off((n-1)%30)}});
   G={lenAt,k,pr,W,H};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
-  if(scene()&&theme().gob)$('t'+ps[0]).before($('holes'));
+  if(scene()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
   hero(view());move(false,after);
 }
 function buildT(box,W,H){
@@ -58,7 +58,7 @@ function buildT(box,W,H){
   if(kind==='loop'){
     d=Math.max(4,Math.min(Math.min(W,H)*(k===3?.024:.031),k===3?11:14));const lane=d*1.6,tag=(k-1)*d+lane/2,pad=tag+5,R=Math.max(tag+lane,Math.min(W,H)*.2);
     tr=track(loopP(pad,pad,W-pad,H-pad,R,Math.max(lane*2.8,36)));
-    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().txt,wall=scene()&&(theme().place.s||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
+    const ix=pad+tag+24,iy=pad+tag+20,iw=W-2*ix,ih=H-2*iy,tx=scene()&&theme().showsDistance,wall=scene()&&(theme().place.inSky||[]).length>1,s0=Math.max(0,Math.min(ih*(tx?.6:wall?.56:.7),iw*.3)),cy=H/2-(tx?9:0);
     const hz=scene()&&HZ(),foot=hz?Math.min(iy+ih+6,Math.max(cy+s0*.48,hz*H+s0*.12)):cy+s0*.48;
     spots=[{x:W/2,y:foot-s0*.48,s:s0},{x:W/2-iw*.33,y:foot-s0*.31,s:s0*.62},{x:W/2+iw*.33,y:foot-s0*.31,s:s0*.62}];txt={x:W/2,y:(iy+ih-1).toFixed(0)};inner={x0:ix,y0:iy,x1:W-ix,y1:H-iy};if(SPREAD())spots=[];
   }else{
@@ -79,7 +79,7 @@ function buildT(box,W,H){
     return `<path d="M${f(u)}L${f(w)}" stroke="var(--bg)" stroke-width="6"/><path d="M${f(u)}L${f(w)}" stroke="var(--on)" stroke-width="3.4"/><path d="M${f(tr.at(x,tag))}L${f(tr.at(x,-tag))}" stroke="var(--cut)" stroke-width="3.4"/>`+(g<6.5?'':word(pos(n)+g*(lab(pos(n)+g*1.4,5).anc==='middle'?3.9:1.4),t,11))};
   T+=mark(61,'double skunk')+mark(91,'skunk');
   T+=endMark(fin,tr.at(pos(120)+g*.75,tag),tr.at(pos(120)+g*.75,-tag));
-  const peg=(p,i)=>scene()&&theme().gob&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
+  const peg=(p,i)=>scene()&&theme().monsterPegs&&!(p===2&&pacerOn())?`<g id="g${p}${i}"><rect x="${-pr+1.5}" y="${-pr+2.5}" width="${pr*2}" height="${pr*2}" rx="3" fill="#0006"/>${chomper(p,pr)}<text id="x${p}${i}" style="display:none"></text></g>`:p===2&&pacerOn()?`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+2.5}" fill="#0006"/>${pToken(pr+1)}<text id="x${p}${i}"></text></g>`:`<g id="g${p}${i}"><circle cx="1.5" cy="2.5" r="${pr+1.5}" fill="#0006"/>${SHAPE(p,pr,`fill="var(--p${p})" stroke="var(--s${p})" stroke-width="2.5"`)}${safe()?'':`<circle r="${pr+1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${p}${i}" y="${pr*(safe()&&p===2?.62:.4)}" text-anchor="middle" style="font-size:${pr*1.2}px;font-weight:700;fill:var(--t${p})"></text></g>`;
   $('svg')?.remove();box.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 ${W} ${H}" role="img" id="svg">${scenery(W,H,spots,txt,gaps,inner)}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${lanes.map((l,p)=>`<path d="${l.D}" stroke="var(--edge)" stroke-width="${lane+2.5}"/><path id="l${p}" d="${l.D}" stroke="var(--lane)" stroke-width="${lane}"/>`).join('')}${lanes.map((l,p)=>`<path id="t${p}" d="${l.D}" stroke="var(--p${p})" stroke-width="${lane}"/>`).join('')}</g>
   <circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(lane*.62,9)-1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${fin[0]}" cy="${fin[1]}" r="${Math.max(r*1.4,3)}" fill="var(--lane)"/>
@@ -87,7 +87,7 @@ function buildT(box,W,H){
   ${T}${ps.map(p=>peg(p,0)+peg(p,1)).join('')}${pacerOn()?PZT:''}</svg>`);
   const lenAt=lanes.map(l=>n=>{if(n>=GOAL)return l.cum[N];const x=pos(n)/tr.L*N,i=Math.floor(x);return l.cum[i]+(l.cum[Math.min(N,i+1)]-l.cum[i])*(x-i)});
   G={lenAt,k,pr,W,H,inner};box.geo=n=>ps.map(p=>{const q=$('l'+p).getPointAtLength(lenAt[p](n)),h=holes[p*122+n+1];return Math.hypot(q.x-h[0],q.y-h[1])});
-  if(scene()&&theme().gob)$('t'+ps[0]).before($('holes'));
+  if(scene()&&theme().monsterPegs)$('t'+ps[0]).before($('holes'));
   hero(view());move(false,after);
 }
 function paint(v){

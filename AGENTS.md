@@ -52,8 +52,8 @@ A new check goes in the same push as the fix it proves, with a break for it in `
 
 ## Known leftovers, and what only a real phone can confirm
 
-- The code is still compact, with short names (`S` is the saved game, `cg` the card table): lines moved whole.
-  Readable names and short lines are a later pass, one stage at a time. `docs/review-2026-12-28.md` lists what else is open.
+- `3-tables` is readable: full names, formatted with `npx prettier --write "src/3-tables/*.js"`. Stages 4 to 7 are still
+  compact, with short names (`S` is the saved game, `cg` the card table). They get the same pass one stage at a time.
 - `6-pages/look.js` sets the page's colours and also fills the Menu's pickers. `styles` is three files, not one per part.
 - A phone only: double tap and press-and-hold on cards, the buzz while holding Show, installing, opening with no
   signal, full screen, how the board reads lying flat between two people.
