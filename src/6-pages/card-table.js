@@ -263,6 +263,7 @@ const fullScreenChoice = () => {
     `${isFull ? FULL_SCREEN_ICONS.exit : FULL_SCREEN_ICONS.full}${isFull ? 'Leave full screen' : 'Full screen'}</button>`
   );
 };
+let toolsOpen = false;
 // firstChoices: the buttons above Scorecard and Menu, which are always there
 const drawToolsMenu = firstChoices => {
   const choices = [
@@ -295,6 +296,8 @@ const missingSeatHeight = () => {
   });
   return missing;
 };
+
+let redrawingTaller = false; // true while the table is drawn a second time, so it is not measured again
 
 const drawCardTable = () => {
   const table = S.cg;

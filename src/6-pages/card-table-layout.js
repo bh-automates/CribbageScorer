@@ -5,6 +5,12 @@
 // seatLayout() works it out, puts the board in its place and hands back a style for each seat. It also leaves
 // boardPlace, panelPlace (null: the panel sits inside the loop) and seatRotation behind for the others to use.
 
+let boardPlace = [0, 0, 0, 0]; // the board's x, y, width and height
+let panelPlace = null; // the play panel's
+let seatRotation = [0, 0, 0]; // how far each seat is turned, in degrees
+let extraSeatHeight = 0; // side by side on a tall screen: what the fullest seat needs on top of the sum below
+let extraHeightFor = ''; // the screen that was measured on
+
 const seatLayout = () => {
   const app = $('app');
   const width = app.clientWidth;

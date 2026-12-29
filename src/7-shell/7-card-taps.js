@@ -1,4 +1,5 @@
 // What each tap does on the card table.
+let showPress=null,claimDigits='';
 $('menu').addEventListener('click',e=>{const ab=e.target.closest('[data-area]');if(ab){if(ab.disabled)return;S[S.cards?'cin':'rin']=ab.dataset.area==='in';save();drawScreen();return drawMenuChoices()}
   const fb=e.target.closest('[data-face]');if(fb){S.cnight=fb.dataset.face==='night';save();drawScreen();return drawMenuChoices()}
   const b=e.target.closest('[data-mode],[data-seat],[data-cnt]');if(!b||b.disabled)return;const t=b.dataset,set=(id,v)=>{const c=$(id);if(c.checked!==v){c.checked=v;c.onchange({target:c})}};
@@ -13,7 +14,7 @@ const tapOnTable=e=>{if(e.target.closest('[data-real]'))return;e.stopPropagation
   if(a==='deal'){S.first=+x;S.log=[{s:1},{s:1}];dealHand();return gameChanged()}
   if(!g||gameIsOver())return;
   if(a==='send')fillCrib(+x);else if(a==='go')sayGo(+x);else if(a==='cut')turnStarter();else if(a==='chk')checkClaim();else if(a==='mug')checkClaim(+x);else if(a==='take')takeCount();else if(a==='next')nextCardHand();
-  else if(a==='pad'){cgPadP=+x;claimDigits='';$('cgPadT').textContent=`${playerName(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${seatRotation[+x]}deg)`;d.showModal()}};
+  else if(a==='pad'){claimDigits='';$('cgPadT').textContent=`${playerName(+x)}: your count`;$('cgPadN').textContent='0';const d=$('cgPad');d.style.transform=`rotate(${seatRotation[+x]}deg)`;d.showModal()}};
 $('tbl').addEventListener('click',tapOnTable);$('cgMid').addEventListener('click',tapOnTable);$('cgTools').addEventListener('click',tapOnTable);
 document.addEventListener('click',e=>{if(toolsOpen&&!e.target.closest('#cgTools')){toolsOpen=false;if(cardsOn())drawCardTable();else if(tableOn())drawRealCardsTable()}},true);
 // Show: a press brings up the small numbers; held for three seconds the cards turn over and stay until Show is tapped again.

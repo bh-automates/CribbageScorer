@@ -1,16 +1,137 @@
-// What changes the game: points, undo, play again, a new number of players. Every change saves, redraws and moves the pegs.
-let armedButton='',armTimer=0;
-const armButton=id=>{clearTimeout(armTimer);armedButton=id;if(id)armTimer=setTimeout(()=>{armedButton='';drawScreen()},4000)};
-const gameChanged=land=>{hideMessage();save();drawScreen();movePegs(true,()=>{land?.();openWinSheet()})};
-const addPoints=(p,n,k,from)=>{const v=gameNow();if(v.won>=0)return;const e={p,n:v.out?n:Math.min(n,GOAL-v.score[p])},was=lastLeader(S.log);if(n>e.n)e.x=n-e.n;if(k)e.k=k;const line=!v.out&&skunkOn()&&[91,61].find(n=>v.score[p]<n&&v.score[p]+e.n>=n&&v.score[p]+e.n<GOAL);S.log.push(e);gameChanged(()=>{shakeBoard(e.n);puffAtPeg(p);if(line)showSkunk(p,line,'','open',true,2800);else warnOfSkunk()});
-  const w=gameNow();flyPoints(from,p,e.n);countUpScore(p,v.score[p],w.score[p]);
-  if(sceneryOn()&&theme().monsterPegs&&!effectsOff())for(const i of [0,1]){const m=$('g'+p+i);if(m){m.classList.remove('chomp');void m.getBoundingClientRect();m.classList.add('chomp');setTimeout(()=>m.classList.remove('chomp'),1800)}}
-  if(n>=12&&w.won<0)flashWords(p,`${shortName(p)} +${n}!`);
-  if(line)showBanner(p,`${shortName(p)} is past the ${line===61?'double skunk':'skunk'} line`,`Safe with ${w.score[p]}`);
-  const now=lastLeader(S.log);if(was>=0&&now!==was&&w.won<0&&!w.out&&w.hand>1)showBanner(now,`${shortName(now)} takes the lead`,`${w.score[now]} to ${Math.max(...w.score.filter((_,i)=>i!==now))}`);
-  $('live').textContent=`${sideName(p)} ${w.score[p]}`};
-const takeBackLastTap=()=>{$('win').close();if(cardsOn()&&S.cg)return undoCardMove();S.log.pop();gameChanged()};
-const playAgain=()=>{const v=gameNow();$('win').close();if(v.won<0)return;const fin=v.snap||v.score,rest=fin.filter((_,p)=>p!==v.won);
-  const pw=v.won===2&&pacerOn();S.games.push(pw?{w:2,pz:1,n:2,s:[...fin],first:S.first,log:S.log}:{w:v.won,n:S.n,s:S.n===3?rest:rest[0],first:S.first,log:S.log});S.games.slice(0,-30).forEach(g=>{delete g.log});  // keep the details of the last 30 games
-  S.first=pw?1-S.first:S.n===2?1-v.won:0;S.log=[];gameChanged()};
-const changePlayers=c=>{if(c===S.n)return;if(S.log.length&&armedButton!=='c'+c){armButton('c'+c);return drawScreen()}armButton('');S.n=c;S.first=0;S.log=[];gameChanged()};
+// What changes the game: points, undo, play again, a new number of players.
+// Each one changes S and then calls gameChanged(), which saves, redraws and moves the pegs.
+
+// afterLanding: what to do once the pegs have arrived. If that ended the game, the win sheet opens then too
+const gameChanged = afterLanding => {
+  hideMessage();
+  save();
+  drawScreen();
+  movePegs(true, () => {
+    afterLanding?.();
+    openWinSheet();
+  });
+};
+
+// ---- buttons that ask for a second tap ----
+// Which one is waiting for it: 'fresh' (restart), 'wipe' (clear wins) or 'c3' (change to 3 players). It lets go by itself
+// after four seconds
+let armedButton = '';
+let armTimer = 0;
+const armButton = id => {
+  clearTimeout(armTimer);
+  armedButton = id;
+  if (id)
+    armTimer = setTimeout(() => {
+      armedButton = '';
+      drawScreen();
+    }, 4000);
+};
+
+// ---- points ----
+// both of a side's monster pegs chew for a moment
+const chompPegs = side => {
+  if (!sceneryOn() || !theme().monsterPegs || effectsOff()) return;
+  for (const peg of [0, 1]) {
+    const monster = $('g' + side + peg);
+    if (!monster) continue;
+    monster.classList.remove('chomp');
+    void monster.getBoundingClientRect(); // makes the browser start the animation from the beginning
+    monster.classList.add('chomp');
+    setTimeout(() => monster.classList.remove('chomp'), 1800);
+  }
+};
+
+// Add points to a side. kind: where they came from ('play', 'hands', 'crib'), when that is known. tapped: the button,
+// which the points fly from
+const addPoints = (side, points, kind, tapped) => {
+  const before = gameNow();
+  if (before.won >= 0) return;
+  const oldScore = before.score[side];
+  const oldLeader = lastLeader(S.log);
+
+  // a side stops at 121, unless the hand is being counted out. x keeps the points past it
+  const tap = { p: side, n: before.out ? points : Math.min(points, GOAL - oldScore) };
+  if (points > tap.n) tap.x = points - tap.n;
+  if (kind) tap.k = kind;
+  const reached = oldScore + tap.n;
+  const linePassed =
+    !before.out && skunkOn() && [91, 61].find(line => oldScore < line && reached >= line && reached < GOAL);
+
+  S.log.push(tap);
+  gameChanged(() => {
+    shakeBoard(tap.n);
+    puffAtPeg(side);
+    if (linePassed) showSkunk(side, linePassed, '', 'open', true, 2800);
+    else warnOfSkunk();
+  });
+
+  const now = gameNow();
+  flyPoints(tapped, side, tap.n);
+  countUpScore(side, oldScore, now.score[side]);
+  chompPegs(side);
+  if (points >= 12 && now.won < 0) flashWords(side, `${shortName(side)} +${points}!`);
+  if (linePassed)
+    showBanner(
+      side,
+      `${shortName(side)} is past the ${linePassed === 61 ? 'double skunk' : 'skunk'} line`,
+      `Safe with ${now.score[side]}`
+    );
+  // a change of lead, but not in the first hand, when it changes with every tap
+  const leader = lastLeader(S.log);
+  if (oldLeader >= 0 && leader !== oldLeader && now.won < 0 && !now.out && now.hand > 1) {
+    const nextBest = Math.max(...now.score.filter((_, other) => other !== leader));
+    showBanner(leader, `${shortName(leader)} takes the lead`, `${now.score[leader]} to ${nextBest}`);
+  }
+  $('live').textContent = `${sideName(side)} ${now.score[side]}`; // read out by a screen reader
+};
+
+const takeBackLastTap = () => {
+  $('win').close();
+  if (cardsOn() && S.cg) return undoCardMove();
+  S.log.pop();
+  gameChanged();
+};
+
+// how far the pacer moves at the end of a hand: 9 to 14, and never past 121
+const pacerMove = now => Math.min(9 + Math.floor(Math.random() * 6), GOAL - now.pace);
+
+// ---- the next game ----
+const playAgain = () => {
+  const now = gameNow();
+  $('win').close();
+  if (now.won < 0) return;
+
+  // keep the finished game: who won, what the others had at that moment, and its taps for the scorecard
+  const score = now.snap || now.score;
+  const pacerWon = now.won === 2 && pacerOn();
+  const losers = score.filter((_, side) => side !== now.won);
+  S.games.push(
+    pacerWon
+      ? { w: 2, pz: 1, n: 2, s: [...score], first: S.first, log: S.log }
+      : { w: now.won, n: S.n, s: S.n === 3 ? losers : losers[0], first: S.first, log: S.log }
+  );
+  // the taps are kept for the last 30 games. Before that, only the result
+  S.games.slice(0, -30).forEach(game => {
+    delete game.log;
+  });
+
+  // with two players the loser deals first, or the other player after the pacer won. Otherwise it starts over
+  if (pacerWon) S.first = 1 - S.first;
+  else S.first = S.n === 2 ? 1 - now.won : 0;
+  S.log = [];
+  gameChanged();
+};
+
+// a new number of players starts a new game, so in the middle of one it asks for a second tap
+const changePlayers = players => {
+  if (players === S.n) return;
+  if (S.log.length && armedButton !== 'c' + players) {
+    armButton('c' + players);
+    return drawScreen();
+  }
+  armButton('');
+  S.n = players;
+  S.first = 0;
+  S.log = [];
+  gameChanged();
+};
