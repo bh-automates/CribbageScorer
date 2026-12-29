@@ -167,6 +167,8 @@ BREAKS = [
      "const countIsShown = count && (!S.cself || (table.chk && table.chk.open));", "const countIsShown = count && (!S.cself || table.chk);", 'in "you count, app checks" the claim shows first'),
     ('cards', 'a count that is too high is paid in full',
      "const points = pointsToTake(found);", "const points = table.chk ? table.chk.x : found;", 'a count that is too high is put right'),
+    ('cards', 'the line under a claim takes the seat for a team, and names a colour or nobody',
+     "`${seatName(whoCounts())} says", "`${shortName(whoCounts())} says", '4 players: a claimed count carries the name'),
     ('cards', 'muggins points go to the player who miscounted',
      "scoreForSeat(caller, missed);", "scoreForSeat(whoCounts(), missed);", 'muggins: the points a player missed'),
     ('cards', 'points during play are not marked as play',

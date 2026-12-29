@@ -913,6 +913,28 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             pg.context.close()
 
     # ---- files ----
+    def claims(self):
+        """Every seat's claim, for 2, 3 and 4 players: the panel and the line under it must name the same player."""
+        for n in (2, 3, 4):
+            wrong = []
+            each = lambda make: [make(i) for i in range(n)]
+            table = {'n': n, 'ph': 'count', 'hands': each(lambda i: []), 'keep': each(lambda i: [4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3]), 'crib': [20, 21, 22, 23], 'deck': [30, 31],
+                     'st': 40, 'sel': each(lambda i: []), 'sent': each(lambda i: True), 'seq': [], 'cnt': 0, 'turn': -1, 'pass': each(lambda i: False), 'last': 0, 'rs': True, 'msg': ''}
+            for turn in range(n + 1):                             # each hand, starting left of the dealer, then the dealer's crib
+                who = NAMES[(1 + turn) % n] if turn < n else NAMES[0]
+                pg = self.page(game(n, cards=True, log=[{'s': 1}] * (4 + turn), cg={**table, 'ci': turn}), (844, 390))
+                try:
+                    pg.click('[data-cg^="pad:"]')
+                    pg.click('#cgPad [data-k="7"]')
+                    pg.click('#cgPad [data-k="ok"]')
+                    panel, line = pg.inner_text('#cgMid .cl'), pg.inner_text('#cgMid .cmf').split('\n')[0]
+                except Exception as e:                            # no button to count with, or no claim to read
+                    panel, line = '', str(e).split('\n')[0]
+                if panel != f'{who} says 7' or not line.startswith(f'{who} says 7.'):
+                    wrong.append(f'{who} claims 7: the panel says "{panel}", the line under it says "{line}"')
+                pg.context.close()
+            self.ok(f'{n} players: a claimed count carries the name of the player who made it, in the panel and in the line under it', not wrong, wrong)
+
     def update(self):
         """"Check for update" with a newer page on the site, with this same page, and with no connection."""
         page, said = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(), {}
@@ -1011,7 +1033,7 @@ def main():
             browser = p.chromium.launch(proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
             c = Checks(browser, f'http://127.0.0.1:{port}/index.html')
             for group, check in (('opens', c.opens), ('buttons', c.buttons), ('counter', c.counter), ('undo', c.undo), ('game', c.games),
-                                 ('reopen', c.reopen), ('saves', c.saves), ('boards', c.boards), ('cards', c.cards)):
+                                 ('reopen', c.reopen), ('saves', c.saves), ('boards', c.boards), ('cards', c.cards), ('cards', c.claims)):
                 if group in run:
                     check()
             if 'files' in run:

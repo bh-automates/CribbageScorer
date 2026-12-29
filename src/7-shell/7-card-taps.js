@@ -189,7 +189,7 @@ const enterClaim = () => {
   if (!table || table.ph !== 'count') return;
   rememberForUndo();
   table.chk = { x: +claimDigits || 0 };
-  table.msg = `${shortName(whoCounts())} says ${table.chk.x}.`;
+  table.msg = `${seatName(whoCounts())} says ${table.chk.x}.`;
   if (S.cmug === false) {
     cardUndoList.pop(); // checkClaim remembers the table itself
     return checkClaim();
