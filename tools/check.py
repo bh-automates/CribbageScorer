@@ -22,7 +22,8 @@ The groups, and what each one checks:
   boards   every theme on every board draws, and score N lands on hole N
   cards    digital cards: a deal is 52 different cards; pegging scores fifteens, pairs, runs, 31, go and
            last card; in "you count, app checks" the claim shows before the app's count
-  files    the published page matches src/, stays small, asks only the listed services, and the files it names exist
+  files    the published page matches src/, stays small, asks only the listed services, and the files it names exist.
+           And tools/screens.py can still reach every screen it compares
 
 tools/prove.py breaks a copy of the app in one place at a time and shows that the right check fails.
 """
@@ -2140,7 +2141,7 @@ for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i][1],b=t[j][
 
 
 def files(failed):
-    """Checks that need no browser. Returns how many were run."""
+    """Checks on the files themselves. Returns how many were run."""
     def ok(name, good, detail=''):
         print(('  ok   ' if good else '  FAIL ') + name + ('' if good else f'\n         {detail}'))
         if not good:
@@ -2191,7 +2192,13 @@ def files(failed):
     named |= set(re.findall(r'(?:href|src)="([\w.-]+\.(?:png|webmanifest|js))"', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())) | {'sw.js'}
     missing = sorted(f for f in named if not os.path.exists(os.path.join(ROOT, f)))
     ok(f'every file the page, the offline helper and the install card name is in the repo ({len(named)} files)', not missing, f'missing: {missing}')
-    return n
+    # tools/screens.py reaches each screen by a recipe of taps. When the app changes what a tap does, a recipe goes stale,
+    # and nobody sees it until a comparison is needed. So every recipe is walked here, once, at phone size
+    walked = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'screens.py'), 'walk'],
+                            env={**os.environ, 'CHECK_ROOT': ROOT}, capture_output=True, text=True)
+    ok('the screen comparison still reaches every screen it records: no recipe in tools/screens.py has gone stale',
+       walked.returncode == 0 and 'every recipe still reaches its screen' in walked.stdout, (walked.stderr or walked.stdout).strip()[-400:])
+    return n + 1
 
 
 GROUPS = ['opens', 'buttons', 'counter', 'undo', 'game', 'reopen', 'saves', 'menu', 'boards', 'cards', 'files']

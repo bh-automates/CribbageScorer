@@ -9,12 +9,18 @@
     python3 tools/screens.py pictures before/       a picture of every screen, at three screen sizes
     python3 tools/screens.py compare-pictures before/ after/
 
+    python3 tools/screens.py walk                   goes to every screen once and keeps nothing: do the recipes still work?
+
 It opens the page with made-up games and a stacked deck, and writes down what every screen holds: the board for
 2, 3 and 4 players, each step, the Menu, the rules, the pad, the scorecard, the card table from the deal to the
 count, and every theme on every board. With the same code the record is the same every time, so any difference
 between two records comes from the change. Use `record` for a change that should move or rename code without
 changing what anyone sees. `record` does not look at how things are styled. `pictures` does: use it for a change
 to the styles or to how something looks.
+
+Each screen is reached by a recipe: a saved game to open, then the taps that lead there. When the app changes what a
+tap does, a recipe can stop reaching its screen. `walk` finds that in under a minute, and tools/check.py runs it in
+its `files` group, so a recipe that has gone stale is seen at the next push and not on the day a comparison is needed.
 """
 import json
 import os
@@ -57,6 +63,10 @@ OPENED = {
 # name: where to start, then the taps that lead to the screen
 TAPPED = {
     'menu': ('play-2', ['#open']),
+    'menu-play': ('late-game-2', ['#open', '#mtabs [data-tab="play"]']),
+    'menu-theme': ('late-game-2', ['#open', '#mtabs [data-tab="theme"]']),
+    'menu-pegs': ('late-game-2', ['#open', '#mtabs [data-tab="pegs"]']),
+    'menu-reading': ('late-game-2', ['#open', '#mtabs [data-tab="reading"]']),
     'menu-everything-open': ('late-game-2', ['#open', "js:document.querySelectorAll('#menu details').forEach(d=>d.open=true)", '[data-pal="own"]']),
     'menu-new-game-warning': ('play-2', ['#open', '#seg [data-c="3"]', '#fresh']),
     'rules': ('play-2', ['#rulesB']),
@@ -68,8 +78,10 @@ TAPPED = {
     'locked-button': ('who-deals-2', ['#pick [data-deal="0"]', '#pl0 [data-n="2"]']),
     'race-view': ('late-game-2', ['#raceB']),
     'scorecard': ('late-game-2', ['#o0']),
-    'won': (game(2, log=WON), ['#o0']),
-    'past-game': ('late-game-2', ['#open', "js:document.querySelectorAll('#menu details').forEach(d=>d.open=true)", '#games [data-g="0"]']),
+    'won': (game(2, log=WON), []),                                            # the ending covers the score, so nothing is tapped
+    'won-scorecard': (game(2, log=WON), ['[data-cg="card"]']),
+    'won-around-the-table': (game(2, rside=False, log=WON), []),
+    'past-game': ('late-game-2', ['#open', "js:document.querySelector('#games').closest('details').open=true", '#games [data-g="0"]']),   # the list of finished games is folded
     'table-menu': ('table-4', ['[data-cg="tools"]']),
 }
 
@@ -105,54 +117,80 @@ def card_table(pg, shot):
     shot('cards-count-pad')
     pg.click('#cgPad [data-k="ok"]')
     shot('cards-count-claimed')
-    pg.click('[data-cg="chk"]')
+    pg.click('[data-cg="agree:0"]')                              # Bob said 5. Ann agrees, and the app shows its own count
     shot('cards-count-checked')
     pg.click('[data-cg="take"]')
-    for seat, n in ((0, 6), (0, 4)):
-        pg.click(f'[data-cg="pad:{seat}"]')
+    for n in (6, 4):                                             # Ann's hand, then her crib. Bob agrees each time
+        pg.click('[data-cg="pad:0"]')
         pg.click(f'#cgPad [data-k="{n}"]')
         pg.click('#cgPad [data-k="ok"]')
-        pg.click('[data-cg="chk"]')
+        pg.click('[data-cg="agree:1"]')
         pg.click('[data-cg="take"]')
     shot('cards-hand-finished')
 
 
+def app_counts(pg):
+    """The same hand with the app counting: from the crib on to the count."""
+    for seat, pair in ((0, '2C 3D'), (1, 'QC 9S')):
+        for x in pair.split():
+            pg.dblclick(f'[data-card="{seat}:{card(x)}"]')
+        pg.click(f'[data-cg="send:{seat}"]')
+    pg.click('[data-cg="cut"]')
+    for seat, x in ((1, '7S'), (0, '8S'), (1, '9H'), (0, '7H'), (1, 'KH'), (0, 'KS'), (1, '5C')):
+        pg.dblclick(f'[data-card="{seat}:{card(x)}"]')
+    pg.click('[data-cg="go:0"]')
+    pg.dblclick(f'[data-card="0:{card("JD")}"]')
+
+
 def screens(c, size, shot):
     """Every screen, one after another. `shot(name, page)` is called while each is showing."""
+    def reach(name, saved, taps, decks=None):
+        """Opens a saved game and follows a recipe. A recipe that no longer works stops here, with the screen's name."""
+        pg = c.page(saved, size, decks=decks)
+        try:
+            taps(pg)
+        except Exception as error:                               # the app has moved on from this recipe
+            sys.exit(f'The recipe for the screen "{name}" no longer reaches it, at {size[0]}x{size[1]}. Update it in tools/screens.py.\n'
+                     f'  {str(error).splitlines()[0]}\n  On the screen now: {on_screen(pg)}')
+        pg.context.close()
+
+    def tapped(name, taps):
+        def follow(pg):
+            for tap in taps:
+                pg.evaluate(tap[3:]) if tap.startswith('js:') else pg.click(tap)
+            shot(name, pg)
+        return follow
+
     for name, saved in OPENED.items():
-        pg = c.page(saved, size)
-        shot(name, pg)
-        pg.context.close()
+        reach(name, saved, lambda pg, name=name: shot(name, pg))
     for name, (start, taps) in TAPPED.items():
-        pg = c.page(OPENED[start] if isinstance(start, str) else start, size)
-        for tap in taps:
-            pg.evaluate(tap[3:]) if tap.startswith('js:') else pg.click(tap)
-        shot(name, pg)
-        pg.context.close()
-    for name, saved, deck in (('', game(2, cards=True), DECK), ('side-by-side-', game(2, cards=True, cside=True), DECK), ('night-', game(2, cards=True, cnight=True, cself=False), DECK)):
-        pg = c.page(saved, size, decks=[deck])
-        if name:
-            pg.click('[data-cg="deal:0"]')
-            shot(f'cards-{name}crib', pg)
-            if 'night' in name:                                # the same hand with the app counting: on to the count
-                for seat, pair in ((0, '2C 3D'), (1, 'QC 9S')):
-                    for x in pair.split():
-                        pg.dblclick(f'[data-card="{seat}:{card(x)}"]')
-                    pg.click(f'[data-cg="send:{seat}"]')
-                pg.click('[data-cg="cut"]')
-                for seat, x in ((1, '7S'), (0, '8S'), (1, '9H'), (0, '7H'), (1, 'KH'), (0, 'KS'), (1, '5C')):
-                    pg.dblclick(f'[data-card="{seat}:{card(x)}"]')
-                pg.click('[data-cg="go:0"]')
-                pg.dblclick(f'[data-card="0:{card("JD")}"]')
-                shot(f'cards-{name}app-counts', pg)
-        else:
-            card_table(pg, lambda n: shot(n, pg))
-        pg.context.close()
-    for n, deck in ((3, DECK3), (4, DECK4)):
-        pg = c.page(game(n, cards=True), size, decks=[deck])
+        reach(name, OPENED[start] if isinstance(start, str) else start, tapped(name, taps))
+
+    # digital cards. Around the table a player deals from their own seat. Side by side the dealer is chosen first
+    # two stacked decks: when the hand is finished the app deals the next one, and that deal must be the same every time too
+    reach('cards', game(2, cards=True), lambda pg: card_table(pg, lambda name: shot(name, pg)), [DECK, DECK])
+    reach('cards-side-by-side-crib', game(2, cards=True, cside=True), tapped('cards-side-by-side-crib', ['[data-cg="choose"]', '[data-cg="deal:0"]']), [DECK])
+
+    def night(pg):
         pg.click('[data-cg="deal:0"]')
-        shot(f'cards-crib-{n}', pg)
-        pg.context.close()
+        shot('cards-night-crib', pg)
+        app_counts(pg)
+        shot('cards-night-app-counts', pg)
+    reach('cards-night', game(2, cards=True, cnight=True, cself=False), night, [DECK])
+    for n, deck in ((3, DECK3), (4, DECK4)):
+        reach(f'cards-crib-{n}', game(n, cards=True), tapped(f'cards-crib-{n}', ['[data-cg="deal:0"]']), [deck])
+
+
+ON_SCREEN = """[...([...document.querySelectorAll('dialog[open]')].pop() || document).querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled)
+.map(b => (b.textContent.trim() || b.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').slice(0, 18)).filter(Boolean).slice(0, 14).join(' | ')"""
+
+
+def on_screen(pg):
+    """The buttons that can be tapped now, to show where a recipe stopped."""
+    try:
+        return pg.evaluate(ON_SCREEN)
+    except Exception:
+        return 'the page could not be read'
 
 
 def open_browser(then):
@@ -176,19 +214,24 @@ WHOLE = """JSON.stringify({page:document.getElementById('app').innerHTML,sheets:
 colours:document.documentElement.style.cssText,body:document.body.className+' '+JSON.stringify(document.body.dataset)})"""
 
 
-def themes(c, size, shot):
-    """Every theme on every board shape, for two tracks and three."""
+def themes(c, size, shot, only=None):
+    """Every theme on every board shape, for two tracks and three. Then the same boards plain, with the scenery off.
+    `only=3` looks at the first three themes: enough to know the recipe still works."""
     for n in (2, 3):
         pg = c.page(game(n, log=PLAY), size)
-        pg.click('#open')
-        names = pg.evaluate("[...document.querySelectorAll('#menu [data-theme]')].map(b=>b.dataset.theme)")
-        shapes = pg.evaluate("[...document.querySelectorAll('#shapeSeg [data-shape]')].map(b=>b.dataset.shape)")
-        for theme in names + ['classic-starry-night']:
-            for shape in shapes:
-                pg.evaluate(f"document.querySelector('#menu [data-theme={theme.split('-')[0]}]').click();document.querySelector('#shapeSeg [data-shape={shape}]').click()")
-                if 'starry' in theme:
-                    pg.evaluate("document.getElementById('sceneB').click()")
-                shot(f'theme-{theme}-{shape}-{n}', pg)
+        try:
+            pg.click('#open')
+            names = pg.evaluate("[...document.querySelectorAll('#menu [data-theme]')].map(b=>b.dataset.theme)")[:only]
+            shapes = pg.evaluate("[...document.querySelectorAll('#shapeSeg [data-shape]')].map(b=>b.dataset.shape)")
+            for theme in names + ['plain']:
+                for shape in shapes:
+                    if theme == 'plain':                         # a plain background colour turns the scenery off
+                        pg.evaluate(f"document.querySelector('#shapeSeg [data-shape={shape}]').click();document.querySelector('#looks [data-bg]').click()")
+                    else:
+                        pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click();document.querySelector('#shapeSeg [data-shape={shape}]').click()")
+                    shot(f'theme-{theme}-{shape}-{n}', pg)
+        except Exception as error:
+            sys.exit(f'The recipe for the themes no longer works, at {size[0]}x{size[1]}. Update `themes` in tools/screens.py.\n  {str(error).splitlines()[0]}')
         pg.context.close()
 
 
@@ -241,6 +284,17 @@ def pictures(folder):
     print(f'{n} pictures saved in {folder}')
 
 
+def walk():
+    """Goes to every screen once, at phone size, and keeps nothing. Stops at the first recipe that no longer works."""
+    seen = []
+
+    def run(c):
+        screens(c, SIZES[0], lambda name, pg: seen.append(name))
+        themes(c, SIZES[0], lambda name, pg: seen.append(name), only=3)
+    open_browser(run)
+    print(f'every recipe still reaches its screen ({len(seen)} screens)')
+
+
 def compare_pictures(a, b):
     A, B = sorted(os.listdir(a)), sorted(os.listdir(b))
     changed = [f for f in sorted(set(A) | set(B)) if f not in A or f not in B or open(os.path.join(a, f), 'rb').read() != open(os.path.join(b, f), 'rb').read()]
@@ -268,6 +322,8 @@ if __name__ == '__main__':
         compare(sys.argv[2], sys.argv[3])
     elif len(sys.argv) == 3 and sys.argv[1] == 'pictures':
         pictures(sys.argv[2])
+    elif len(sys.argv) == 2 and sys.argv[1] == 'walk':
+        walk()
     elif len(sys.argv) == 4 and sys.argv[1] == 'compare-pictures':
         compare_pictures(sys.argv[2], sys.argv[3])
     else:

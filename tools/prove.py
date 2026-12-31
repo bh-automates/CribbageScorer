@@ -371,6 +371,8 @@ BREAKS = [
      "</script>", "</script><!--" + os.urandom(30000).hex() + "-->", 'the page is '),
     ('files', 'an icon the install card names is deleted',
      None, 'icon-192.png', 'every file the page, the offline helper'),
+    ('files', 'a button changes its name in the app, and a recipe in tools/screens.py still taps the old one',
+     '<button class="go line" data-cg="choose">Choose dealer</button>', '<button class="go line" data-cg="pick">Choose dealer</button>', 'the screen comparison still reaches every screen'),
 ]
 
 
