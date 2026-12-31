@@ -4,7 +4,7 @@
 // older version looks for this line in the new page, written exactly like this: no spaces round the =, single quotes.
 // It has to stay above the line that looks for it
 // prettier-ignore
-const BUILD='2026-12-29 a';
+const BUILD='2026-12-31 b';
 
 // Only on the hosted page, where the install card and the offline helper (sw.js) are. A copy opened as a file has neither
 const setUpInstalling = () => {

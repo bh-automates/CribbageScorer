@@ -1,4 +1,5 @@
-// The sheet that holds the scorecard. It opens when a game ends, from the Menu during one, and for past games.
+// The sheet that holds the scorecard. It opens from the ending, from the Menu during a game, and for
+// past games.
 
 const andJoin = scores => [].concat(scores).map(Number).join(' and ');
 
@@ -25,7 +26,7 @@ const resultWords = (now, score, pacerWon) => {
   return parts.join('. ');
 };
 
-// "Keep counting this hand" is offered when a player has just won and the hand still has points to count
+// "Count on" is offered when a player has just won and the hand still has points to count
 const canCountOut = now => {
   const playerWon = now.won >= 0 && now.won === now.champ && !(now.won === 2 && pacerOn());
   if (!playerWon || now.out) return false;
@@ -68,17 +69,7 @@ const openScorecard = (pastGame, toHands) => {
   $('card').innerHTML = pastGame
     ? scorecardMarkup(pastGame.log, pastGame.n, pastGame.first || 0)
     : scorecardMarkup(S.log, S.n, S.first);
-  $('winB').hidden = !justWon;
-  $('keep').hidden = !(justWon && canCountOut(now));
   if (!$('win').open) $('win').showModal();
   $('win').scrollTop = 0;
   if (toHands) $('byHand')?.scrollIntoView();
-};
-
-// the game is over: open the sheet, unless another one is open. party: with confetti
-const openWinSheet = (party = true) => {
-  const now = gameNow();
-  if (now.won < 0 || document.querySelector('dialog[open]')) return;
-  openScorecard();
-  if (party && !now.out) confetti(now.won);
 };

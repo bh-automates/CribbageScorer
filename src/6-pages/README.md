@@ -13,10 +13,12 @@ Every file here is readable: full names and a comment for each step. After a cha
 | --- | --- |
 | `card-table.js` | The card table with digital cards: each seat, the play panel, and the ⋯ menu. |
 | `card-table-layout.js` | Where everything sits on the card table: the seats, the board and the play panel. |
+| `card-table-middle.js` | The middle of the digital table, turned to each player: shared cards, or a panel each. And the news. |
 | `card-table-real.js` | Real cards around the table: the same seats, with score buttons. |
 | `guide.js` | The guide's words for each step, and the small bar that asks or explains. |
 | `look.js` | The colours of the whole page, and the Menu's pickers for colours, themes and boards. |
 | `menu.js` | The Menu: opening it, its little preview board, and the choices for how you play. |
 | `pad.js` | The pad for bigger scores: 10 keys, every number, and the hand counter. |
 | `panels.js` | The main screen: each player's panel, the top line, the guide's step, the Menu's lists. |
-| `scorecard-sheet.js` | The sheet that holds the scorecard. It opens when a game ends, from the Menu, and for past games. |
+| `ending.js` | The end of a game: the trophy and the name in the middle, a bar for each side, the buttons. |
+| `scorecard-sheet.js` | The sheet that holds the scorecard. It opens from the ending, from the Menu, and for past games. |

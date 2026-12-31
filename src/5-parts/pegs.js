@@ -26,3 +26,23 @@ const pacerToken = radius => {
   const { background, picture } = pacer();
   return `<circle r="${radius}" fill="${background}" stroke="#fff" stroke-width="2.5"/><g transform="scale(${((radius * 1.45) / 100).toFixed(3)})">${picture}</g>`;
 };
+
+// one peg of a track, ready for paintPegs in board.js to put in its hole. index: each side has two, 0 and 1
+const pegMarkup = (track, index, radius) => {
+  const id = track + '' + index;
+  if (track === 2 && pacerOn())
+    return `<g id="g${id}"><circle cx="1.5" cy="2.5" r="${radius + 2.5}" fill="#0006"/>${pacerToken(radius + 1)}<text id="x${id}"></text></g>`;
+  if (sceneryOn() && theme().monsterPegs)
+    return `<g id="g${id}"><rect x="${-radius + 1.5}" y="${-radius + 2.5}" width="${radius * 2}" height="${radius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, radius)}<text id="x${id}" style="display:none"></text></g>`;
+  const themed = themePegsOn();
+  const outline =
+    themed || shapesOn() ? '' : `<circle r="${radius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`;
+  const drawing = themed
+    ? themePeg(track, radius + 2.5)
+    : pegShape(track, radius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`);
+  const letterDown = radius * (!themed && shapesOn() && track === 2 ? 0.62 : 0.4);
+  return (
+    `<g id="g${id}"><circle cx="1.5" cy="2.5" r="${radius + (themed ? -3 : 1.5)}" fill="#0006"/>${drawing}${outline}` +
+    `<text id="x${id}" y="${letterDown}" text-anchor="middle" style="font-size:${radius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`
+  );
+};

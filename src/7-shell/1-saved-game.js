@@ -9,7 +9,7 @@ const SAVE_KEY = 'cribbage-board-v1'; // never change it: every saved game is un
 
 const newGame = () => ({
   n: 2,
-  v: 5,
+  v: 6,
   pal: 'theme',
   theme: 'game',
   shape: 'loop',
@@ -52,7 +52,7 @@ const tapIsSound = (tap, tracks) => {
   if (!isObject(tap)) return false;
   if (tap.s === 1 || tap.h === 1 || tap.o === 1 || tap.o === 2) return true;
   const isASide = Number.isInteger(tap.p) && tap.p >= 0 && tap.p < tracks;
-  const hasPoints = Number.isFinite(tap.n) && tap.n >= 0;
+  const hasPoints = Number.isFinite(tap.n) && (tap.n >= 0 || (tap.m === 1 && tap.n >= -29));
   return isASide && hasPoints && (tap.x === undefined || Number.isFinite(tap.x));
 };
 const tapsAreSound = (log, tracks) => Array.isArray(log) && log.every(tap => tapIsSound(tap, tracks));
@@ -94,7 +94,14 @@ const repairSettings = () => {
     S.v = 5;
     if (S.bg === '#12503a') S.bg = '#14171d'; // the old default colour becomes the new one, a colour someone picked stays
   }
+  if (S.v < 6) {
+    S.v = 6;
+    if (S.theme === 'classic' && S.scene) S.theme = 'stars'; // the starry night became a theme of its own
+  }
+  if (S.theme && !Object.hasOwn(THEMES, S.theme)) S.theme = 'classic'; // a theme that is no longer there, like the railway
   if (typeof S.pal !== 'string') S.pal = 'classic'; // from before colour sets: keep the classic pegs it had
+
+  if (Array.isArray(S.own)) S.own = S.own.map(colour => (colour === '#f5b915' ? '#f6ef9a' : colour)); // gold became lemon
 
   if (![2, 3, 4].includes(S.n)) S.n = 2;
   for (let seat = 0; seat < 4; seat++)
@@ -122,11 +129,18 @@ const repairFinishedGames = () => {
 
 const repairCardTable = () => {
   if (!S.cg) return;
+  // what the last move scored is only news: anything odd in it is dropped
+  const isScored = item => isObject(item) && [0, 1, 2, 3].includes(item.p) && Number.isFinite(item.n);
+  if (S.cg.got !== undefined && !(Array.isArray(S.cg.got) && S.cg.got.every(isScored))) S.cg.got = [];
   if (!S.cards) {
     S.cg = null;
     return;
   }
-  if (cardTableIsSound(S.cg, S.n)) return;
+  if (cardTableIsSound(S.cg, S.n)) {
+    if (S.cg.chk && typeof S.cg.chk.how !== 'string') delete S.cg.chk.how;
+    if (S.cg.chk) delete S.cg.chk.ok; // the wait for a muggins call ended with the page, so everyone is asked again
+    return;
+  }
   // the cards cannot be trusted: go back to the start of this hand, and it is dealt again
   const lastHand = S.log.map(tap => !!tap.h).lastIndexOf(true);
   S.log = lastHand < 0 ? [{ s: 1 }, { s: 1 }] : [...S.log.slice(0, lastHand + 1), { s: 1 }];

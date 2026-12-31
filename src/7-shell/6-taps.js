@@ -1,6 +1,23 @@
 // What each tap, key and switch does on the main screen, the pad and the Menu.
 // Most of it is the same three steps: change a setting in S, save, and draw again what depends on it.
 
+// a change to how things look: save it and draw everything that could show it
+const lookChanged = () => {
+  save();
+  applyLook();
+  drawScreen();
+  drawBoard();
+  if (tableOn()) redrawTable(); // the table sits around the new board, or inside it
+  drawMenuChoices();
+};
+
+const chooseTheme = id => {
+  S.theme = id;
+  S.shape = THEMES[id].shape;
+  S.scene = true;
+  lookChanged();
+};
+
 // ---- buttons that carry what they do ----
 // A button's data-… says what a tap on it does, and the name of that data-… is the name here. The first name in this list
 // that the button has is the one that counts
@@ -24,6 +41,13 @@ const buttonTaps = {
     else openMenu(+button.dataset.who);
   },
 
+  // the Menu's tabs, and what is under Pegs and Reading
+  tab: button => showMenuPage(button.dataset.tab),
+  pegs: button => {
+    S.themePegs = button.dataset.pegs === 'theme';
+    if (!S.themePegs) S.shapes = button.dataset.pegs === 'shapes';
+    lookChanged();
+  },
   // the Menu's pickers
   bg: button => {
     const hadScenery = sceneryOn();
@@ -38,7 +62,7 @@ const buttonTaps = {
     // your own colours start from the set in use. A colour that cannot be picked by hand becomes one that can
     if (chosen === 'own' && S.pal !== 'own')
       S.own = [...colourSet().colours].map((colour, side) =>
-        OWN_COLOURS.some(own => own.colour === colour) ? colour : OWN_COLOURS[[0, 5, 2][side]].colour
+        OWN_COLOURS.some(own => own.colour === colour) ? colour : OWN_COLOURS[[0, 5, 8][side]].colour
       );
     S.pal = chosen;
     delete S.shapes; // each set says itself whether it comes with shapes
@@ -61,21 +85,17 @@ const buttonTaps = {
     drawScreen();
     drawBoard();
   },
-  theme: button => {
-    const chosen = button.dataset.theme;
-    S.theme = chosen;
-    S.shape = THEMES[chosen].shape;
-    S.scene = chosen !== 'classic';
-    save();
-    applyLook();
-    drawScreen();
-    drawBoard();
+  theme: button => chooseTheme(button.dataset.theme),
+  // any theme but the one in use, and its group opens so it can be seen in the list
+  any: () => {
+    const others = Object.keys(THEMES).filter(id => id !== themeId());
+    const chosen = others[Math.floor(Math.random() * others.length)];
+    chooseTheme(chosen);
+    $('themes').querySelector(`[data-theme="${chosen}"]`).closest('details').open = true;
   },
   shape: button => {
     S.shape = button.dataset.shape;
-    save();
-    applyLook();
-    drawBoard();
+    lookChanged();
   },
 
   // points, the pad and the hand counter
@@ -184,7 +204,7 @@ $('nudgeB').onclick = event => {
 
 $('next').onclick = () => {
   const before = gameNow();
-  if (before.won >= 0) return playAgain();
+  if (before.won >= 0) return; // the ending has its own buttons
   let next = { h: 1 };
   if (guideOn() && before.step < before.end) next = { s: 1 };
   else if (before.out === 1) next = { o: 2 };
@@ -218,23 +238,6 @@ $('next').onclick = () => {
   }
 };
 
-// ---- the win sheet ----
-$('winU').onclick = takeBackLastTap;
-$('again').onclick = playAgain;
-// "Keep counting this hand": the points held back when the game was won are added now
-$('keep').onclick = () => {
-  $('win').close();
-  const digital = cardsOn() && S.cg;
-  if (digital) rememberForUndo();
-  S.log.push({ o: 1 });
-  if (digital) {
-    const heldBack = S.cg.pend || [];
-    delete S.cg.pend;
-    heldBack.forEach(([side, points, kind]) => addPoints(side, points, kind));
-  }
-  gameChanged();
-};
-
 // ---- the board ----
 const switchBoardAndRace = () => showRaceView($('race').hidden);
 $('raceB').onclick = switchBoardAndRace;
@@ -265,13 +268,21 @@ $('pc').onchange = event => {
   drawScreen();
   drawBoard();
 };
-$('shp').onchange = event => {
-  S.shapes = event.target.checked;
-  save();
-  applyLook();
-  drawScreen();
-  drawBoard();
-};
+// switches under Reading
+['news', 'solid', 'edging'].forEach(id => {
+  $(id).onchange = event => {
+    S[id] = event.target.checked;
+    lookChanged();
+  };
+});
+// while the pages are swiped, the tab of the page in view is marked
+$('mpages').addEventListener('scroll', () => {
+  const { scrollLeft, clientWidth } = $('mpages');
+  const page = $('mpages').children[Math.round(scrollLeft / clientWidth)];
+  if (!page || page.id === 'page-' + menuPage) return;
+  menuPage = page.id.slice(5);
+  markMenuTab();
+});
 // the skunk says hello, or looks sorry to go
 let skunkHelloTimer = 0;
 $('sk').onchange = event => {
@@ -298,11 +309,7 @@ $('dc').onchange = event => {
     $('dcs').checked = true;
   } else S.cg = null;
   cardUndoList = [];
-  drawMenuChoices();
-  save();
-  applyLook();
-  drawScreen();
-  drawBoard();
+  lookChanged();
 };
 $('dcs').onchange = event => {
   S.cself = event.target.checked;
@@ -313,8 +320,12 @@ $('dcs').onchange = event => {
 };
 $('dcv').onchange = event => {
   S.cside = event.target.checked;
+  lookChanged();
+};
+$('dcw').onchange = event => {
+  S.mugwin = event.target.checked;
   save();
-  drawScreen();
+  drawMenuChoices();
 };
 $('dcm').onchange = event => {
   S.cmug = event.target.checked;
@@ -327,6 +338,7 @@ const openRules = () => {
   const now = gameNow();
   let current = now.step;
   if (now.step >= 5) current = now.step === now.end ? 6 : 5;
+  document.querySelectorAll('#rules .way').forEach(word => (word.textContent = wayRound()));
   document.querySelectorAll('#rules .in>details').forEach((rule, index) => (rule.open = index === current));
   $('menu').close();
   $('rules').showModal();
@@ -368,6 +380,13 @@ $('shade').oninput = event => {
 };
 $('mine').onclick = () => {
   mixingColour = true;
+  // a colour of your own takes the place of the scenery, and starts from the theme's
+  if (sceneryOn()) {
+    S.bg = pageBackground();
+    S.scene = false;
+    save();
+    drawBoard();
+  }
   applyLook();
   $('mix').scrollIntoView({ block: 'nearest' });
 };

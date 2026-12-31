@@ -9,37 +9,46 @@ const redrawTable = () => {
 // Some of them stand for a hidden switch: dc digital cards, dcv passing the phone, dcs counting yourselves. Its own
 // onchange, in 6-taps.js, does the work
 $('menu').addEventListener('click', event => {
-  const button = event.target.closest('[data-area],[data-face],[data-mode],[data-seat],[data-cnt]');
+  const button = event.target.closest(
+    '[data-area],[data-face],[data-mode],[data-seat],[data-cnt],[data-order],[data-cost],[data-way]'
+  );
   if (!button || button.disabled) return;
-  const { area, face, mode, seat, cnt } = button.dataset;
+  const { area, face, mode, seat, cnt, order, cost, way } = button.dataset;
   const flip = (id, isOn) => {
     const box = $(id);
     if (box.checked === isOn) return;
     box.checked = isOn;
     box.onchange({ target: box });
   };
-  const saveAndDraw = () => {
-    save();
-    drawScreen();
-  };
   if (area) {
     S[S.cards ? 'cin' : 'rin'] = area === 'in'; // digital and real cards each remember their own
-    saveAndDraw();
+    lookChanged();
   } else if (face) {
     S.cnight = face === 'night';
-    saveAndDraw();
+    lookChanged();
+  } else if (cost) {
+    S.mugcost = cost;
+    save();
+  } else if (way) {
+    S.way = way;
+    lookChanged();
+  } else if (order) {
+    S.order = order;
+    lookChanged();
   } else if (mode) flip('dc', mode === 'dig');
   else if (seat) {
     if (S.cards) flip('dcv', seat === 'side');
     else {
       S.rside = seat === 'side';
-      saveAndDraw();
+      lookChanged();
     }
   } else flip('dcs', cnt === 'self');
   drawMenuChoices();
 });
 // these change what the Menu says too, once their own handlers are done
-['fx', 'pc', 'sk'].forEach(id => $(id).addEventListener('change', () => setTimeout(drawMenuChoices, 0)));
+['fx', 'pc', 'sk', 'dcm'].forEach(id =>
+  $(id).addEventListener('change', () => setTimeout(drawMenuChoices, 0))
+);
 $('menu').addEventListener('click', event => {
   if (event.target.closest('[data-shape],[data-theme]')) setTimeout(drawMenuChoices, 0);
 });
@@ -52,12 +61,25 @@ const tableTaps = {
   rnext: () => $('next').click(),
   rrules: () => $('rulesB').click(),
   race: () => $('raceB').click(),
-  // the ⋯ menu, and the panel after a game
+  // the ⋯ menu, and the buttons after a game
   menu: () => openMenu(),
   full: () => $('full').click(),
-  undo: () => undoCardMove(),
+  undo: () => (cardsOn() ? undoCardMove() : takeBackLastTap()),
+  starter: () => {
+    starterCalledBack = !starterCalledBack;
+    drawCardTable();
+  },
   card: () => openScorecard(),
   again: () => playAgain(),
+  'count-on': () => countOn(),
+  cutdeal: () => {
+    cutForDealer();
+    drawCardTable();
+  },
+  choose: () => {
+    choosingDealer = true;
+    drawCardTable();
+  },
   deal: seat => {
     S.first = seat;
     S.log = [{ s: 1 }, { s: 1 }];
@@ -70,8 +92,8 @@ const handTaps = {
   send: seat => fillCrib(seat),
   go: seat => sayGo(seat),
   cut: () => turnStarter(),
-  chk: () => checkClaim(),
-  mug: seat => checkClaim(seat),
+  agree: seat => agreeWithClaim(seat),
+  mug: seat => callMuggins(seat),
   take: () => takeCount(),
   next: () => nextCardHand(),
   pad: seat => openClaimPad(seat)
@@ -95,7 +117,7 @@ const tapOnTable = event => {
   }
   if (toolsOpen) {
     toolsOpen = false;
-    if (what !== 'undo') redrawTable(); // Undo draws the table itself
+    if (what !== 'undo' && what !== 'starter') redrawTable(); // these two draw the table themselves
   }
   if (tableTaps[what]) tableTaps[what](+seat);
   else if (handTaps[what] && S.cg && !gameIsOver()) handTaps[what](+seat);
@@ -115,10 +137,11 @@ document.addEventListener(
 );
 
 // ---- Show ----
-// A press brings up the small numbers. Held on, the cards turn over and stay until Show is tapped again: after one second
-// while the crib is filled, after three later on. The phone buzzes every second, and longer when they turn.
-// Passing the phone (side by side), a player's cards turn back down when their move ends.
-let showPress = null; // while Show is held down: the timer of the next second
+// A press brings up the small numbers. Held for a second, the cards turn over and stay until Show is tapped again. The
+// phone buzzes when they turn. Each seat has a press of its own, so two players can hold Show at the same time.
+// A player's cards turn back down when their move ends.
+const HOLD_TO_TURN = 1000;
+const showPresses = {}; // pointerId (one finger) -> the seat whose Show it is on, and the timer that turns the cards
 
 const buzz = length => {
   try {
@@ -128,82 +151,41 @@ const buzz = length => {
   }
 };
 
+// this finger no longer holds Show
+const endShowPress = pointerId => {
+  const press = showPresses[pointerId];
+  if (!press) return;
+  clearTimeout(press.timer);
+  delete showPresses[pointerId];
+  delete seatShowsNumbers[press.seat];
+  $('seat' + press.seat)?.classList.remove('nums');
+};
+
 $('tbl').addEventListener('pointerdown', event => {
   const button = event.target.closest('[data-hold]');
   if (!button || button.disabled) return;
   event.preventDefault();
   const seat = +button.dataset.hold;
-  clearTimeout(showPress?.timer);
   if (seatShowsCards[seat]) {
     seatShowsCards[seat] = 0;
     return drawCardTable();
   }
-  seatShowsNumbers = { [seat]: 1 };
+  const { pointerId } = event;
+  endShowPress(pointerId);
+  seatShowsNumbers[seat] = 1;
   $('seat' + seat).classList.add('nums');
-  const secondsNeeded = S.cg && S.cg.ph === 'crib' ? 1 : 3;
-  const waitASecond = second =>
-    setTimeout(() => {
-      if (second < secondsNeeded) {
-        buzz(20);
-        showPress.timer = waitASecond(second + 1);
-        return;
-      }
-      buzz(60);
-      seatShowsCards[seat] = 1;
-      seatShowsNumbers = {};
-      showPress = null;
-      drawCardTable();
-    }, 1000);
-  showPress = { timer: waitASecond(1) };
+  const timer = setTimeout(() => {
+    buzz(60);
+    endShowPress(pointerId);
+    seatShowsCards[seat] = 1;
+    drawCardTable();
+  }, HOLD_TO_TURN);
+  showPresses[pointerId] = { seat, timer };
 });
-const releaseShow = () => {
-  if (!showPress && !Object.keys(seatShowsNumbers).length) return;
-  clearTimeout(showPress?.timer);
-  showPress = null;
-  seatShowsNumbers = {};
-  document.querySelectorAll('.seat.nums').forEach(seat => seat.classList.remove('nums'));
-};
+const releaseShow = event => endShowPress(event.pointerId);
 addEventListener('pointerup', releaseShow);
 addEventListener('pointercancel', releaseShow);
 $('tbl').addEventListener('contextmenu', event => event.preventDefault()); // a long press opens no menu
 
 addEventListener('resize', redrawTable);
 document.addEventListener('fullscreenchange', redrawTable);
-
-// ---- the pad for a player's own count ----
-let claimDigits = '';
-
-// it is turned to face the player
-const openClaimPad = seat => {
-  claimDigits = '';
-  $('cgPadT').textContent = `${playerName(seat)}: your count`;
-  $('cgPadN').textContent = '0';
-  $('cgPad').style.transform = `rotate(${seatRotation[seat]}deg)`;
-  $('cgPad').showModal();
-};
-// The count is said out loud to everyone, and the app keeps its own back until someone taps "Check it". With muggins off
-// there is nothing to wait for, so it is checked at once
-const enterClaim = () => {
-  const table = S.cg;
-  $('cgPad').close();
-  if (!table || table.ph !== 'count') return;
-  rememberForUndo();
-  table.chk = { x: +claimDigits || 0 };
-  table.msg = `${seatName(whoCounts())} says ${table.chk.x}.`;
-  if (S.cmug === false) {
-    cardUndoList.pop(); // checkClaim remembers the table itself
-    return checkClaim();
-  }
-  save();
-  drawCardTable();
-};
-$('cgPad').addEventListener('click', event => {
-  event.stopPropagation();
-  if (event.target === $('cgPad')) return $('cgPad').close(); // a tap beside it
-  const key = event.target.closest('[data-k]')?.dataset.k;
-  if (!key) return;
-  if (key === 'ok') return enterClaim();
-  claimDigits = key === 'b' ? claimDigits.slice(0, -1) : (claimDigits + key).slice(0, 2);
-  if (+claimDigits > 29) claimDigits = '29'; // no hand scores more
-  $('cgPadN').textContent = claimDigits || '0';
-});

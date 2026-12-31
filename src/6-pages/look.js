@@ -40,7 +40,8 @@ const pageColours = () => {
       ? themeRow.edge
       : mixColours(track, trackIsDeep ? '#ffffff' : '#000000', trackIsDeep ? 0.3 : 0.45),
     cut: trackBrightness < 0.3 ? '#ffffff' : '#07090c',
-    hole: themedTrack() ? themeRow.hole : trackBrightness < 0.055 ? '#c3cad4' : '#07090c'
+    hole: themedTrack() ? themeRow.hole : trackBrightness < 0.055 ? '#c3cad4' : '#07090c',
+    rim: themedTrack() && themeRow.rim ? '#ffffff9e' : 'transparent'
   };
 };
 
@@ -70,25 +71,30 @@ const drawColourSetPicker = () => {
   };
   $('ownBox').hidden = chosen !== 'own';
   $('ownBox').innerHTML = chosen === 'own' ? sideNumbers().map(ownRow).join('') : '';
-  $('shp').checked = shapesOn();
 };
 
+// The themes in their groups. The buttons are made once, so a group stays open or closed. The first time, the group of the
+// theme in use is open
 const drawThemePicker = () => {
-  const themeButtons = holidays =>
-    Object.entries(THEMES)
-      .filter(([, row]) => !!row.holiday === holidays)
-      .map(([id, row]) => {
-        const sky = id === 'classic' ? '#14171d,#14171d' : row.sky.join(',');
-        return `<button data-theme="${id}" aria-pressed="${id === themeId()}"><i style="background:linear-gradient(${sky})"></i>${row.name}</button>`;
+  if (!$('themes').children.length)
+    $('themes').innerHTML = Object.entries(THEME_GROUPS)
+      .map(([group, groupName]) => {
+        const rows = Object.entries(THEMES).filter(([, row]) => row.group === group);
+        const buttons = rows.map(
+          ([id, row]) =>
+            `<button data-theme="${id}"><i style="background:linear-gradient(${row.sky.join(',')})"></i>${row.name}</button>`
+        );
+        return `<details${theme().group === group ? ' open' : ''}><summary>${groupName}<span class="s">${rows.length}</span></summary><div class="thg">${buttons.join('')}</div></details>`;
       })
       .join('');
-  $('themes').innerHTML = themeButtons(false);
-  $('hols').innerHTML = themeButtons(true);
+  $('themes')
+    .querySelectorAll('[data-theme]')
+    .forEach(button => pressed(button, button.dataset.theme === themeId()));
   const shape = boardShape();
   $('shapeSeg')
     .querySelectorAll('button')
     .forEach(button => pressed(button, button.dataset.shape === shape));
-  $('themeS').textContent = `${theme().name}, ${shape === 'classic' ? 'classic board' : shape}`;
+  $('themeS').textContent = `${theme().name}, on the ${shape} board. Change the board under Play.`;
 };
 
 // the shade of a plain track. A theme brings its own
@@ -136,7 +142,9 @@ const drawBackgroundPicker = () => {
   $('mix').hidden = withScenery || (!!row && !mixingColour);
   $('mixN').textContent = row
     ? `Starting from ${row.name}. Slide to change it.`
-    : 'Your own color. Slide to change it.';
+    : background === themeRow.background
+      ? `Starting from ${themeRow.name}. Slide to change it. ${sceneryName} brings the scenery back.`
+      : 'Your own color. Slide to change it.';
   if (!slidingNow) sliderColour = slidersFromColour(background);
   const [hue, richness, brightness] = sliderColour;
   const drawSlider = (id, value, stops) => {
@@ -171,6 +179,7 @@ const applyLook = () => {
     pageBody.classList.toggle('lite' + side, brightnessOf(colour) > 0.6)
   );
   pageBody.classList.toggle('scene', sceneryOn());
+  pageBody.classList.toggle('easyread', solidPanels());
   drawColourSetPicker();
   drawMenuBoard();
   drawThemePicker();

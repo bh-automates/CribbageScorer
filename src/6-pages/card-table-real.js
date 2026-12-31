@@ -3,6 +3,10 @@
 
 const drawRealCardsTable = () => {
   const now = gameNow();
+  if (endingIsShown()) {
+    drawToolsMenu([`<button data-cg="undo">${UNDO_ICON}Undo</button>`, fullScreenChoice()]);
+    return drawEnding(seatLayout(), now);
+  }
   const isDone = now.won >= 0;
   const pickingDealer = !S.log.length;
   const guideIsOff = !guideOn() && !pickingDealer;
@@ -82,6 +86,7 @@ const drawRealCardsTable = () => {
       `<button class="rn" data-cg="rnext">${words('next')}</button></div>` +
       ($('then').hidden ? '' : `<p class="rthen">${words('then')}</p>`);
   }
+  $('cgMid').classList.remove('faces');
   $('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
 
   const raceButton = `<button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button>`;

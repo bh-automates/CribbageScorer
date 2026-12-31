@@ -76,6 +76,7 @@ const fitWords = () => {
 const drawTopLine = (now, pickingDealer) => {
   if (pickingDealer) $('handN').textContent = 'New game';
   else $('handN').textContent = now.out === 1 ? 'Counting out' : 'Hand ' + now.hand;
+  $('handN').classList.toggle('long', now.out === 1);
   $('crib').hidden = pickingDealer;
   $('crib').className = 'c' + sideOf(now.dealer);
   $('crib').innerHTML = `${CARDS_ICON}<b>${safeText(possessiveName(now.dealer))}<i> crib</i></b>`;
@@ -98,12 +99,15 @@ const drawPlayerPanel = (side, now, pickingDealer, streak) => {
 
   // the score, how far to go, and under it a winning streak or the games won
   let toGo = `${GOAL - now.score[side]} to go`;
-  if (now.out) toGo = side === now.champ ? 'Won at 121' : 'Counting out';
+  if (now.out && S.n === 3)
+    toGo = side === now.champ ? 'Won' : ''; // narrow: the top line says the rest
+  else if (now.out) toGo = side === now.champ ? 'Won at 121' : 'Counting out';
   else if (now.score[side] >= GOAL) toGo = 'Winner';
   const games = gamesWon(side, now);
   let secondLine = games ? `\n${games} won` : '';
   if (streak && streak.p === side) secondLine = `\n${streak.c} in a row`;
   $('o' + side).textContent = now.score[side];
+  $('o' + side).classList.toggle('three', now.score[side] > 99); // three figures leave less room for the name
   $('s' + side).textContent = toGo + secondLine;
 
   const panel = $('pl' + side);
@@ -198,6 +202,7 @@ const drawStepButtons = (now, pickingDealer) => {
     $('undo').setAttribute('aria-label', spoken);
   }
   const stepsLeft = guideOn() && now.step < now.end;
+  $('next').disabled = now.won >= 0; // the ending brings its own button
   if (now.won >= 0) $('next').textContent = 'Play again';
   else if (now.out === 1 && !stepsLeft) $('next').textContent = 'Final totals';
   else $('next').textContent = guideOn() ? nextButtonWords(now) : 'Next hand';
@@ -211,8 +216,8 @@ const drawMenuLists = pickingDealer => {
       ? `This starts a new game. Tap ${armedButton[1]} players again to confirm.`
       : [
           'Tap a name to change it.',
-          'Enter names in order around the table, going left.',
-          'Go around the table to the left. Partners sit across from each other.'
+          `Enter names in the order you play, going ${sideBySide() ? 'across' : wayRound()}.`,
+          `Enter names in the order you play, going ${sideBySide() ? 'across' : wayRound()}. Partners are 1 and 3, 2 and 4.`
         ][S.n - 2];
 
   const games = finishedGames();

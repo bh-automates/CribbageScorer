@@ -49,14 +49,14 @@ dialog::backdrop{background:#000a}
 .rng::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9.5px;border-radius:50%;background:var(--go);border:3px solid #fff;box-shadow:0 1px 4px #0008}
 .rng::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--go);border:3px solid #fff}
 #looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;margin-top:8px}
-#looks button{background:none;min-height:0;padding:0;font:500 13px/1.2 "Zilla Slab",Rockwell,Georgia,serif;text-align:center;display:block;cursor:pointer;position:relative}
+#looks button{background:none;min-height:0;padding:0;font:500 13px/1.2 "App Slab",Georgia,serif;text-align:center;display:block;cursor:pointer;position:relative}
 #looks i{display:flex;align-items:center;justify-content:center;height:46px;border-radius:12px;border:2px solid var(--line);margin-bottom:4px}
 #looks [aria-pressed=true] i{box-shadow:0 0 0 2px var(--card),0 0 0 5px var(--go)}
 #looks svg{display:none}#looks [aria-pressed=true] svg{display:block}
 .note{font-size:15px}
 .names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .names label{font-size:15px;font-weight:600;display:grid;gap:4px}
-.names input{font:600 18px "Zilla Slab",Rockwell,Georgia,serif;width:100%;height:46px;padding:0 10px;border-radius:10px;border:3px solid var(--c);background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
+.names input{font:600 18px "App Slab",Georgia,serif;width:100%;height:46px;padding:0 10px;border-radius:10px;border:3px solid var(--c);background:transparent;color:var(--ink);-webkit-user-select:text;user-select:text}
 .chk{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700;border-top:1px solid var(--line);padding-top:10px}.chk input{width:26px;height:26px;margin:0;accent-color:var(--go)}
 #rules p{margin:6px 0 0;font-size:17px}#rules details details{padding-top:6px;margin-top:8px;font-size:17px}#rules h3{margin:14px 0 0;font-size:18px}
 details{border-top:1px solid var(--line);padding-top:12px}
@@ -67,9 +67,8 @@ td,th{padding:6px 8px 6px 0;text-align:left;vertical-align:top;border-bottom:1px
 td:last-child,th:last-child{padding-right:0}
 [data-n="2"] :is(.a3,.a4,.a34),[data-n="3"] :is(.a2,.a4),[data-n="4"] :is(.a2,.a3){display:none}
 .sq{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
-.wt{align-items:flex-start}#win h2{font-size:30px}#winP{font-size:17px}#win .in{padding-bottom:0}
-#winB{position:sticky;bottom:0;background:var(--card);padding:10px 0 16px;z-index:1}#win .in:has(#winB[hidden]){padding-bottom:20px}
-#card h3{font-size:18px;margin:16px 0 6px;line-height:1.2}#card section+section h3{margin-top:18px}#card section:first-child h3{margin-top:2px}#card svg.race{width:100%;display:block}.race text{font:600 13px "Zilla Slab",Rockwell,Georgia,serif;fill:var(--ink)}
+.wt{align-items:flex-start}#win h2{font-size:30px}#winP{font-size:17px}#win .in{padding-bottom:20px}
+#card h3{font-size:18px;margin:16px 0 6px;line-height:1.2}#card section+section h3{margin-top:18px}#card section:first-child h3{margin-top:2px}#card svg.race{width:100%;display:block}.race text{font:600 13px "App Slab",Georgia,serif;fill:var(--ink)}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}.key span{display:flex;align-items:center;gap:6px}.key svg{width:26px;height:6px}
 .hb{display:grid;grid-template-columns:26px repeat(var(--k),minmax(0,1fr));gap:5px 8px;align-items:center;font-size:16px}.hb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .hb div{display:flex;align-items:center;gap:6px}.hb div i{height:15px;border-radius:0 4px 4px 0;flex:none;min-width:2px}.hb .w{font-weight:700}.hint{font-size:14px;opacity:.75;margin:-4px 0 8px}.hb .hn{background:none;color:inherit;min-height:30px;padding:0;font-size:16px;text-align:left;text-decoration:underline dotted;text-underline-offset:4px}.hb [data-row]{cursor:pointer}.hb .hd{grid-column:1/-1;display:grid;grid-template-columns:26px repeat(var(--k),minmax(0,1fr));gap:0 8px;align-items:start;background:#8884;border-radius:8px;padding:6px 0;margin:-1px 0 5px;font-size:15px}.hb .hd[hidden]{display:none}.hb .hd div{display:block}.hb .hd p{margin:0;line-height:1.35}.hb .hd small{opacity:.75;font-size:12.5px;margin-right:3px}.hb .hd b{font-size:15px}#keep{grid-column:1/-1;border-color:#f5b915}#keep[hidden]{display:none}.pl .sc{cursor:pointer}.hb div:not(.w) span{opacity:.75}.hb .cr{width:15px;height:15px}
@@ -85,3 +84,12 @@ td:last-child,th:last-child{padding-right:0}
 #party i{position:absolute;top:-24px;width:9px;height:15px;border-radius:2px;animation:fall var(--s) var(--d) cubic-bezier(.3,.2,.7,1) both}
 @keyframes fall{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* the Menu: tabs along the top, one page for each, side by side so that a swipe turns them */
+#menu{overflow:hidden;height:min(92%,720px)}#menu[open]{display:flex;flex-direction:column}
+.mtop{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px;padding:12px 14px 8px;flex:none}.mtabs{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.mtabs button{min-height:52px;padding:4px 0;border-radius:11px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:inherit}.mtabs button[aria-selected=true]{background:var(--ink);color:var(--card)}.mtabs .ic{width:21px;height:21px}
+.mpages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.mpages::-webkit-scrollbar{display:none}
+.mpage{flex:0 0 100%;min-width:0;box-sizing:border-box;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 16px 20px;display:flex;flex-direction:column;gap:10px;overscroll-behavior-y:contain}.mpage>*{flex:none}.mpage .rng{touch-action:pan-y}
+#pegSeg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;font-size:15px}#pegSeg svg{width:34px;height:34px}
+@media (max-height:520px){#menu{height:96%;max-height:96%;width:min(760px,100%)}.mtop{grid-template-columns:auto 1fr auto;padding:8px 14px 6px}.mtabs{grid-column:2;grid-row:1}.mtabs button{flex-direction:row;min-height:40px;gap:6px}}

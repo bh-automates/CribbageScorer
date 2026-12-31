@@ -13,7 +13,13 @@ as text. After a change, format with `npx prettier --write "src/5-parts/*.js"`.
 | --- | --- |
 | `0-colours.js` | Colour sums: mixing, brightness, and the greys of the track. |
 | `0-helpers.js` | Finding a thing on the page by its name, and making text safe to show. |
-| `backdrops.js` | The backdrop behind the track, one drawing per theme, under the theme's name. |
+| `brushes.js` | The small shapes every scene, piece and edging is drawn with. |
+| `edging.js` | What runs along the edge of the track, one row per theme that has any. The Menu can turn it off. |
+| `scene-pieces.js` | The pieces a scene is made of: a tent, a sailboat, a mug. |
+| `scenes-whole.js` | Scenes that are one picture and draw themselves for any shape: race day, the lake at dawn, balloons, reef. |
+| `scenes.js` | The scenes, one per theme, under the theme's name: its background, and which pieces are in it. |
+| `stage.js` | Puts a scene's pieces where there is room, on any screen and around the play panel. |
+| `theme-pegs.js` | The pegs that belong to a theme, one drawing each. |
 | `board.js` | The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill. |
 | `cards.js` | A playing card: face up, face down, and the small ones in a seat's header. |
 | `celebrations.js` | Banners, flying points, puffs, the counting-up score, the shake, confetti. |
@@ -22,3 +28,4 @@ as text. After a change, format with `npx prettier --write "src/5-parts/*.js"`.
 | `scenery.js` | What is behind the track: the backdrop, the pictures placed on it, the finish mark. |
 | `scorecard.js` | The scorecard: the race, points by hand, where the points came from. |
 | `skunk.js` | The skunk: its drawing, its waves and its warnings. |
+| `trophy.js` | The trophy for the winner, at the end of a game. |

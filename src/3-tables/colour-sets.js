@@ -1,11 +1,12 @@
 // The sets of peg colours in the Menu. One row is one set: its name, a colour for each of three sides, and what each
 // colour is called (teams are named by their colour). The first row is the default for an unknown set.
+// None of them is yellow or gold: on the card table amber always means "this is what to do next".
 // shapes: each side also gets a shape (circle, square, triangle), so the pegs stay apart for red-green colour blindness.
 const COLOUR_SETS = {
   classic: {
     name: 'Classic',
-    colours: ['#d22c22', '#1d5fc2', '#f5b915'],
-    colourNames: ['Red', 'Blue', 'Yellow']
+    colours: ['#d22c22', '#1d5fc2', '#f0f0f0'],
+    colourNames: ['Red', 'Blue', 'White']
   },
   forest: {
     name: 'Forest greens',
@@ -14,8 +15,8 @@ const COLOUR_SETS = {
   },
   flame: {
     name: 'Flame',
-    colours: ['#c81e1e', '#f47a20', '#f7d046'],
-    colourNames: ['Red', 'Orange', 'Gold']
+    colours: ['#c81e1e', '#f47a20', '#e9e2dc'],
+    colourNames: ['Red', 'Orange', 'Ash']
   },
   racing: {
     name: 'Racing',
@@ -24,8 +25,8 @@ const COLOUR_SETS = {
   },
   safe: {
     name: 'Color-blind friendly',
-    colours: ['#0072b2', '#e69f00', '#f0f0f0'],
-    colourNames: ['Blue', 'Orange', 'White'],
+    colours: ['#0072b2', '#d987b5', '#f0f0f0'],
+    colourNames: ['Blue', 'Pink', 'White'],
     shapes: 1
   }
 };
@@ -34,7 +35,7 @@ const COLOUR_SETS = {
 const OWN_COLOURS = [
   { name: 'Red', colour: '#d22c22' },
   { name: 'Orange', colour: '#e8730c' },
-  { name: 'Gold', colour: '#f5b915' },
+  { name: 'Lemon', colour: '#f6ef9a' },
   { name: 'Green', colour: '#1f8a4c' },
   { name: 'Teal', colour: '#0f8b8d' },
   { name: 'Blue', colour: '#1d5fc2' },

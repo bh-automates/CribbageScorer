@@ -43,11 +43,15 @@ const guideWords = now => {
         `${first} goes first, then ${second}, then ${dealer}. Up to 31, scoring as you play.`
       ];
     }
-    return ['Play the cards', `${first} goes first, then around to the left. Up to 31, scoring as you play.`];
+    return [
+      'Play the cards',
+      `${first} goes first, then around to the ${wayRound()}. Up to 31, scoring as you play.`
+    ];
   }
   if (now.step === now.end) {
-    const whoGetsIt = players === 4 ? shortName(sideOf(now.dealer)) : dealer;
-    return ['Count the crib', `Crib plus the starter, all for ${whoGetsIt}. Then ${first} deals.`];
+    const partner = players === 4 ? ` and ${playerName((now.dealer + 2) % players)}` : '';
+    const next = now.out === 1 ? '' : ` Then ${first} deals.`;
+    return ['Count the crib', `Crib plus the starter, all for ${dealer}${partner}.${next}`];
   }
   const whoseTurn =
     now.step === 5
@@ -81,7 +85,7 @@ const nextButtonWords = now => {
 const thenWords = now => {
   const seatFromDealer = places => (now.dealer + places) % S.n;
   if (now.step >= now.end)
-    return now.out === 1 ? 'Then: who had the higher total' : `Then: ${playerName(seatFromDealer(1))} deals`;
+    return now.out === 1 ? 'Then: the higher total' : `Then: ${playerName(seatFromDealer(1))} deals`;
   if (now.step < 4) return 'Then: ' + ['', 'fill the crib', 'turn the starter', 'play the cards'][now.step];
   if (now.step === now.end - 1) return 'Then: count the crib';
   return `Then: count ${possessiveName(seatFromDealer(now.step - 3))} hand`;

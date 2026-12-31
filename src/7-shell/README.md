@@ -18,6 +18,8 @@ version look for it.
 | `5-fill-the-page.js` | Buttons that are made once from the tables when the page opens. |
 | `6-taps.js` | What each tap, key and switch does on the main screen, the pad and the Menu. |
 | `7-card-taps.js` | What each tap does on the card table, and the Menu's buttons for how you play. |
+| `7-card-touches.js` | Follows each finger on the card table on its own, so players can tap at the same time. |
+| `7-count-pad.js` | The pad for a player's own count: typed whole, or added up with the 15, Run, Pair, Flush and Jack buttons. |
 | `8-install.js` | The version, installing as an app, and checking for an update. |
 | `9-start.js` | Start-up: read what is saved, draw, and tell the player if something had to be put right. Stays last. |
 

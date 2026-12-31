@@ -22,12 +22,14 @@ The code is in `src/`, in the order things are worked out. Each folder has a `RE
 
 | To change | Go to |
 | --- | --- |
-| A theme | One row in `3-tables/themes.js`, one drawing of the same name in `5-parts/backdrops.js` |
+| A theme | One row in `3-tables/themes.js`, one scene of the same name in `5-parts/scenes.js`. Its edging is in `edging.js`, its peg in `theme-pegs.js` |
 | A colour, a picture, a limit | `3-tables` |
 | How points are counted | `4-model/hand-points.js` (hand or crib), `4-model/pegging-points.js` (cards as they are played) |
 | How the score, step or dealer is worked out | `4-model/score.js` |
 | How one thing is drawn | `5-parts`, and its rules in `styles` |
 | What a screen or sheet holds, the guide's words | `6-pages`. The rules' words are in `src/page/3-sheets.html` |
+| Where cards, words and buttons go on the card table | One row in `3-tables/layouts.js` for each way of playing. The first row that fits is used. `card-table-layout.js` and `card-table-middle.js` draw what it says |
+| The count pad's buttons and what they are worth, the card orders | `3-tables/counting.js`, and `7-shell/7-count-pad.js` for the taps |
 | What a tap does | `7-shell/6-taps.js`, or `7-card-taps.js` for the card table |
 | What is saved, and how an old or damaged save is read | `7-shell/1-saved-game.js`. Its README says what the saved game holds |
 | The version shown in the Menu | `BUILD` in `7-shell/8-install.js` |
@@ -42,8 +44,8 @@ page opens: every line that does something then is in `7-shell`, whose files are
 | `python3 build.py` | Builds a draft into `dist/site`. Changes nothing live |
 | `python3 build.py --publish` | Builds, then copies the page to the top of the repo |
 | `python3 build.py --check` | Says whether the published page matches `src/` |
-| `python3 tools/check.py` | Every check, in a real browser with made-up games (about 2 minutes). Add group names to run only those |
-| `python3 tools/prove.py` | Breaks a copy of the app in one place at a time and shows the right check fails (about 7 minutes) |
+| `python3 tools/check.py` | Every check, in a real browser with made-up games (about 12 minutes). Add group names to run only those |
+| `python3 tools/prove.py` | Breaks a copy of the app in one place at a time and shows the right check fails (about an hour) |
 | `python3 tools/screens.py` | Records every screen, or takes pictures, and compares two sets: what a change did and did not touch |
 | `python3 tools/same.py` | Plays the same random games on the last commit and on this version, and compares the page after every tap |
 | `node tools/rename.js old=new` | Renames a thing everywhere it is used, and nothing else with that name. Needs Node |

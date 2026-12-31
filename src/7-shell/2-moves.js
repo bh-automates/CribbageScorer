@@ -1,14 +1,16 @@
 // What changes the game: points, undo, play again, a new number of players.
 // Each one changes S and then calls gameChanged(), which saves, redraws and moves the pegs.
 
-// afterLanding: what to do once the pegs have arrived. If that ended the game, the win sheet opens then too
+// afterLanding: what to do once the pegs have arrived. If that ended the game, the ending comes then too
 const gameChanged = afterLanding => {
   hideMessage();
+  const last = S.log[S.log.length - 1];
+  winIsLanding = gameIsOver() && (last?.n > 0 || last?.z > 0); // z: the pacer moved
   save();
   drawScreen();
   movePegs(true, () => {
     afterLanding?.();
-    openWinSheet();
+    bringEnding();
   });
 };
 
@@ -83,6 +85,30 @@ const addPoints = (side, points, kind, tapped) => {
     showBanner(leader, `${shortName(leader)} takes the lead`, `${now.score[leader]} to ${nextBest}`);
   }
   $('live').textContent = `${sideName(side)} ${now.score[side]}`; // read out by a screen reader
+};
+
+// a wrong muggins call costs points. Nobody goes below zero. Gives back how many were lost
+const losePoints = (side, points) => {
+  const lost = Math.min(points, gameNow().score[side]);
+  if (!lost) return 0;
+  S.log.push({ p: side, n: -lost, m: 1 });
+  gameChanged();
+  return lost;
+};
+
+// "Count on" after a win: the points held back when the game was won are added now
+const countOn = () => {
+  if (!canCountOut(gameNow())) return;
+  $('win').close();
+  const digital = cardsOn() && S.cg;
+  if (digital) rememberForUndo();
+  S.log.push({ o: 1 });
+  if (digital) {
+    const heldBack = S.cg.pend || [];
+    delete S.cg.pend;
+    heldBack.forEach(([side, points, kind]) => addPoints(side, points, kind));
+  }
+  gameChanged();
 };
 
 const takeBackLastTap = () => {

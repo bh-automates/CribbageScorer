@@ -3,6 +3,7 @@
 //
 // One entry in the list of taps (S.log) is one of:
 //   { p, n }    n points for side p. x: points past 121 that were not pegged. k: where they came from (play, hands, crib)
+//   { p, n, m: 1 }   n is below zero: side p lost points for a wrong muggins call
 //   { s: 1 }    on to the next step of the hand
 //   { h: 1 }    on to the next hand. z: how far the pacer moved
 //   { o: 1 }    someone has won and the hand is being counted out. { o: 2 }: the count-out is finished
@@ -63,6 +64,16 @@ const gameNow = () => {
       continue;
     }
     // points for a side: its score stops at 121, its total does not
+    // or it loses some, for a wrong muggins call: then its front peg goes back
+    if (tap.n < 0) {
+      const front = now.k[tap.p] % 2;
+      const pegs = now.pegs[tap.p];
+      now.score[tap.p] = Math.max(0, now.score[tap.p] + tap.n);
+      now.tot[tap.p] = Math.max(0, now.tot[tap.p] + tap.n);
+      pegs[front] = now.score[tap.p];
+      pegs[1 - front] = Math.min(pegs[1 - front], pegs[front] - 1);
+      continue;
+    }
     now.score[tap.p] = Math.min(GOAL, now.score[tap.p] + tap.n);
     now.tot[tap.p] += tap.n + (tap.x || 0);
     now.k[tap.p]++;

@@ -60,6 +60,17 @@ const startApp = handedOver => {
     drawRaceView();
     fitPlayPanel();
   }).observe($('board'));
+  // and the table with it. Watching the page itself is surer than waiting for the browser to say its window changed
+  new ResizeObserver(() => {
+    redrawTable();
+    placePad();
+  }).observe($('app'));
+  // and once more when the lettering is there: until then words were fitted by the phone's own font, which is wider or narrower
+  Promise.all([500, 700].map(weight => document.fonts.load(`${weight} 16px "App Slab"`))).then(() => {
+    fitWords();
+    redrawTable();
+    fitPlayPanel();
+  });
 };
 
 const preview = window.claude?.hot;

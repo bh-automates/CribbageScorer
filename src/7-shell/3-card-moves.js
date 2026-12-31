@@ -5,13 +5,13 @@
 // what is not saved: it starts again when the page opens
 let cardUndoList = []; // the table before each move, newest last
 let peekingUntil = {}; // 'seat:card' -> the time until which a tapped card shows its corner
-let lastCardTap = [0, '']; // when, and which card: a second tap on it soon after makes a double tap
-let waitingTap = 0; // the timer that waits to see if a tap becomes a double tap
+let lastCardTap = {}; // seat -> [when, which card]: a second tap on it soon after makes a double tap
+const waitingTap = {}; // seat -> the timer that waits to see if a tap becomes a double tap
 let seatShowsCards = {}; // seat -> 1 while its cards are turned over
-let seatShowsNumbers = {}; // seat -> 1 while Show is pressed
+const seatShowsNumbers = {}; // seat -> 1 while Show is pressed
 
-const dealHand = () => {
-  // a fair shuffle: from the last card down, each swaps with one at or below it
+// a fair shuffle: from the last card down, each swaps with one at or below it
+const shuffledDeck = () => {
   const deck = [...Array(52).keys()];
   const chances = new Uint32Array(52);
   crypto.getRandomValues(chances);
@@ -19,6 +19,29 @@ const dealHand = () => {
     const other = chances[last] % (last + 1);
     [deck[last], deck[other]] = [deck[other], deck[last]];
   }
+  return deck;
+};
+
+// Who deals first: chosen, or cut for. Not saved: it takes one tap to do again
+let choosingDealer = false;
+let dealerCut = null; // each seat's card, and the seat that cut the lowest
+const cutForDealer = () => {
+  const deck = shuffledDeck();
+  // a tie for the lowest card is cut again
+  for (let from = 0; from + S.n <= 52; from += S.n) {
+    const cards = deck.slice(from, from + S.n);
+    const ranks = cards.map(cardRank);
+    const lowest = Math.min(...ranks);
+    if (ranks.filter(rank => rank === lowest).length > 1) continue;
+    dealerCut = { cards, seat: ranks.indexOf(lowest) };
+    return;
+  }
+};
+
+const dealHand = () => {
+  const deck = shuffledDeck();
+  choosingDealer = false;
+  dealerCut = null;
   const players = S.n;
   const cardsEach = players === 2 ? 6 : 5;
   const hands = [...Array(players)].map(() => sortCards(deck.splice(0, cardsEach)));
@@ -43,7 +66,7 @@ const dealHand = () => {
   };
   cardUndoList = [];
   peekingUntil = {};
-  lastCardTap = [0, ''];
+  lastCardTap = {};
   seatShowsCards = {};
   save();
 };
@@ -52,6 +75,10 @@ const dealHand = () => {
 const rememberForUndo = () => {
   cardUndoList.push(JSON.stringify({ c: S.cg, n: S.log.length }));
   if (cardUndoList.length > 80) cardUndoList.shift();
+  // the news starts again with every move: what it was, and what it scored
+  S.cg.did = '';
+  S.cg.got = [];
+  starterCalledBack = false;
 };
 // the cards go back to how they were, and so do the points that move scored
 const undoCardMove = () => {
@@ -64,10 +91,20 @@ const undoCardMove = () => {
   gameChanged();
 };
 
-// Points for a seat go to its side. Once the game is won they are held back in pend, in case the players choose to keep
+// what was just scored shows beside the score for a moment
+const showScored = () => {
+  scoredUntil = Date.now() + SCORED_STAYS;
+  setTimeout(() => {
+    if (Date.now() >= scoredUntil) document.querySelectorAll('.got').forEach(pill => pill.remove());
+  }, SCORED_STAYS + 20);
+};
+
+// Points for a seat go to its side, and into the news. why: in a word or two, what they are for. Once the game is won they are held back in pend, in case the players choose to keep
 // counting the hand
-const scoreForSeat = (seat, points, kind) => {
+const scoreForSeat = (seat, points, kind, why) => {
   const side = sideOf(seat);
+  S.cg.got = [...(S.cg.got || []), { p: seat, n: points, w: why }];
+  showScored();
   if (gameIsOver()) {
     S.cg.pend = S.cg.pend || [];
     S.cg.pend.push([side, points, kind]);
@@ -111,7 +148,7 @@ const turnStarter = () => {
   const isJack = cardRank(table.st) === 11;
   const forJack = isJack ? `: 2 for ${seatName(dealer)}` : '';
   table.msg = `Starter is ${cardText(table.st)}${forJack}. ${seatName(table.turn)} plays first.`;
-  if (isJack) scoreForSeat(dealer, 2);
+  if (isJack) scoreForSeat(dealer, 2, undefined, 'Jack');
   S.log.push({ s: 1 });
   gameChanged();
 };
@@ -123,7 +160,7 @@ const endPile = why => {
   const table = S.cg;
   if (table.cnt < 31 && table.last >= 0) {
     table.msg += ` ${why}: 1 for ${seatName(table.last)}.`;
-    scoreForSeat(table.last, 1, 'play');
+    scoreForSeat(table.last, 1, 'play', why);
   }
   table.rs = true; // the pile stays in view until the next card is played
   table.pass = table.pass.map(() => false);
@@ -136,6 +173,17 @@ const endPile = why => {
   }
 };
 
+// Whose turn it is after this seat. When it comes back to the player who laid the last card, everyone else has said go or
+// has no cards. If they cannot play either, the pile is over: nobody has to say go to themselves
+const passTurn = seat => {
+  const table = S.cg;
+  table.turn = nextToPlay(seat);
+  if (table.turn < 0) return endPile(table.hands.some(hand => hand.length) ? 'Go' : 'Last card');
+  if (table.turn !== table.last || canPlayACard(table.turn)) return;
+  table.msg += ' Nobody else can play.';
+  endPile('Go');
+};
+
 // gives back false when the card would take the count past 31
 const playCard = (seat, card) => {
   const table = S.cg;
@@ -146,11 +194,12 @@ const playCard = (seat, card) => {
   }
   if (table.cnt + cardValue(card) > 31) return false;
   rememberForUndo();
-  if (S.cside) seatShowsCards[seat] = 0;
+  seatShowsCards[seat] = 0; // the cards turn back down when a move is made
   table.hands[seat] = table.hands[seat].filter(held => held !== card);
   table.seq.push({ p: seat, c: card });
   table.cnt += cardValue(card);
   table.last = seat;
+  table.did = 'card';
 
   const ways = peggingPoints(table.seq, table.cnt);
   const points = ways.reduce((sum, [each]) => sum + each, 0);
@@ -158,14 +207,11 @@ const playCard = (seat, card) => {
   if (points) {
     const what = ways.map(([, name]) => name).join(' and ');
     table.msg += ` ${what[0].toUpperCase() + what.slice(1)}: ${points} for ${seatName(seat)}.`;
-    scoreForSeat(seat, points, 'play');
+    scoreForSeat(seat, points, 'play', what[0].toUpperCase() + what.slice(1));
   }
 
   if (table.cnt === 31) endPile();
-  else {
-    table.turn = nextToPlay(seat);
-    if (table.turn < 0) endPile(table.hands.some(hand => hand.length) ? 'Go' : 'Last card');
-  }
+  else passTurn(seat);
   gameChanged();
   return true;
 };
@@ -174,59 +220,129 @@ const sayGo = seat => {
   const table = S.cg;
   if (table.turn !== seat || table.rs || canPlayACard(seat)) return;
   rememberForUndo();
-  if (S.cside) seatShowsCards[seat] = 0;
+  seatShowsCards[seat] = 0; // the cards turn back down when a move is made
   table.pass[seat] = true;
   table.msg = `${seatName(seat)} says go.`;
-  table.turn = nextToPlay(seat);
-  if (table.turn < 0) endPile('Go');
+  passTurn(seat);
   gameChanged();
 };
 
 // ---- the count ----
-// The app shows its own count beside the one that was claimed. caller: the seat that called muggins, if one did. Then
-// that side gets the points that were missed
-const checkClaim = caller => {
+// The counter's side gets what this hand is worth, once
+const payCount = () => {
+  const { cr: isCrib, n: found } = handBeingCounted();
+  const points = pointsToTake(found);
+  if (points) scoreForSeat(whoCounts(), points, isCrib ? 'crib' : 'hands', isCrib ? 'Crib' : 'Hand');
+  return points;
+};
+
+// ---- agreeing with a claim ----
+// With three or four players two of them can call muggins, partners too, so the first "Agree" must not take the other's
+// chance. It starts a short wait, the same in every seating. The other can agree too, and it is over at once, or call
+// muggins, or do nothing: nobody has to act
+const MUGGINS_WAIT = 5; // seconds
+let mugginsWait = null; // the claim it is for, the seconds left, and the timer
+const muggingLeft = () => (mugginsWait && mugginsWait.claim === S.cg?.chk ? mugginsWait.left : 0);
+const stopMugginsWait = () => {
+  clearInterval(mugginsWait?.timer);
+  mugginsWait = null;
+};
+const agreeWithClaim = seat => {
+  const table = S.cg;
+  const claim = table.chk;
+  if (table.ph !== 'count' || !claim || claim.open) return;
+  const others = [...Array(table.n).keys()].filter(other => sideOf(other) !== sideOf(whoCounts()));
+  claim.ok = [...new Set([...(claim.ok || []), seat])];
+  if (others.every(other => claim.ok.includes(other))) return checkClaim();
+  stopMugginsWait();
+  mugginsWait = { claim, left: MUGGINS_WAIT };
+  mugginsWait.timer = setInterval(() => {
+    if (!muggingLeft()) return stopMugginsWait(); // undone, or changed meanwhile
+    if ($('cgPad').open) return; // someone is naming the points: they get the time for it
+    if (--mugginsWait.left > 0)
+      return document.querySelectorAll('.tick').forEach(tick => (tick.textContent = mugginsWait.left));
+    checkClaim();
+  }, 1000);
+  save();
+  drawCardTable();
+};
+
+// The app shows its own count beside the one that was claimed, and the points go up by themselves: nobody has to look
+// for a button on their own side. caller: the seat that called muggins, if one did. named: how many points they say were
+// missed, when the players have chosen that. A good call takes the points that were missed, a wrong one can cost some
+const checkClaim = (caller, named) => {
   const table = S.cg;
   const claim = table.chk;
   if (table.ph !== 'count' || !claim || claim.open) return;
   const counter = seatName(whoCounts());
   const found = handBeingCounted().n;
   const missed = found - claim.x;
+  const isNamed = named !== undefined;
+  stopMugginsWait();
+  delete claim.ok; // so that Undo asks everyone again
   rememberForUndo();
   claim.open = true;
-  const tooHigh = `${counter} said ${claim.x}, but the app only finds ${found}.`;
+  claim.paid = true;
+  const isRight = missed === 0;
+  const correction =
+    missed > 0
+      ? `${counter} said ${claim.x}. The app finds ${found}`
+      : `${counter} said ${claim.x}, but the app only finds ${found}`;
   if (caller === undefined) {
-    if (missed === 0) table.msg = `Right: ${found}.`;
-    else if (missed > 0)
-      table.msg = `${counter} said ${claim.x}. The app finds ${found}, so ${counter} takes ${found}.`;
-    else table.msg = tooHigh;
-  } else {
+    table.msg = isRight
+      ? `Right: ${found} for ${counter}.`
+      : `${correction}${missed > 0 ? `, so ${counter} takes ${found}` : ''}.`;
+  } else if (missed > 0 && (!isNamed || named === missed)) {
     claim.mug = caller;
-    if (missed > 0) {
-      table.msg = `Muggins! ${counter} missed ${missed}, so ${seatName(caller)} takes ${missed}.`;
-      scoreForSeat(caller, missed);
-    } else table.msg = `No muggins: ${missed === 0 ? `${found} is right.` : tooHigh}`;
+    const takes = mugginsPoints(caller, missed);
+    const says = `Muggins! ${counter} missed ${missed}`;
+    if (takes === missed) table.msg = `${says}, so ${seatName(caller)} takes ${missed}.`;
+    else
+      table.msg = `${says}. ${seatName(caller)} ${takes ? 'goes to' : 'stays on'} ${GOAL - 1}: muggins cannot win the game.`;
+    if (takes) scoreForSeat(caller, takes, undefined, 'Muggins');
+  } else {
+    table.msg = `No muggins: ${isRight ? `${found} is right` : correction}.`;
+    const cost = isNamed ? named : isRight ? +mugginsCost() : 0;
+    const lost = gameIsOver() ? 0 : losePoints(sideOf(caller), cost);
+    if (isNamed) table.msg += ` ${seatName(caller)} named ${named}.`;
+    if (lost) {
+      table.msg += ` ${seatName(caller)} loses ${lost}.`;
+      table.got.push({ p: caller, n: -lost, w: 'Wrong call' });
+      showScored();
+    }
   }
+  payCount();
   gameChanged();
 };
+// how many of the missed points the caller gets: all, unless they would win the game and the players do not want that
+const mugginsPoints = (caller, missed) => {
+  const now = gameNow();
+  if (mugginsCanWin() || now.out) return missed;
+  return Math.max(0, Math.min(missed, GOAL - 1 - now.score[sideOf(caller)]));
+};
+// Muggins is tapped: at once, or after saying how many points were missed
+const callMuggins = seat => (mugginsCost() === 'name' ? openMugginsPad(seat) : checkClaim(seat));
 
-// the player takes the points, and the next hand is counted. After the crib the hand is done
+// On to the next hand to count. With "App counts for you" the points are added here. After the crib the hand is done
 const takeCount = () => {
   const table = S.cg;
   if (table.ph !== 'count') return;
   const counter = whoCounts();
-  const { cr: isCrib, n: found } = handBeingCounted();
-  const points = pointsToTake(found);
-  const what = isCrib ? 'crib' : 'hand';
+  const what = handBeingCounted().cr ? 'crib' : 'hand';
+  const isPaid = !!(table.chk && table.chk.paid);
   rememberForUndo();
+  if (!isPaid) {
+    const points = payCount();
+    table.msg = points
+      ? `${seatName(counter)} takes ${points} for the ${what}.`
+      : `Nothing in ${possessiveName(counter)} ${what}.`;
+  } else table.msg = '';
   delete table.chk;
-  table.msg = points
-    ? `${seatName(counter)} takes ${points} for the ${what}.`
-    : `Nothing in ${possessiveName(counter)} ${what}.`;
-  if (points) scoreForSeat(counter, points, isCrib ? 'crib' : 'hands');
   table.ci++;
   if (table.ci > table.n) table.ph = 'done';
   S.log.push({ s: 1 });
+  // the button under a checked crib said it deals the next hand
+  if (isPaid && table.ph === 'done') return nextCardHand();
   gameChanged();
 };
 
@@ -263,10 +379,10 @@ const tapCard = (seat, card, button) => {
   if (!table || gameIsOver() || seatMustWait(seat)) return;
   const key = seat + ':' + card;
   const time = Date.now();
-  const [lastTime, lastKey] = lastCardTap;
+  const [lastTime, lastKey] = lastCardTap[seat] || [0, ''];
   const isDouble = lastKey === key && time - lastTime < 450;
-  lastCardTap = isDouble ? [0, ''] : [time, key];
-  clearTimeout(waitingTap);
+  lastCardTap[seat] = isDouble ? [0, ''] : [time, key];
+  clearTimeout(waitingTap[seat]);
   const showCorner = () => {
     peekingUntil[key] = Date.now() + 1000;
     setTimeout(() => {
@@ -301,7 +417,7 @@ const tapCard = (seat, card, button) => {
   if (table.ph === 'count' || table.ph === 'done') return;
   if (table.ph === 'crib' && table.sel[seat].includes(card)) {
     // a picked card: wait to see if this is the first half of a double tap that puts it back
-    waitingTap = setTimeout(() => {
+    waitingTap[seat] = setTimeout(() => {
       if (S.cg && cardsOn()) {
         showCorner();
         drawCardTable();

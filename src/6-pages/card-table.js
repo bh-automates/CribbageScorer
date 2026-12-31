@@ -3,8 +3,6 @@
 // does: 7-shell/7-card-taps.js reads it.
 
 const cardName = card => `${RANKS[cardRank(card)]} of ${SUIT_NAMES[cardSuit(card)]}`;
-// a count has been claimed and the app has not shown its own yet, so the others can agree or call muggins
-const claimIsOpen = table => table.chk && !table.chk.open;
 const mugginsOn = () => S.cmug !== false;
 
 // ---- a seat ----
@@ -15,32 +13,29 @@ const mugginsOn = () => S.cmug !== false;
 const seatCards = (seat, isCrib, { table }) => {
   const faceUp = table.ph === 'count' || table.ph === 'done';
   const time = Date.now();
-  const cards = isCrib
-    ? sortCards([...table.crib])
-    : faceUp
-      ? sortCards([...table.keep[seat]])
-      : table.hands[seat];
+  const cards = inReadingOrder(
+    isCrib ? table.crib : faceUp ? table.keep[seat] : table.hands[seat],
+    faceUp ? table.st : -1
+  );
   const buttons = cards.map(card => {
+    if (faceUp && card === table.st)
+      return `<button class="cd up st" tabindex="-1" aria-label="Starter: ${cardName(card)}">${cardFace(card)}</button>`;
     const key = seat + ':' + card;
     const classes =
       'cd' +
       (faceUp ? ' up' : '') +
       (peekingUntil[key] > time ? ' pk' : '') +
       (table.sel[seat].includes(card) ? ' sel' : '');
-    const cornerWords = table.ph === 'crib' ? cardText(card) : RANKS[cardRank(card)];
+    const cornerWords = cardText(card); // the rank and the suit
     return (
       `<button class="${classes}" data-card="${key}" aria-label="${faceUp ? cardName(card) : 'Face-down card'}">` +
       `${cardFace(card)}<i class="ck">${cornerWords}</i></button>`
     );
   });
-  const starter =
-    faceUp && table.st >= 0
-      ? `<button class="cd up st" tabindex="-1" aria-label="Starter: ${cardName(table.st)}">${cardFace(table.st)}</button>`
-      : '';
-  return buttons.join('') + starter;
+  return buttons.join('');
 };
 
-// the few words beside a seat's name
+// the few words beside a seat's name, side by side. Around the table headerWords says more
 const seatWords = (seat, isCrib, mustWait, { table, isOver, counter }) => {
   if (isOver) return '';
   if (mustWait) return 'wait';
@@ -50,78 +45,50 @@ const seatWords = (seat, isCrib, mustWait, { table, isOver, counter }) => {
   return isCrib ? 'crib' : '';
 };
 
-// Around the table the middle is upside down or sideways for most players, so each seat carries the shared cards in
-// its own header: the count and the last three cards in play, or the hand being counted. '': nothing to carry
-const seatSharedCards = (seat, { table, isOver, counter, count }) => {
-  if (S.cside || isOver) return '';
-  if (table.ph === 'play') {
-    const lastCards = table.seq.slice(-3).reverse();
-    const cards = lastCards.map(
-      (played, index) => `<span class="${index || table.rs ? 'old' : ''}">${smallCard(played.c)}</span>`
-    );
-    return `<span class="hi"><span class="hn">${table.rs ? 0 : table.cnt}</span>${cards.join('')}${starterBadge(table.st)}</span>`;
-  }
-  if (table.ph === 'count' && seat !== counter) {
-    const claimed = claimIsOpen(table);
-    const whose = claimed ? '' : `<small>${safeText(seatName(counter))}${count.cr ? ' crib' : ''}</small>`;
-    const muggins =
-      mugginsOn() && sideOf(seat) !== sideOf(counter)
-        ? `<button class="hm" data-cg="mug:${seat}">Muggins</button>`
-        : '';
-    const claim = claimed ? `<b class="eq">= ${table.chk.x}?</b>${muggins}` : '';
-    const cards = count.cs.map(card => smallCard(card)).join('');
-    return `<span class="hi">${whose}${cards}${smallCard(table.st, 1)}${claim}</span>`;
-  }
-  return '';
-};
-
-// the seat's buttons: what this player can do now, with Show or Hide before it while the cards are face down
-const seatButtons = (seat, mustWait, short, { table, isOver, counter, count, countIsShown }) => {
-  if (isOver) return '';
-  const { ph: stage, chk: claim } = table;
-  let button = '';
+// The seat's buttons. Everything this player can do is here, in every seating: within reach, and it says whose move it is
+const seatButtons = (seat, mustWait, short, view) => {
+  const { table, isOver } = view;
+  const own = ownButtons(seat, view);
+  if (isOver || !table) return own.join('');
+  const { ph: stage } = table;
   if (stage === 'crib' && !table.sent[seat]) {
     const picked = table.sel[seat].length;
-    const words = short.crib ? 'Crib' : 'To the crib';
-    button = `<button class="big" data-cg="send:${seat}"${picked === cribCardsEach() ? '' : ' disabled'}>${words} ${picked}/${cribCardsEach()}</button>`;
-  } else if (stage === 'play' && table.turn === seat) {
-    button = `<button class="big" data-cg="go:${seat}"${table.rs || canPlayACard(seat) ? ' disabled' : ''}>Say “Go”</button>`;
-  } else if (
-    stage === 'count' &&
-    sideOf(seat) !== sideOf(counter) &&
-    S.cside &&
-    mugginsOn() &&
-    claimIsOpen(table)
-  ) {
-    button = `<button class="big" data-cg="mug:${seat}">Muggins</button>`;
-  } else if (stage === 'count' && seat === counter) {
-    if (countIsShown) {
-      const points = pointsToTake(count.n);
-      button = `<button class="big" data-cg="take">${points ? 'Take ' + points : 'No points'}</button>`;
-    } else {
-      const words = short.count
-        ? claim
-          ? 'Change'
-          : 'My count'
-        : claim
-          ? 'Change my count'
-          : 'Enter my count';
-      button = `<button class="big" data-cg="pad:${seat}">${words}</button>`;
-    }
+    const words = short ? 'Crib' : 'To the crib';
+    const ready = picked === cribCardsEach();
+    own.push(
+      `<button class="big${ready ? ' lit' : ''}" data-cg="send:${seat}"${ready ? '' : ' disabled'}>${words} ${picked}/${cribCardsEach()}</button>`
+    );
   }
-  if (stage !== 'crib' && stage !== 'play' && stage !== 'cut') return button;
+  if (stage !== 'crib' && stage !== 'play' && stage !== 'cut') return own.join('');
   const showing = seatShowsCards[seat];
   const label = showing
     ? 'Hide my cards'
     : 'Show my cards: press for small numbers, keep holding to turn them over';
-  return `<button class="o" data-hold="${seat}"${mustWait ? ' disabled' : ''} aria-label="${label}">${showing ? 'Hide' : 'Show'}</button>${button}`;
+  return `<button class="o" data-hold="${seat}"${mustWait ? ' disabled' : ''} aria-label="${label}">${showing ? 'Hide' : 'Show'}</button>${own.join('')}`;
 };
 
-const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
+// What this seat has just scored, beside its score: the points, and under them what they are for. It goes away by itself
+const SCORED_STAYS = 3500;
+let scoredUntil = 0;
+const scoredPill = (seat, { table }) => {
+  if (Date.now() > scoredUntil) return '';
+  const mine = (table.got || []).filter(({ p }) => p === seat);
+  if (!mine.length) return '';
+  const points = mine.reduce((sum, { n }) => sum + n, 0);
+  return `<span class="got">${points < 0 ? '−' : '+'}${Math.abs(points)}<small>${safeText(mine.map(({ w }) => w).join(' and '))}</small></span>`;
+};
+// the news along this player's edge
+const newsLine = (seat, view) => {
+  const [happened, scored] = newsFor(seat, view);
+  return `<div class="nws"><span>${happened}</span>${scored ? `<span>${scored}</span>` : ''}</div>`;
+};
+
+const seatMarkup = ({ seat, css, asColumn, asBar, isWide }, view) => {
   const { table, now, isOver, counter } = view;
   const mustWait = !isOver && seatMustWait(seat);
   if (mustWait && seatShowsCards[seat]) seatShowsCards[seat] = 0;
   const isDealer = table && seat === now.dealer;
+  const around = aroundTheTable();
 
   let cards = '';
   let words = '';
@@ -138,10 +105,24 @@ const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
       else isTurn = stage === 'count' && seat === counter;
     }
     cards = seatCards(seat, isCrib, view);
-    shared = seatSharedCards(seat, view);
-    words = shared ? '' : seatWords(seat, isCrib, mustWait, view);
-    buttons = seatButtons(seat, mustWait, { crib: asBar || asColumn || S.n === 4, count: asBar }, view);
-  } else if (!isOver) cards = `<button class="dealme" data-cg="deal:${seat}">I deal first</button>`;
+    if (!around) words = seatWords(seat, isCrib, mustWait, view);
+  } else if (dealerCut) cards = cardFaceUp(dealerCut.cards[seat], dealerCut.seat === seat ? 'low' : '');
+  else if (!isOver && choosingDealer && !around)
+    cards = `<button class="dealme" data-cg="deal:${seat}">I deal first</button>`;
+  buttons = seatButtons(seat, mustWait, asBar || asColumn || S.n === 4, view);
+  const scored = table ? scoredPill(seat, view) : '';
+  if (around) {
+    const small = headerCards(seat, view);
+    // with cards beside the name as well, what was just scored takes the place of the words while it shows
+    shared =
+      (scored && small ? '' : `<span class="hw"><span>${headerWords(seat, view)}</span></span>`) + small;
+  }
+
+  // The cards this player can tap now have an amber edge. All of them, so it does not tell which ones would pass 31
+  const picksACard =
+    isTurn &&
+    ((table.ph === 'crib' && table.sel[seat].length < cribCardsEach()) ||
+      (table.ph === 'play' && !mustSayGo(seat)));
 
   // someone has to act, so the seats that do not are dimmed
   const someoneToAct =
@@ -149,9 +130,11 @@ const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
   const classes =
     'seat' +
     (isTurn ? ' turn' : someoneToAct ? ' idle' : '') +
+    (picksACard ? ' pick' : '') +
     (seatShowsCards[seat] ? ' all' : '') +
     (seatShowsNumbers[seat] ? ' nums' : '') +
     (asBar ? ' hbar' : '') +
+    (isWide ? ' long' : '') +
     (asColumn && S.n > 2 ? ' nar' : '') +
     (S.n === 4 ? ' n4' : '') +
     (table && table.ph !== 'crib' ? ' rk' : '') +
@@ -160,99 +143,145 @@ const seatMarkup = ({ seat, css, asColumn, asBar }, view) => {
   const buttonBox = `<div class="sa">${buttons}</div>`;
   return (
     `<div class="${classes}" id="seat${seat}" style="${css}">` +
+    (newsOn() && table && !isOver ? newsLine(seat, view) : '') +
     `<div class="sh"><b>${safeText(playerName(seat))}</b>${isDealer ? CARDS_ICON : ''}<small>${words}</small>${shared}` +
-    `${asBar ? buttonBox : ''}<strong id="ss${seat}">${now.score[sideOf(seat)]}</strong></div>` +
+    `${asBar ? buttonBox : ''}${scored}<strong id="ss${seat}">${now.score[sideOf(seat)]}</strong></div>` +
     `<div class="sb"><div class="cds">${cards}</div>${asBar ? '' : buttonBox}</div></div>`
   );
 };
 
 // ---- the play panel: what everyone shares ----
+// Words and cards first, then the line about what just happened, and the buttons under them: 2-board-panels-…css has
+// the order. The button for the next step is amber, and nothing else on the table is
+// the five parts of a hand as a row of steps, with the name of this one
+const phaseSteps = table => {
+  const now = phaseNow(table);
+  const steps = Object.keys(PHASES).map(name => `<i${name === now ? ' class="here"' : ''}></i>`);
+  const game = gameNow();
+  const words = game.out === 1 ? `Counting out: ${wonAt121(game)}` : PHASES[now];
+  return `<div class="phase"><span>${steps.join('')}</span>${words}</div>`;
+};
 const panelWords = (title, words) => `<div><h3>${title}</h3><p>${words}</p></div>`;
 const panelButton = (does, words) => `<button class="go" data-cg="${does}">${words}</button>`;
 
 const playPile = table => {
-  const lastCards = table.seq.slice(-4).reverse();
+  const lastCards = table.seq.slice(showsStarter(table) ? -2 : -4).reverse();
   const pile = lastCards.length
     ? lastCards
         .map((played, index) => cardFaceUp(played.c, index || table.rs ? 'dim' : '', index ? 28 : 46))
         .join('')
-    : '<span class="cd" style="--cw:46px;opacity:.25"></span>';
+    : '<span class="slot"></span>';
+  // it takes no part in this, so it lies apart, under its own name
+  const starter = showsStarter(table)
+    ? `<div class="aside"><div class="clab">Starter</div>${cardFaceUp(table.st, 'st', 38)}</div>`
+    : '';
   return (
-    `<div><div class="clab">Count</div><div class="cnt">${table.rs ? 0 : table.cnt}</div></div>` +
-    `<div><div class="clab">${table.rs && lastCards.length ? 'Last pile' : 'Just played'}</div><div class="pile">${pile}</div></div>` +
-    `<div class="stc"><small>Starter</small>${starterBadge(table.st)}</div>`
+    `<div><div class="clab">Count</div><div class="cnt">${table.rs ? 0 : table.cnt}</div><div class="clab">of 31</div></div>` +
+    `<div><div class="clab">${table.rs && lastCards.length ? 'Last pile' : lastCards.length ? 'Just played' : 'First card'}</div><div class="pile">${pile}</div></div>` +
+    starter
   );
 };
 
-// the hand being counted. Three things in turn: count it, the claim for the others to check, then what the app found.
-// With "App counts for you" it goes straight to the last
+// the cards of a hand with the starter, in the order they are read
+const countingCards = (cards, width) =>
+  inReadingOrder(cards, S.cg.st)
+    .map(card => cardFaceUp(card, card === S.cg.st ? 'st' : '', width))
+    .join('');
+
+// the hand being counted. Three things in turn: count it, the claim for the others to agree with, then what the app
+// found. With "App counts for you" it goes straight to the last. The buttons are by the players
 const countPanel = ({ table, counter, count, countIsShown }) => {
   const claim = table.chk;
-  let found;
+  const title = `<h3>${safeText(possessiveName(counter))} ${count.cr ? 'crib' : 'hand'}`;
   if (countIsShown) {
     const ways = count.t.map(([points, what]) => `<li><b>${points}</b> ${safeText(what)}</li>`).join('');
-    const said = claim && claim.x !== count.n ? ` (you said ${claim.x})` : '';
-    found = `<ul class="cgl">${ways || '<li>No fifteens, pairs or runs</li>'}<li class="tot">Total ${count.n}${said}</li></ul>`;
-  } else if (claim) {
-    const ask = !mugginsOn()
-      ? 'Agree? Check it.'
-      : S.n === 4
-        ? 'Other team: check it, or call muggins by your name.'
-        : 'Agree? Check it, or call muggins by your name.';
-    found = `<p class="cl">${safeText(seatName(counter))} says <b>${claim.x}</b></p><p>${ask}</p>`;
-  } else found = '<p>Count it out loud, then enter your total.</p>';
-  return (
-    `<div><h3>${safeText(possessiveName(counter))} ${count.cr ? 'crib' : 'hand'}</h3>${found}</div>` +
-    (claimIsOpen(table) ? `<div class="mg">${panelButton('chk', 'Check it')}</div>` : '')
-  );
+    return `<div>${title}: ${count.n}</h3>${claim ? `<p>${verdict(claim, count.n)}</p>` : ''}<ul class="cgl">${ways || '<li>No fifteens, pairs or runs</li>'}</ul></div>`;
+  }
+  const hand = `<div class="pile">${countingCards(count.cs, 32)}</div>${claim?.how ? `<p class="how">${safeText(claim.how)}</p>` : ''}`;
+  if (!claim) return `<div>${title}</h3>${hand}</div>`;
+  return `<div><p class="cl">${safeText(seatName(counter))} says <b>${claim.x}</b></p>${hand}</div>`;
 };
 
 const playPanel = view => {
   const { table, now, isOver } = view;
-  if (isOver) {
-    const winner = now.won === 2 && pacerOn() ? pacerName() + ' wins' : sideOrTeamName(now.won) + ' wins!';
+  // only until the pegs have arrived: then ending.js draws the trophy
+  if (isOver) return `<div><h3>${winnerWords(now)}</h3></div>`;
+  if (!table) {
+    if (dealerCut)
+      return (
+        panelWords(
+          `${safeText(seatName(dealerCut.seat))} deals first`,
+          `${cardText(dealerCut.cards[dealerCut.seat])} is the lowest card.`
+        ) + panelButton(`deal:${dealerCut.seat}`, 'Deal')
+      );
+    if (choosingDealer)
+      return (
+        panelWords('Who deals first?', 'Tap “I deal first” by a name.') +
+        `<button class="go line" data-cg="cutdeal">Cut instead</button>`
+      );
     return (
-      `<div><h3>${safeText(winner)}</h3></div>` +
-      panelButton('card', 'Scorecard') +
-      panelButton('again', 'Play again')
+      `<div><h3>Who deals first?</h3></div>` +
+      `<div class="mg">${panelButton('cutdeal', 'Cut for dealer')}<button class="go line" data-cg="choose">Choose dealer</button></div>`
     );
   }
-  if (!table) return panelWords('Who deals first?', 'Lowest cut deals. Tap “I deal first” by your name.');
-  if (table.ph === 'crib')
-    return panelWords('Fill the crib', `It is ${safeText(possessiveName(now.dealer))} crib.`);
+  if (table.ph === 'crib') return `<div><h3>It is ${safeText(possessiveName(now.dealer))} crib</h3></div>`;
   if (table.ph === 'cut')
     return (
-      panelWords('Cut the deck', 'Tap the deck to turn the starter.') +
-      `<div><div class="clab">Deck</div><button class="cd" style="--cw:46px" data-cg="cut" aria-label="Turn the starter"></button></div>`
+      panelWords('Tap the deck', 'It turns the starter.') +
+      `<div><button class="cd" style="--cw:46px" data-cg="cut" aria-label="Turn the starter"></button></div>`
     );
-  if (table.ph === 'play') return playPile(table);
+  if (table.ph === 'play') {
+    return `<div class="row${showsStarter(table) ? ' flat' : ''}">${playPile(table)}</div>`;
+  }
   if (table.ph === 'count') return countPanel(view);
-  if (now.out === 1)
-    return (
-      panelWords(
-        'Counted out',
-        `${safeText(sideOrTeamName(now.champ))} won at 121. See who had the higher total.`
-      ) + panelButton('next', 'Final totals')
-    );
-  return (
-    panelWords('Hand finished', `${safeText(playerName((now.dealer + 1) % S.n))} deals next.`) +
-    panelButton('next', 'Deal next hand')
-  );
+  if (now.out === 1) return `<div><h3>Counted out</h3></div>`;
+  return `<div><h3>Hand finished</h3></div>`;
 };
 
-// the line under it: what just happened, and a hint
-const panelMessage = ({ table, now, isOver }) => {
+// what to do next, and who does it, in amber under the rest. The button for it is in that player's own seat
+const nextStepHint = ({ table, now, counter, count, countIsShown }) => {
+  const { ph: stage, chk: claim, turn } = table;
+  const hint = words => `<em>${words}</em>`;
+  if (stage === 'crib') return hint('Double tap a card to pick it for the crib.');
+  if (stage === 'cut') return hint(`${safeText(seatName((now.dealer + 1) % table.n))} cuts the deck.`);
+  if (stage === 'play') {
+    if (turn < 0) return '';
+    const how = table.seq.length ? 'play a card' : 'double tap a card to play it';
+    return hint(`${safeText(seatName(turn))}: ${mustSayGo(turn) ? 'say “Go”' : how}`);
+  }
+  if (stage === 'count') {
+    if (countIsShown)
+      return hint(claim?.paid ? nextCountWords() : `${safeText(seatName(counter))} takes ${count.n}`);
+    if (claim)
+      return hint(
+        muggingLeft()
+          ? `Anyone else: muggins? <span class="tick">${muggingLeft()}</span>`
+          : 'Agree, or call muggins'
+      );
+    // the little calculator opens the count pad too
+    return `<button class="ask" data-cg="pad:${counter}">Counting: ${safeText(seatName(counter))}${COUNT_PAD_ICON}</button>`;
+  }
+  return hint(`${safeText(playerName((now.dealer + 1) % S.n))} deals next`);
+};
+
+// someone won, and the last hand of the game has been counted. Side by side the one button for that is in the middle
+const allCountedOut = ({ table, now, countIsShown }) =>
+  now.out === 1 && table?.ci >= table?.n && (table.ph === 'done' || !!(countIsShown && table.chk?.paid));
+const finalTotalsButton = view =>
+  allCountedOut(view) ? panelButton(view.table.ph === 'done' ? 'next' : 'take', 'Final totals') : '';
+
+// the line under it: what just happened, and what to do next
+const panelMessage = view => {
+  const { table, now, isOver, countIsShown } = view;
   if (isOver) return '';
-  const message = table
-    ? table.msg
-    : S.cside
-      ? 'Digital cards: pass the phone on your turn.'
-      : 'Digital cards: the phone lies flat between you.';
-  let hint = '';
-  if (now.out === 1) hint = `<em>Counting out: ${safeText(sideOrTeamName(now.champ))} won at 121.</em>`;
-  else if (table && (table.ph === 'crib' || table.ph === 'play'))
-    hint = `<em>Double tap a card to ${table.ph === 'crib' ? 'pick it for the crib' : 'play it'}.</em>`;
-  return safeText(message) + hint;
+  if (allCountedOut(view)) return ''; // the line on top says who won, and the button what is next
+  if (!table) return dealerCut || choosingDealer ? '' : 'Lowest card deals.';
+  const hint = nextStepHint(view);
+  // while a claim is open the panel has said the rest, and at the cut there is nothing more to say
+  if (table.ph === 'cut' || (table.ph === 'count' && table.chk && !countIsShown)) return hint;
+  if (table.ph === 'play' && !table.seq.length)
+    return `${table.got?.length ? safeText(table.msg) + ' ' : ''}Take turns, adding up each card played.${hint}`;
+  return safeText(table.msg) + hint;
 };
 
 // ---- the ⋯ menu in the corner of the board, for digital and real cards ----
@@ -278,26 +307,39 @@ const drawToolsMenu = firstChoices => {
 };
 
 // ---- the whole table ----
-// side by side on a tall screen: how many more pixels the fullest seat needs, for its cards, buttons and header
-const missingSeatHeight = () => {
-  let missing = 0;
-  document.querySelectorAll('.seat.col').forEach(seat => {
-    const body = seat.querySelector('.sb');
-    const cards = [...seat.querySelectorAll('.cd')];
-    if (!cards.length) return;
-    const cardsTop = Math.min(...cards.map(card => card.offsetTop));
-    const cardsBottom = Math.max(...cards.map(card => card.offsetTop + card.offsetHeight));
-    missing = Math.max(
-      missing,
-      cardsBottom - (body.offsetTop + body.clientHeight),
-      body.offsetTop + 38 - cardsTop,
-      seat.scrollHeight - seat.clientHeight
-    );
+// News that is too long for its line is set a little smaller. The words beside a name first wrap onto a second line
+const fitNews = () => {
+  // a long name in a narrow seat gets smaller before it is cut off
+  document.querySelectorAll('.seat.col .sh>b,.seat.hbar .sh>b').forEach(name => {
+    const words = document.createRange();
+    words.selectNodeContents(name);
+    // both as fractions of a pixel: a name that fits exactly must not count as too long
+    const widthOf = thing => thing.getBoundingClientRect().width;
+    const { paddingLeft, paddingRight } = getComputedStyle(name);
+    const padding = parseFloat(paddingLeft) + parseFloat(paddingRight);
+    const tooLong = () =>
+      name.scrollWidth > name.clientWidth || widthOf(words) > widthOf(name) - padding + 0.05;
+    for (let size = 16; size >= 11 && tooLong(); size -= 0.5) name.style.fontSize = size + 'px';
   });
-  return missing;
+  document.querySelectorAll('.nws>span').forEach(line => {
+    const room = line.parentNode.clientWidth - 18;
+    line.style.fontSize = line.scrollWidth > room ? `${Math.max(9, (15 * room) / line.scrollWidth)}px` : '';
+  });
+  // a header with a hand beside the name can be fuller than it is long: its small cards get narrower
+  document.querySelectorAll('.sh').forEach(header => {
+    const name = header.querySelector('b');
+    const isFull = header.scrollWidth > header.clientWidth || name.scrollWidth > name.clientWidth;
+    header.classList.toggle('tight', isFull && !!header.querySelector('.mc'));
+  });
+  document.querySelectorAll('.hw>span').forEach(words => {
+    const box = words.parentNode;
+    if (words.offsetWidth <= box.clientWidth) return;
+    box.classList.add('wraps');
+    const tooLarge = () => words.offsetHeight > 36 || words.scrollWidth > box.clientWidth;
+    for (let size = 16; size >= 9 && (size === 16 || tooLarge()); size -= 0.5)
+      words.style.fontSize = size + 'px';
+  });
 };
-
-let redrawingTaller = false; // true while the table is drawn a second time, so it is not measured again
 
 const drawCardTable = () => {
   const table = S.cg;
@@ -313,26 +355,23 @@ const drawCardTable = () => {
     count,
     countIsShown
   };
-  $('tbl').innerHTML = seatLayout()
-    .map(place => seatMarkup(place, view))
-    .join('');
+  const places = seatLayout();
+  $('tbl').className = 'for' + S.n;
+  if (!endingIsShown()) $('tbl').innerHTML = places.map(place => seatMarkup(place, view)).join('');
 
-  // a seat that is too short gets the height it needs, and the table is drawn once more
-  if (S.cside && !redrawingTaller) {
-    const missing = missingSeatHeight();
-    if (missing > 0) {
-      extraSeatHeight += Math.ceil(missing) + 4;
-      redrawingTaller = true;
-      drawCardTable();
-      redrawingTaller = false;
-      return;
-    }
-  }
-
-  $('cgMid').innerHTML =
-    `<div class="cm">${playPanel(view)}</div><div class="cmf"><span>${panelMessage(view)}</span></div>`;
   const undoButton = `<button data-cg="undo"${cardUndoList.length ? '' : ' disabled'}>${UNDO_ICON}Undo</button>`;
-  drawToolsMenu([undoButton, fullScreenChoice()]);
+  const starterButton =
+    table && table.ph === 'play' && table.seq.length
+      ? `<button data-cg="starter">${CARDS_ICON}${starterCalledBack ? 'Put the starter away' : 'See the starter'}</button>`
+      : '';
+  drawToolsMenu([undoButton, starterButton, fullScreenChoice()]);
+  if (endingIsShown()) return drawEnding(places, now);
+  fitNews();
+  if (aroundTheTable()) return drawMiddle(view);
+  $('cgMid').classList.remove('faces');
+  const message = panelMessage(view);
+  $('cgMid').innerHTML =
+    `<div class="cm">${table && !view.isOver ? phaseSteps(table) : ''}${playPanel(view)}${message && `<div class="cmf"><span>${message}</span></div>`}${finalTotalsButton(view)}</div>`;
   fitPlayPanel();
 };
 
@@ -347,6 +386,7 @@ const showCardTable = () => {
   if (!isOn) $('cgPan').hidden = true;
   $('cgMid').classList.toggle('real', isOn && !digital);
   if (!isOn) {
+    $('tbl').innerHTML = $('cgMid').innerHTML = ''; // the ending of the last game may still be in them
     const board = $('board');
     if (board.style.cssText) board.style.cssText = '';
     return;

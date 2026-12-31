@@ -1,8 +1,8 @@
 // What the saved settings mean, with a safe answer when one is missing or not known.
 // S is the saved game and its settings (7-shell/1-saved-game.js). Its short names are saved on every device, so they
 // stay as they are: n the number of players, pal the colour set, bg the plain background, own the colours picked,
-// shapes, shade, scene, theme, shape, guide, fx the effects, skunk, pacer, pad, cards (digital cards), cside and rside
-// (sitting side by side, with digital and with real cards), cin and rin (the play area inside the loop).
+// shapes, themePegs, edging, shade, scene, theme, shape, guide, fx the effects, skunk, pacer, pad, cards (digital cards), cside and rside
+// (sitting side by side, with digital and with real cards), cin and rin (the play area inside the loop), news, solid.
 
 // ---- the look ----
 
@@ -31,14 +31,8 @@ const boardShape = () => (['classic', 'loop', 'hill'].includes(S.shape) ? S.shap
 // the track wears the theme's colours, not a plain grey
 const themedTrack = () => sceneryOn() || themeId() !== 'classic';
 
-// where the ground starts on this board, as a share of the height. Nothing: the theme has no ground
-const groundLine = () => {
-  const place = theme().place;
-  return (boardShape() === 'loop' && place.groundOnLoop) || place.ground;
-};
-
-// on the loop board, a theme with a ground spreads its pictures over the middle
-const spreadOnLoop = () => sceneryOn() && boardShape() === 'loop' && !!theme().place.groundOnLoop;
+// what runs along the edge of the track. It belongs to the scenery, and the Menu can turn it off
+const edgingOn = () => sceneryOn() && S.edging !== false;
 
 // ---- the peg colours ----
 
@@ -70,7 +64,13 @@ const colourSet = () => {
 };
 
 // a shape for each side as well as a colour: what the player chose, or what the colour set asks for
-const shapesOn = () => (typeof S.shapes === 'boolean' ? S.shapes : !!colourSet().shapes);
+const shapesOn = () => !themePegsOn() && (typeof S.shapes === 'boolean' ? S.shapes : !!colourSet().shapes);
+// Pegs drawn to suit the theme, unless the players picked others. They need the theme's scenery, and they give way to a
+// colour set that comes with shapes, like the colour-blind friendly one, until someone asks for them
+const themePegsOn = () => {
+  if (!sceneryOn() || S.themePegs === false) return false;
+  return S.themePegs || !(S.shapes || colourSet().shapes);
+};
 const sideColourNames = () => colourSet().colourNames;
 
 // ---- how the game is played ----
@@ -81,11 +81,37 @@ const cardsOn = () => !!S.cards;
 // sitting side by side, not around the table. Real cards start side by side, digital cards around the table
 const sideBySide = () => (S.cards ? !!S.cside : S.rside !== false);
 
-// the play area sits inside the loop board
-const playAreaInLoop = () => !!(S.cards ? S.cin : S.rin) && boardShape() === 'loop';
+// digital cards with the players around one device
+const aroundTheTable = () => cardsOn() && !sideBySide();
+
+// ---- the layout ----
+
+const phoneSideways = () => innerWidth > innerHeight && innerHeight < LAYOUT_SIZES.phone;
+const screenKind = () =>
+  phoneSideways() ? 'sideways' : Math.min(innerWidth, innerHeight) < LAYOUT_SIZES.phone ? 'upright' : 'large';
+
+// the row of LAYOUTS that fits this game on this screen
+const layoutNow = () => {
+  const game = {
+    cards: cardsOn() ? 'digital' : 'real',
+    seating: sideBySide() ? 'side' : 'around',
+    players: S.n,
+    board: boardShape() === 'loop' ? 'loop' : 'other',
+    screen: screenKind()
+  };
+  return LAYOUTS.find(row => Object.keys(game).every(key => row[key] === 'any' || row[key] === game[key]));
+};
+
+// The shared panel sits inside the loop. Where the table names two places, it is what the players chose
+const playAreaInLoop = () => {
+  const { playArea } = layoutNow();
+  if (playArea.length === 1) return playArea[0] === 'loop';
+  const chosen = cardsOn() ? S.cin : S.rin;
+  return typeof chosen === 'boolean' ? chosen : playArea[0] === 'loop';
+};
 
 // the table is drawn, with a seat for each player
-const tableOn = () => cardsOn() || !sideBySide() || playAreaInLoop();
+const tableOn = () => cardsOn() || !sideBySide() || playAreaInLoop() || endingIsShown();
 
 const guideOn = () => S.guide !== false;
 const skunkOn = () => S.skunk !== false;
@@ -93,15 +119,33 @@ const skunkOn = () => S.skunk !== false;
 // no shakes, fly-ins or confetti: switched off in the Menu, or the device asks for less motion
 const effectsOff = () => S.fx === false || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+// digital cards: what a wrong muggins call costs
+// whether muggins points can win the game. If not, they take a player no further than the last hole before 121
+const mugginsCanWin = () => S.mugwin !== false;
+const mugginsCost = () => (Object.hasOwn(MUGGINS_COSTS, S.mugcost) ? String(S.mugcost) : MUGGINS_COST);
+
+// the way round the table, when everyone sits at their own edge: to the left, unless the players chose the right
+const goesRight = () => S.way === 'right' && !sideBySide();
+const wayRound = () => (goesRight() ? 'right' : 'left');
+
 // which face of the pad opens: the 10 keys, every number, or the hand counter
 const padFace = () => (['all', 'cards'].includes(S.pad) ? S.pad : 'keys');
+
+// ---- easier to read ----
+
+// a line of news along each player's edge, around the table: what was just played and what it scored
+const newsOn = () => layoutNow().news && S.news !== false;
+// the order of the cards when a hand is counted
+const cardOrder = () => (Object.hasOwn(CARD_ORDERS, S.order) ? S.order : 'last');
+// nothing shows through behind the words
+const solidPanels = () => !!S.solid;
 
 // ---- the pacer: with two players, a third track that nobody plays ----
 
 const pacerOn = () => !!S.pacer && S.n === 2;
 
-// its token: the theme's, or the rocket under the classic starry night
-const pacer = () => PACERS[themeId() === 'classic' && sceneryOn() ? 'rocket' : theme().pacer];
+// its token
+const pacer = () => PACERS[theme().pacer];
 const pacerName = () => 'The ' + pacer().name;
 
 // the tracks on the board, by number: one for each side, and the pacer's when it is on

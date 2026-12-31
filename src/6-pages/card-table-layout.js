@@ -8,8 +8,6 @@
 let boardPlace = [0, 0, 0, 0]; // the board's x, y, width and height
 let panelPlace = null; // the play panel's
 let seatRotation = [0, 0, 0]; // how far each seat is turned, in degrees
-let extraSeatHeight = 0; // side by side on a tall screen: what the fullest seat needs on top of the sum below
-let extraHeightFor = ''; // the screen that was measured on
 
 const seatLayout = () => {
   const app = $('app');
@@ -18,16 +16,20 @@ const seatLayout = () => {
   const shortSide = Math.min(width, height);
   const lyingWide = width > height;
   const players = S.n;
-  const realCards = !cardsOn();
+  // the ending has bars and buttons, which need the depth that digital cards have
+  const ending = endingIsShown();
+  const realCards = !cardsOn() && !ending;
   // with real cards, partners sitting side by side share a seat
   const seatsInRow = realCards ? sideCount() : players;
   const mostCards = players === 2 ? 6 : 5;
 
   // how deep a seat is, from the edge of the screen inwards
+  const fourInARow = players === 4 && sideBySide() && !realCards; // the buttons have a line of their own
   const depth =
-    players === 4 && !sideBySide()
+    (newsOn() || (ending && !cardsOn() && !sideBySide() && players < 4) ? 37 : 0) +
+    (players === 4 && !sideBySide()
       ? Math.round(Math.max(98, Math.min(170, shortSide * 0.19)))
-      : Math.round(Math.max(120, Math.min(176, shortSide * 0.21)));
+      : Math.round(Math.max(fourInARow ? 128 : 120, Math.min(176, shortSide * 0.21))));
 
   const seatAt = (seat, x, y, seatWidth, seatHeight, rotation) => ({
     seat,
@@ -52,24 +54,22 @@ const seatLayout = () => {
     seats = rowOfSeats(depth);
     middle = [0, 0, width, height - depth];
   } else if (asColumn) {
-    const fourHands = players === 4 && !realCards; // two cards to a row instead of three
-    columnCardWidth = Math.floor(
-      fourHands
-        ? Math.min(46, (width / players - 18 - 5) / 2)
-        : Math.min(46, (width / seatsInRow - 18 - 10) / 3)
-    );
-    // drawCardTable measures the seats and asks for more height when something does not fit. A new screen starts again
-    const screen = width + 'x' + height + 'x' + players;
-    if (extraHeightFor !== screen) {
-      extraHeightFor = screen;
-      extraSeatHeight = 0;
-    }
-    if (realCards) columnHeight = Math.round(34 + 2 * 46 + 6 + 24);
-    else {
-      const needed = fourHands
-        ? 32 + 3 * columnCardWidth * 1.4 + 10 + 74 + 30
-        : 32 + 2 * columnCardWidth * 1.4 + 5 + 38 + 30;
-      columnHeight = Math.round(needed) + extraSeatHeight;
+    const columnWidth = width / seatsInRow;
+    // Three cards to a row, or two in a narrow seat, where three would be too small to read
+    const perRow = !realCards && columnWidth < (players === 4 ? 260 : 170) ? 2 : 3;
+    const rows = Math.ceil(mostCards / perRow);
+    const acrossSeat = Math.floor((columnWidth - 18 - (perRow > 2 ? 14 : 7)) / perRow);
+    if (realCards) {
+      columnCardWidth = Math.min(46, acrossSeat);
+      columnHeight = Math.round(34 + 2 * 46 + 6 + 24);
+    } else {
+      // One height for the whole game, with room for the fullest moment, so no tap can change the size of the board. The
+      // cards are as large as the seat is wide, while the board keeps half of the screen
+      const header = players > 2 ? 50 : 32; // in a narrow seat the score is under the name
+      const buttons = players === 4 ? 70 : 36;
+      const rest = 14 + header + 5 + buttons + 6 + (rows - 1) * 5 + 12;
+      columnCardWidth = Math.floor(Math.min(84, acrossSeat, (height / 2 - rest) / rows / 1.4));
+      columnHeight = Math.round(rest + rows * columnCardWidth * 1.4);
     }
     seats = rowOfSeats(columnHeight);
     middle = [0, 0, width, height - columnHeight];
@@ -115,10 +115,22 @@ const seatLayout = () => {
     middle = [depth, depth, width - depth, height - 2 * depth];
   }
 
+  // going round to the right: the same table in a mirror, so the next player sits on the other side
+  if (goesRight() && players > 2) {
+    const mirrored = (x, itsWidth) => width - x - itsWidth;
+    seats.forEach(place => {
+      place.x = mirrored(place.x, place.seatWidth);
+      if (Math.abs(place.rotation) === 90) place.rotation = -place.rotation;
+    });
+    middle[0] = mirrored(middle[0], middle[2]);
+  }
+
   // the middle is shared by the board and the play panel: side by side when it is wide, stacked when it is tall.
   // Inside the loop the board keeps all of it, unless that is too small
   panelPlace = null;
-  if (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240) {
+  // Around the table there is no panel: the board has the middle to itself
+  const trophyInLoop = ending && boardShape() === 'loop';
+  if (!aroundTheTable() && !trophyInLoop && (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240)) {
     const [x, y, freeWidth, freeHeight] = middle;
     if (freeWidth > freeHeight * 1.15) {
       const panelWidth = Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
@@ -147,7 +159,7 @@ const seatLayout = () => {
     const roomForCards = length - 18 - (asBar ? 0 : 112) - (mostCards - 1) * 5;
     const cardWidth = asColumn
       ? columnCardWidth
-      : Math.floor(Math.max(20, Math.min(depth * 0.38, roomForCards / mostCards)));
+      : Math.floor(Math.max(20, Math.min((depth - (newsOn() ? 37 : 0)) * 0.38, roomForCards / mostCards)));
     const left = onItsSide ? x + depth / 2 - length / 2 : x;
     const top = onItsSide ? y + seatHeight / 2 - depth / 2 : y;
     const side = sideOf(seat);
@@ -156,6 +168,9 @@ const seatLayout = () => {
       seat,
       asColumn,
       asBar,
+      length,
+      depth,
+      isWide: aroundTheTable() && length >= LAYOUT_SIZES.wideSeat,
       css:
         `left:${left}px;top:${top}px;width:${length}px;height:${asColumn ? columnHeight : depth}px;` +
         `transform:rotate(${rotation}deg);--cw:${cardWidth}px;--c:var(--p${side});--t:var(--t${side})`
@@ -168,12 +183,14 @@ const seatLayout = () => {
 const fitPlayPanel = () => {
   const content = $('cgMid');
   const panel = $('cgPan');
+  if (content.classList.contains('faces')) return placeMiddle();
   if (content.hidden || !tableOn()) {
     panel.hidden = true;
     return;
   }
   const realCards = !cardsOn();
   const board = $('board');
+  content.style.cssText = ''; // around the table it had the size of the whole loop
   let centreX, centreY, freeWidth, freeHeight, largestScale, widestReal, narrowing;
   if (panelPlace) {
     const [x, y, width, height] = panelPlace;
@@ -195,7 +212,8 @@ const fitPlayPanel = () => {
     centreY = board.offsetTop + board.clientHeight / 2;
     freeWidth = (inner ? inner.x1 - inner.x0 : board.clientWidth * 0.6) - 30;
     freeHeight = (inner ? inner.y1 - inner.y0 : board.clientHeight * 0.55) - 26;
-    largestScale = 1.6;
+    // larger on a tablet or a computer, where the loop has the room
+    largestScale = Math.min(2.3, Math.max(1.6, Math.min(board.clientWidth, board.clientHeight) / 280));
     widestReal = 340;
     narrowing = 1.12;
   }
@@ -203,7 +221,7 @@ const fitPlayPanel = () => {
   const stacked = freeHeight > freeWidth * 0.8; // tall: what is in the panel goes one under the other
   const realWidth = Math.min(widestReal, freeWidth);
   content.classList.toggle('dock', !!panelPlace);
-  content.style.maxWidth = stacked ? Math.round(freeWidth / narrowing) + 'px' : 'none';
+  content.style.maxWidth = stacked ? Math.max(212, Math.round(freeWidth / narrowing)) + 'px' : 'none';
   content.style.width = realCards ? Math.max(236, realWidth) + 'px' : '';
   content.classList.toggle('nar', realCards && realWidth < 300);
   content.classList.toggle('stack', stacked);

@@ -7,7 +7,10 @@ A cribbage board and scorekeeper to use with a real deck of cards, for 2, 3 or 4
 ## What it does
 
 - A 121-hole board with two leapfrogging pegs per player, skunk lines and a marker showing whose crib it is.
-- Quick buttons for +1 to +5, and a 6+ pad that works as a 10-key, a list of every number, or a hand counter (tap the cards and the starter, and it adds up the points and shows why).
+- Quick buttons for small scores, and a 4+ pad for the rest: a 10-key, a list of every number, or a hand counter (tap the cards and the starter, and it adds up the points and shows why).
+- No deck at hand? The app can deal digital cards on the same device, and checks each count after you make it.
+- 28 themes, each with its own scenery, board color and pegs.
+- Muggins is a choice in the Menu, and so is whether muggins can win the game.
 - A step-by-step guide through each hand (deal, crib, starter, play, counting), with the rules one tap away. Turn it off in the Menu once you know the flow.
 - Undo, full screen, dark mode by default, background colors and a board shade slider.
 - A scorecard for every game: the race to 121, points by hand, where the points came from, best hand and streaks.
@@ -16,6 +19,7 @@ A cribbage board and scorekeeper to use with a real deck of cards, for 2, 3 or 4
 
 - Games, names and colors are saved on the device you play on. Each phone keeps its own games; nothing is sent anywhere.
 - To make it feel like an app, open the link and choose **Add to Home Screen** (iPhone: Share button; Android: browser menu).
+- The lettering is Zilla Slab by Typotheque for Mozilla, under the SIL Open Font License. It comes with the page.
 
 ## Files
 

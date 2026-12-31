@@ -7,7 +7,7 @@
 Needs Playwright once:  pip install playwright  &&  python3 -m playwright install chromium
 GitHub runs this by itself after every push (.github/workflows/check.yml).
 
-Nothing outside this computer is contacted. The page's one outside request (Google's font) is refused here,
+Nothing outside this computer is contacted. The page asks for nothing outside, and anything it did ask for is refused here,
 so every check also shows the app works without it. Each check taps the page the way a person does, then
 reads what is on the screen and what the app saved on the device.
 
@@ -33,19 +33,31 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.environ.get('CHECK_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # CHECK_ROOT: check another copy of the repo
 KEY = 'cribbage-board-v1'                  # where the app keeps its data on a device
-MAX_GZIP_KB = 90                           # the page was 68 KB over the wire in December 2026
+MAX_GZIP_KB = 155                          # 28 drawn themes, their edging and pegs, and the lettering (24 KB of it)
 GOAL = 121
 
-# Every service the page may ask. Today that is only Google's font. A new one belongs here and in the README.
-ALLOWED = {'fonts.googleapis.com', 'fonts.gstatic.com'}
+# Every service the page may ask. Today there is none. A new one belongs here and in the README.
+ALLOWED = set()
 
 SIZES = {'a phone held upright': (390, 844), 'a phone held sideways': (844, 390), 'a desktop': (1280, 800)}
+LONG = ['Grandpa', 'Dad', 'Grandma', 'Mom']
 NAMES = ['Ann', 'Bob', 'Cy', 'Dee']        # made-up players. Each starts with a different letter, which is what a peg shows
+
+
+def lab(colour):
+    """A colour as the eye sees it: lightness 0 to 100, then two numbers for the hue."""
+    c = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    f = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    x, y, z = (f(sum(a * b for a, b in zip(row, c)) / white) for row, white in (((0.4124, 0.3576, 0.1805), 0.95047), ((0.2126, 0.7152, 0.0722), 1), ((0.0193, 0.1192, 0.9505), 1.08883)))
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+lightness = lambda colour: lab(colour)[0]
+colour_gap = lambda a, b: sum((p - q) ** 2 for p, q in zip(lab(a), lab(b))) ** 0.5     # under 25 or so is hard to tell apart
 
 
 def game(n=2, **more):
     """What the app saves for a new game with `n` players, the way the current version writes it."""
-    return {'n': n, 'v': 5, 'pal': 'theme', 'theme': 'game', 'shape': 'loop', 'scene': True, 'cself': True, 'bg': '#14171d',
+    return {'n': n, 'v': 6, 'pal': 'theme', 'theme': 'game', 'shape': 'loop', 'scene': True, 'cself': True, 'bg': '#14171d',
             'names': list(NAMES), 'games': [], 'log': [], 'first': 0, **more}
 
 
@@ -158,6 +170,16 @@ GAMES = {
 }
 
 
+# what is on the ending: anything cut off or covered, the words in the middle, the bars and the buttons
+ENDING = """(()=>{const bad=[],app=document.getElementById('app').getBoundingClientRect(),box=e=>e.getBoundingClientRect(),inside=(a,b,by=1.5)=>a.left>=b.left-by&&a.top>=b.top-by&&a.right<=b.right+by&&a.bottom<=b.bottom+by;
+for(const h of document.querySelectorAll('.endSeat,.endPanel')){if(!inside(box(h),app))bad.push('off the screen');for(const e of h.querySelectorAll('b,strong,h2,.endWords,.endTrack,button')){if(!inside(box(e),box(h)))bad.push(e.className+' '+e.textContent+' sticks out');if(e.scrollWidth>e.clientWidth+1&&e.className!=='endTrack')bad.push(e.textContent+' is cut off')}
+for(const b of h.querySelectorAll('button')){const r=box(b);if(!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))bad.push(b.textContent+' is covered');if(Math.min(r.width,r.height)<36)bad.push(b.textContent+' is small')}
+const bars=h.querySelector('.endBars'),btns=box(h.querySelector('.endBtns')),q=box(bars);if(Math.min(q.right,btns.right)-Math.max(q.left,btns.left)>1&&Math.min(q.bottom,btns.bottom)-Math.max(q.top,btns.top)>1)bad.push('buttons over the bars')}
+for(const e of document.querySelectorAll('.endBars b,.endBars strong'))if(parseFloat(getComputedStyle(e).fontSize)<12)bad.push(e.textContent+' is too small to read: '+getComputedStyle(e).fontSize);
+const won=document.querySelector('.wonBox');if(!won||!inside(box(won),app))bad.push('no trophy');else if(won.getBoundingClientRect().width<44)bad.push('the trophy is tiny');
+return {bad,won:won&&won.querySelector('.wonNear').innerText.replace(/\\s+/g,' '),trophy:!!document.querySelector('.wonCup svg'),holders:document.querySelectorAll('.endBars').length,scores:[...(document.querySelector('.endBars')||document.body).querySelectorAll('strong')].map(e=>+e.textContent),buttons:[...(document.querySelector('.endBtns')||document.body).querySelectorAll('button')].map(e=>e.textContent),sheet:document.getElementById('win').open}})()"""
+
+
 class Checks:
     def __init__(self, browser, base):
         self.browser, self.base, self.failed, self.n, self.hosts = browser, base, [], 0, set()
@@ -170,11 +192,11 @@ class Checks:
         self.hosts.add(urlparse(u).hostname)
         return route.abort()
 
-    def page(self, saved=None, size=(390, 844), still=True, decks=None):
+    def page(self, saved=None, size=(390, 844), still=True, decks=None, touch=False):
         """A fresh browser. `saved` is what is already on the device (default: nothing, a first visit).
         `still` asks for no animation, so pegs land at once. `decks` are the next deals of the digital cards."""
         ctx = self.browser.new_context(viewport={'width': size[0], 'height': size[1]}, reduced_motion='reduce' if still else 'no-preference',
-                                       service_workers='block')
+                                       service_workers='block', has_touch=touch)
         pg = ctx.new_page()
         pg.errors = []
         pg.on('pageerror', lambda e: pg.errors.append(str(e)[:160]))
@@ -425,7 +447,7 @@ class Checks:
             pg = self.page(game(n), still=still)
             pg.click('#pick [data-deal="0"]')
             tot, was, wrong, steps = [0] * k, [-1] * k, [], []
-            won = lambda: pg.evaluate("document.getElementById('win').open")
+            won = lambda: pg.locator('.wonBox').count() == 1
 
             def add(seat, pts):
                 to = side(seat, n)
@@ -478,18 +500,25 @@ class Checks:
                 if tot != g['after'][h] or b['pegs'] != [[tot[p], was[p]] for p in range(k)]:
                     wrong.append(f"after hand {h + 1}: scores {tot}, the script says {g['after'][h]}; pegs {b['pegs']}, expected {[[tot[p], was[p]] for p in range(k)]}")
             with contextlib.suppress(Exception):
-                pg.wait_for_function("document.getElementById('win').open", timeout=4000)
+                pg.wait_for_selector('.wonBox', timeout=4000)
+            pg.wait_for_timeout(100)
+            ending = pg.evaluate(ENDING)
             b = pg.evaluate(BOARD)
+            pg.locator('[data-cg="card"]').first.click()
             title, says = pg.inner_text('#winT'), pg.inner_text('#winP')
             race = pg.evaluate("(document.querySelector('#card svg.race')||{getAttribute:()=>''}).getAttribute('aria-label')")
             due = [', '.join(str(a[p]) for a in g['after']) for p in range(k)]
             self.ok(name, not wrong and won() and tot == g['after'][-1] and b['pegs'] == [[tot[p], was[p]] for p in range(k)] and not pg.errors,
-                    f"{wrong[:3]}; the win sheet is open: {won()}; scores {tot}; pegs {b['pegs']}; errors {pg.errors}")
-            self.ok(f'{n} players: the win sheet names the winner and the score, and the scorecard has every hand\'s running score',
+                    f"{wrong[:3]}; the ending is there: {won()}; scores {tot}; pegs {b['pegs']}; errors {pg.errors}")
+            pg.click('#win [data-x]')
+            due_name = {2: 'Bob wins!', 3: 'Ann wins!', 4: 'Bob and Dee win!'}[n]
+            self.ok(f'{n} players: with real cards the ending has the winner\'s name, every score and the three buttons',
+                    ending['won'] == due_name and ending['scores'] == g['after'][-1] and ending['buttons'] == ['Count on', 'Play again', 'Scorecard'] and not ending['bad'] and not ending['sheet'], f'{ending}; expected {due_name!r}, {g["after"][-1]}')
+            self.ok(f'{n} players: the scorecard names the winner and the score, and has every hand\'s running score',
                     g['title'] in title and g['says'] in says and all(d in race for d in due),
                     f'the sheet says {title!r} and {says!r}, expected {g["title"]!r} and {g["says"]!r}; the scorecard reads {race!r}, expected {due}')
             if still:
-                pg.click('#again')
+                pg.locator('[data-cg="again"]').first.click()
                 _, s = self.kept(pg)
                 last = (s['games'] or [{}])[-1]
                 first = 1 - g['kept']['w'] if n == 2 else 0         # with two players the loser deals first next time
@@ -508,7 +537,7 @@ return {section:box(s),parts:[...s.children].map(e=>[e.tagName.toLowerCase()+(e.
             wrong = []
             for where in ('a phone held upright', 'a desktop'):
                 pg = self.page(game(2, log=won), SIZES[where])
-                pg.click('#o0')
+                pg.click('[data-cg="card"]')
                 pg.wait_for_timeout(150)
                 m = pg.evaluate(measure)
                 left, _, right, _ = m['section']
@@ -542,9 +571,10 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
             pg.click('#open')
             pg.click('#seg [data-c="3"]')
             pg.fill('#n1', 'Zed')
+            pg.click('#themes summary >> nth=0')            # Nature, where Campfire is
             pg.click('[data-theme="camp"]')
             pg.click('#shapeSeg [data-shape="hill"]')
-            pg.click('#menu .top [data-x]')
+            pg.click('#menu .mtop [data-x]')
             pg.click('#pick [data-deal="1"]')
             for _ in range(3):
                 pg.click('#next')
@@ -559,7 +589,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
             now = see()
             same = [x for x in was if was[x] != now[x]]
             self.ok('a reopened game carries on where it was: scores, pegs, hand, step, dealer, names, theme and board',
-                    not same and was['pegs'] == [[3, 0], [0, -1], [3, 2]] and 'Zed' in was['screen'] and 'Play the cards' in was['screen'] and was['look'] == 'Campfire, hill' and not pg.errors,
+                    not same and was['pegs'] == [[3, 0], [0, -1], [3, 2]] and 'Zed' in was['screen'] and 'Play the cards' in was['screen'] and was['look'].startswith('Campfire, on the hill board') and not pg.errors,
                     f"different after reopening: {same}; before: pegs {was['pegs']}, look {was['look']!r}; errors {pg.errors}")
             pg.click('#pl1 [data-n="3"]')
             pg.click('#next')
@@ -587,11 +617,11 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
                     if old['log']:
                         pg.click(f'#seg [data-c="{n}"]')       # in the middle of a game it asks first
                     seen.append((n, pg.evaluate("document.querySelectorAll('#pls .pl').length"), drawn(pg), pg.evaluate("document.querySelectorAll('#names input').length")))
-                    pg.click('#menu .top [data-x]')
+                    pg.click('#menu .mtop [data-x]')
                     pg.click('#open')                          # the Menu must open again
                 _, s = self.kept(pg)
                 self.ok(f'a game saved by {which} opens with its scores and its classic look, and can change its number of players',
-                        seen == [(3, 3, 3, 3), (4, 2, 2, 4), (2, 2, 2, 2)] and first == ([7, 0] if old['log'] else [0, 0]) and look == 'Classic, classic board'
+                        seen == [(3, 3, 3, 3), (4, 2, 2, 4), (2, 2, 2, 2)] and first == ([7, 0] if old['log'] else [0, 0]) and look.startswith('Classic, on the classic board')
                         and s['pal'] == 'classic' and len(s['games']) == len(old['games']) and said == '' and pg.evaluate("document.getElementById('menu').open") and not pg.errors,
                         f"players, panels, tracks, name boxes: {seen}; scores at first {first}; look {look!r}; colour set saved as {s.get('pal')!r}; message {said!r}; errors {pg.errors}")
                 pg.context.close()
@@ -659,6 +689,73 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
         s = later('a dealer who is not at the table')
         self.ok('a dealer who is not at the table becomes one who is', s.get('first') in (0, 1), f"first dealer: {s.get('first')}")
 
+    # ---- the Menu ----
+    def menu(self):
+        """The tabs, a swipe between them, and what the choices under Pegs and Reading do."""
+        in_view = "(()=>{const p=document.getElementById('mpages'),l=p.getBoundingClientRect().left;return [[...p.children].find(e=>Math.abs(e.getBoundingClientRect().left-l)<3)?.id.slice(5),document.querySelector('#mtabs [aria-selected=true]').dataset.tab,document.querySelectorAll('#mtabs [aria-selected=true]').length]})()"
+        for where, size in SIZES.items():
+            with self.part(f"the Menu's tabs on {where}"):
+                pg = self.page(game(2), size, touch=True)
+                pg.click('#open')
+                seen, wide = [], []
+                for tab in ('play', 'theme', 'pegs', 'reading', 'players'):
+                    pg.click(f'#mtabs [data-tab="{tab}"]')
+                    pg.wait_for_timeout(120)
+                    seen.append(pg.evaluate(in_view) == [tab, tab, 1])
+                    wide += pg.evaluate(f"(()=>{{const p=document.getElementById('page-{tab}');return p.scrollWidth>p.clientWidth+1?['{tab}']:[]}})()")
+                self.ok(f"every tab of the Menu brings up its page, and nothing on it is too wide, on {where}", all(seen) and not wide and not pg.errors, f'right page: {seen}; too wide: {wide}; errors {pg.errors}')
+                if where != 'a desktop':
+                    glass, b = pg.context.new_cdp_session(pg), pg.locator('#mpages').bounding_box()
+                    x, y = b['x'] + b['width'] * 0.85, b['y'] + b['height'] * 0.6
+                    send = lambda kind, at: glass.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': at, 'y': y}] if at else []})
+                    send('touchStart', x)
+                    for step in range(1, 13):
+                        send('touchMove', x - b['width'] * 0.055 * step)
+                        pg.wait_for_timeout(16)
+                    send('touchEnd', None)
+                    pg.wait_for_timeout(900)
+                    self.ok(f'a swipe turns to the next page and marks its tab, on {where}', pg.evaluate(in_view) == ['play', 'play', 1], f'page in view, tab marked, tabs marked: {pg.evaluate(in_view)}')
+                pg.context.close()
+        with self.part('the choices under Pegs and Reading'):
+            pg = self.page(game(2, theme='xmas', log=[{'s': 1}, {'p': 0, 'n': 7}]))
+            pg.click('#open')
+            peg = lambda: pg.evaluate("(()=>{const g=document.getElementById('g00').innerHTML;return g.includes('#f2c14e')?'theme':document.getElementById('g10').innerHTML.includes('<rect')?'shapes':'round'})()")
+            kinds = []
+            for kind in ('theme', 'shapes', 'round'):
+                pg.click(f'[data-pegs="{kind}"]')
+                kinds.append(peg())
+            beads = lambda: pg.evaluate("document.querySelectorAll('#beads g').length")
+            on = beads()
+            pg.click('#edging')
+            off = beads()
+            pg.click('#solid')
+            solid = pg.evaluate("document.body.classList.contains('easyread')")
+            pg.click('[data-pegs="theme"]')
+            pg.reload()
+            pg.wait_for_timeout(300)
+            self.ok('Pegs offers circles, shapes and theme pegs, and Reading can turn off the edging and make the panels solid; all of it is kept', kinds == ['theme', 'shapes', 'round'] and on > 20 and off == 0 and solid and peg() == 'theme' and beads() == 0 and not pg.errors,
+                    f'pegs {kinds}; edging {on} then {off}; solid {solid}; after reopening: pegs {peg()}, edging {beads()}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('race cars point where they are going'):
+            nose = []
+            for score, due in ((5, 270), (50, 90), (68, 90), (114, 270)):
+                pg = self.page(game(2, theme='race', themePegs=True, log=[{'s': 1}, {'p': 0, 'n': 1}, {'p': 0, 'n': score - 1}]), (1280, 800))
+                angle = pg.evaluate("+/rotate\\((-?[\\d.]+)/.exec([...document.querySelectorAll('#g00:not(.bk) .turns,#g01:not(.bk) .turns')].map(e=>e.getAttribute('transform')).join())[1]")
+                nose.append((score, round(angle) % 360, due))
+                pg.context.close()
+            self.ok('race cars point where they are going', all(min(abs(a - d), 360 - abs(a - d)) < 12 for _, a, d in nose), f'score, angle, expected: {nose}')
+        with self.part('the old starry Classic'):
+            pg = self.page({**game(2, theme='classic', shape='classic', scene=True, log=[{'s': 1}, {'p': 0, 'n': 7}]), 'v': 5})
+            self.ok('a game saved with Classic and its starry night opens as Stargazing, with its scores', pg.evaluate("document.querySelector('#menu [data-theme][aria-pressed=true]').dataset.theme") == 'stars' and self.shown(pg, 2) == [7, 0] and not pg.errors, f'errors {pg.errors}')
+            pg.context.close()
+
+        with self.part('a theme that is gone'):
+            pg = self.page(game(2, theme='rails', shape='loop', scene=True, log=[{'s': 1}, {'p': 0, 'n': 7}]))
+            lit = pg.evaluate("[...document.querySelectorAll('#menu [data-theme][aria-pressed=true]')].map(b=>b.dataset.theme)")
+            page_ = pg.evaluate("(()=>{for(const e of [document.documentElement,document.body]){const v=getComputedStyle(e).getPropertyValue('--bg').trim();if(v)return v}})()")
+            self.ok('a game saved with the railway, a theme that is gone, opens on Classic with its scores', lit == ['classic'] and page_ == '#18263f' and self.shown(pg, 2) == [7, 0] and not pg.errors, f'lit {lit}, page {page_}, errors {pg.errors}')
+            pg.context.close()
+
     # ---- boards ----
     def boards(self):
         """Every theme on every board shape, for two tracks and for three, upright and sideways."""
@@ -669,7 +766,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
             themes = pg.evaluate("[...document.querySelectorAll('#menu [data-theme]')].map(b=>[b.dataset.theme,b.textContent])")
             shapes = pg.evaluate("[...document.querySelectorAll('#shapeSeg [data-shape]')].map(b=>b.dataset.shape)")
             pg.context.close()
-            themes.append(['classic', 'Classic with its starry night'])    # Classic starts plain; its scenery is switched on under Colors
+            themes.append(['classic', 'Classic on a plain background'])    # the scenery can be switched off under Theme
             bad, far, count = [], [], 0
             for where in ('a phone held upright', 'a phone held sideways'):
                 pg = self.page(game(2), SIZES[where])
@@ -679,21 +776,104 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
                     for theme, title in themes:
                         for shape in shapes:
                             pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click();document.querySelector('#shapeSeg [data-shape={shape}]').click()")
-                            if 'starry' in title:
-                                pg.evaluate("document.getElementById('sceneB').click()")
+                            if 'plain' in title:
+                                pg.evaluate("document.querySelector('#looks [data-bg]').click()")
                             b, (worst, at), label = pg.evaluate(BOARD), pg.evaluate(measure), pg.inner_text('#themeS')
                             count += 1
                             what = f'{title} on the {shape} board, {n} tracks, {where}'
                             scenery = pg.evaluate("!!document.getElementById('under')")
-                            if pg.errors or not b or b['tracks'] != n or b['holes'] != 122 * n or b['broken'] or b['pegs'] != [[0, -1]] * n or scenery != (title != 'Classic') or title.split(' with')[0] not in label:
+                            if pg.errors or not b or b['tracks'] != n or b['holes'] != 122 * n or b['broken'] or b['pegs'] != [[0, -1]] * n or scenery != ('plain' not in title) or title.split(' on a')[0] not in label:
                                 bad.append(f"{what}: errors {pg.errors[:1]}, board {b and (b['tracks'], b['holes'], b['broken'], b['pegs'])}, scenery {scenery}, Menu says {label!r}")
                                 pg.errors.clear()
                             if worst > 1:
                                 far.append(f'{what}: score {at} is {worst:.1f} away from hole {at}')
                 pg.context.close()
-            self.ok(f'every theme draws on every board ({len(themes) - 1} themes and the starry night, {len(shapes)} boards, 2 and 3 tracks, upright and sideways: {count} boards)',
-                    not bad and len(themes) >= 21 and len(shapes) == 3, bad[:4])
+            self.ok(f'every theme draws on every board ({len(themes) - 1} themes and one plain, {len(shapes)} boards, 2 and 3 tracks, upright and sideways: {count} boards)',
+                    not bad and len(themes) >= 26 and len(shapes) == 3, bad[:4])
             self.ok('on every one of them, score N is on hole N, for every N from the start holes to 120', not far, far[:4])
+        with self.part('trails and holes that stand out'):
+            pg = self.page(game(3, scene=True, pal='theme', themePegs=True, shape='loop'))
+            wrong, looked = [], 0
+            for theme, title in themes[:-1]:
+                pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click()")
+                c = pg.evaluate("(()=>{const s=getComputedStyle(document.documentElement),b=getComputedStyle(document.body);return Object.fromEntries(['lane','hole','p0','p1','p2','rim'].map(k=>[k,(b.getPropertyValue('--'+k)||s.getPropertyValue('--'+k)).trim()]))})()")
+                looked += 1
+                rim = c['rim'] != 'transparent'
+                if lightness(c['lane']) > 93:
+                    wrong.append(f"{title}: the board is as good as white ({c['lane']})")
+                for k in ('p0', 'p1', 'p2'):
+                    if colour_gap(c['lane'], c[k]) < 27:
+                        wrong.append(f"{title}: the trail {c[k]} is lost on the board {c['lane']}")
+                for k in ('lane', 'p0', 'p1', 'p2'):
+                    if colour_gap(c['hole'], c[k]) < 25 and not rim:
+                        wrong.append(f"{title}: the holes {c['hole']} are lost on {c[k]} and have no light rim")
+                if rim != pg.evaluate("getComputedStyle(document.getElementById('holes')).stroke.startsWith('rgba(255, 255, 255')"):
+                    wrong.append(f'{title}: the rim is not drawn')
+            self.ok(f'on every theme the board is never white, and every trail and hole stands out from it ({looked} themes)', not wrong and looked == 28 and not pg.errors, wrong[:4] or pg.errors)
+            # each player's peg: which are told apart, and which turn with the track
+            seen = {}
+            for theme in ('beach', 'lake', 'woods', 'july'):
+                pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click()")
+                seen[theme] = pg.evaluate("(()=>{const g=[0,1,2].map(i=>document.getElementById('g'+i+'0'));return [new Set(g.map(e=>[...e.querySelectorAll('path')].map(p=>p.getAttribute('d')).join())).size,g.map(e=>!!e.querySelector('.turns'))]})()")
+            self.ok('Beach, Lake and Woods give each player a peg of their own, July 4th gives everyone the burst, and only the fish and the speedboat turn',
+                    seen == {'beach': [3, [False] * 3], 'lake': [3, [True, True, False]], 'woods': [3, [False] * 3], 'july': [1, [False] * 3]}, seen)
+            pg.context.close()
+        with self.part('theme pegs at the edge'):
+            cut = []
+            for size, n in (((390, 844), 3), ((390, 844), 2), ((844, 390), 3), ((360, 640), 3)):
+                pg = self.page({**game(n, scene=True, pal='theme', themePegs=True, shape='loop', log=[{'s': 1}, {'p': 0, 'n': 29}, {'p': 0, 'n': 29}, {'p': 0, 'n': 7}])}, size)
+                for theme, title in themes[:-1]:
+                    pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click()")
+                    over = pg.evaluate("(()=>{const b=document.getElementById('board').getBoundingClientRect(),g=[0,1].map(i=>document.getElementById('g0'+i)).find(e=>!e.classList.contains('bk')).getBoundingClientRect();return Math.max(b.top-g.top,b.left-g.left)})()")
+                    if over > 3:
+                        cut.append(f'{title}, {n} players, {size}: {over:.1f} dots')
+                pg.context.close()
+            self.ok('the tops of the theme pegs are on the board, on the outside track too', not cut, f'{len(cut)} cut: {cut[:6]}')
+        with self.part('pegs with a front'):
+            wrong, seen = [], 0
+            for theme, nose in (('race', -20), ('lake', -18), ('reef', -19)):       # how far the front of the drawing is from its middle
+                for shape in ('loop', 'classic', 'hill'):
+                    pg = self.page(game(2, guide=False, theme=theme, shape=shape, scene=True, log=[{'s': 1}]))
+                    for score in range(1, 120):
+                        pg.evaluate("document.querySelector('#pl0 [data-n=\"1\"]').click()")
+                        if score % 4 and score not in (31, 61, 91) or shape != 'loop' and score in (30, 60, 90):   # at the end of a row it points into the turn
+                            continue
+                        off = pg.evaluate("""([score,nose])=>{const holes=[...document.getElementById('holes').getAttribute('d').matchAll(/M(-?[\\d.]+) (-?[\\d.]+)a(-?[\\d.]+)/g)].map(m=>[+m[1]+ +m[3],+m[2]]);
+const [a,b]=[holes[score+1],holes[score+2]],g=['g00','g01'].map(i=>document.getElementById(i)).find(e=>!e.classList.contains('bk')).querySelector('.turns');if(!g)return 'it does not turn';
+const m=g.transform.baseVal.consolidate()?.matrix||{c:0,d:1},front=[m.c*nose,m.d*nose],to=[b[0]-a[0],b[1]-a[1]];
+return Math.abs(Math.round(Math.acos(Math.min(1,(front[0]*to[0]+front[1]*to[1])/Math.hypot(...front)/Math.hypot(...to)))*180/Math.PI))}""", [score, nose])
+                        seen += 1
+                        if off == 'it does not turn' or off > 25:
+                            wrong.append(f'{theme}, {shape} board, score {score}: {off} degrees off')
+                    if pg.errors:
+                        wrong.append(f'{theme}, {shape}: {pg.errors[:1]}')
+                    pg.context.close()
+            self.ok(f'a car, a lake boat and a fish point along the track, all the way round every board ({seen} places)', not wrong and seen > 200, f'{len(wrong)} wrong: {wrong[:5]}')
+        with self.part('the scenery on long and tall boards'):
+            wrong, seen = [], 0
+            grows = re.compile(r'^(fir|autumn|fern|tulips|bush|palm|shrooms|reed|topTree|cloud|burst)')
+            for size, n in (((844, 390), 4), ((844, 390), 3), ((390, 844), 3), ((390, 844), 4)):
+                g = self.counting(n)
+                pg = self.page({**g, 'scene': True, 'shape': 'loop'}, size)
+                for theme, title in themes[:-1]:
+                    pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click();document.querySelector('#shapeSeg [data-shape=loop]').click()")
+                    pieces = [(p, [int(v) for v in b.split()]) for p, b in pg.evaluate("[...document.querySelectorAll('#under [data-piece]')].map(e=>[e.dataset.piece,e.dataset.box])")]
+                    seen += len(pieces)
+                    at = f'{title}, {n} players, {size}'
+                    single = [(p, b) for p, b in pieces if not grows.search(p)]
+                    for i, (p, a) in enumerate(single):
+                        if sum(p == q for q, _ in single) > 2:
+                            wrong.append(f'{at}: {p} is there more than twice')
+                        for q, b in single[i + 1:]:
+                            if min(a[2], b[2]) - max(a[0], b[0]) > 3 and min(a[3], b[3]) - max(a[1], b[1]) > 3:
+                                wrong.append(f'{at}: {p} lies over {q}')
+                            if p == q and max(abs(a[0] - b[0]), abs(a[1] - b[1])) < size[0] * 0.12:
+                                wrong.append(f'{at}: two of {p} side by side')
+                    if pg.errors:
+                        wrong.append(f'{at}: {pg.errors[:1]}')
+                        pg.errors.clear()
+                pg.context.close()
+            self.ok(f'on long and tall boards the scenery does not repeat itself: no piece more than twice, none beside its double, none over another ({seen} pieces)', not wrong and seen > 400, f'{len(wrong)} wrong: {wrong[:5]}')
         with self.part('the finish mark'):
             pg = self.page(game(2))
             pg.click('#open')
@@ -717,8 +897,8 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
                     due = [[i, i - 1], [five, five - 5 if five else -1]]
                     if pegs != due:
                         wrong.append(f'after {i} points: pegs {pegs}, expected {due}')
-                self.ok(f'tapping +1 a hundred and twenty-one times on the {shape} board walks the peg through every hole to the finish, and the win sheet opens',
-                        not wrong and seen[120][0] == [121, 120] and pg.evaluate("document.getElementById('win').open") and not pg.errors,
+                self.ok(f'tapping +1 a hundred and twenty-one times on the {shape} board walks the peg through every hole to the finish, and the ending comes',
+                        not wrong and seen[120][0] == [121, 120] and pg.locator('.wonBox').count() == 1 and not pg.errors,
                         f"{wrong[:3]}; at the end {seen[120]}; errors {pg.errors}")
                 pg.context.close()
 
@@ -754,22 +934,1016 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
                         not wrong and len(seen) == 8 and not pg.errors, f'{wrong[:3]}; different deals: {len(seen)} of 8; errors {pg.errors}')
                 pg.context.close()
 
+    @staticmethod
+    def counting(n, **more):
+        """A saved game in which seat 0 dealt, the cards are played, and seat 1 counts first."""
+        keep = [cards('8S 7H KS JD'), cards('7S 9H KH 5C'), cards('2S 4H 6C 8D'), cards('AH 3H 7D 9C')][:n]
+        crib, starter = cards('2C 3D QC 9S'), card('6D')
+        used = sum(keep, []) + crib + [starter]
+        table = {'n': n, 'ph': 'count', 'hands': [[]] * n, 'keep': keep, 'crib': crib, 'deck': [c for c in range(52) if c not in used], 'st': starter, 'sel': [[]] * n,
+                 'sent': [True] * n, 'seq': [], 'cnt': 0, 'turn': -1, 'pass': [False] * n, 'last': 0, 'rs': True, 'ci': 0, 'msg': 'Now count the hands.'}
+        return game(n, **{'cards': True, 'cself': True, 'log': [{'s': 1}] * 5, 'cg': table, **more})
+
+    def fingers(self):
+        """Two players touching the card table at the same time. The touches are real ones, sent finger by finger."""
+        ann, bob = cards('8S 7H KS JD 2C 3D'), cards('7S 9H KH 5C QC 9S')
+        for size in ((390, 844), (844, 390)):
+            where = 'upright' if size[0] < size[1] else 'sideways'
+            with self.part(f'two players touching at once, phone {where}'):
+                pg = self.page(game(2, cards=True), size=size, decks=[stacked(ann + bob, cards('6D'))], touch=True)
+                glass, down = pg.context.new_cdp_session(pg), {}
+
+                def send(kind, points):
+                    glass.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in points.items()]})
+
+                def press(finger, what):
+                    b = pg.locator(what).bounding_box()
+                    down[finger] = (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+                    send('touchStart', down)
+
+                def lift(finger):
+                    send('touchEnd', {finger: down.pop(finger)})
+
+                def tap(finger, what):
+                    press(finger, what)
+                    lift(finger)
+
+                shows = lambda seat: pg.evaluate(f"document.getElementById('seat{seat}').className.split(' ').filter(c=>c==='all'||c==='nums').join()")
+                tap(1, '#seat0 [data-cg="deal:0"]')
+                pg.wait_for_timeout(100)
+                dealt = self.kept(pg)[1].get('cg')
+                press(1, '[data-hold="0"]')                                     # Ann keeps holding Show
+                for c in ('QC', '9S'):                                          # Bob picks two cards meanwhile
+                    tap(2, f'[data-card="1:{card(c)}"]')
+                    tap(2, f'[data-card="1:{card(c)}"]')
+                pg.wait_for_timeout(60)
+                picked = sorted(self.kept(pg)[1]['cg']['sel'][1])
+                tap(2, '[data-cg="send:1"]')
+                pg.wait_for_timeout(60)
+                sent = self.kept(pg)[1]['cg']['sent']
+                self.ok(f'phone {where}: while one player holds Show, the other can still pick cards and send them to the crib',
+                        dealt and picked == sorted(cards('QC 9S')) and sent == [False, True], f'dealt: {bool(dealt)}; Bob picked {picked}; sent {sent}')
+                pg.wait_for_timeout(1100)
+                self.ok(f"phone {where}: the other player's taps do not end the hold: the cards still turn over", shows(0) == 'all', f"Ann's seat: {shows(0)!r}")
+                lift(1)
+                tap(1, '[data-hold="0"]')                                       # hide them again
+                for c in ('2C', '3D'):
+                    tap(1, f'[data-card="0:{card(c)}"]')
+                    tap(1, f'[data-card="0:{card(c)}"]')
+                tap(1, '[data-cg="send:0"]')
+                tap(2, '#seat1 [data-cg="cut"]')
+                pg.wait_for_timeout(500)
+                press(1, '[data-hold="0"]')
+                press(2, '[data-hold="1"]')
+                both = (shows(0), shows(1))
+                pg.wait_for_timeout(500)
+                lift(2)
+                half = (shows(0), shows(1))
+                pg.wait_for_timeout(700)
+                after = (shows(0), shows(1))
+                lift(1)
+                self.ok(f'phone {where}: two players can hold Show at once, letting go ends only your own, and one second turns the cards during play too',
+                        both == ('nums', 'nums') and half == ('nums', '') and after == ('all', '') and not pg.errors, f'both held {both}, one let go {half}, a second later {after}; errors {pg.errors}')
+                pg.context.close()
+        with self.part('one finger on the count pad'):
+            pg = self.page(self.counting(2), touch=True)
+            pg.tap('[data-cg="pad:1"]')
+            for digit in '12':
+                pg.tap(f'#cgPad [data-k="{digit}"]')
+            pg.wait_for_timeout(400)
+            typed = pg.inner_text('#cgPadN')
+            self.ok('a tap with a finger counts once', typed == '12', f'1 and 2 were tapped, the pad shows {typed!r}')
+            pg.context.close()
+
+    def layouts(self):
+        """The one layout for each way of sitting: every stage of a hand, for 2, 3 and 4 players, on every kind of board and three screens."""
+        look = """(()=>{const box=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};const out=[];
+const inside=(e,frame,what)=>{const q=box(e),r=box(frame);if(q[0]<r[0]-2||q[1]<r[1]-2||q[2]>r[2]+2||q[3]>r[3]+2)out.push(what+': "'+(e.textContent||e.className).slice(0,24)+'" hangs out')};
+const apart=(list,what)=>list.forEach((a,i)=>list.slice(i+1).forEach(b=>{const p=box(a),q=box(b);if(Math.min(p[2],q[2])-Math.max(p[0],q[0])>2&&Math.min(p[3],q[3])-Math.max(p[1],q[1])>2)out.push(what+': "'+(a.textContent||a.className).slice(0,20)+'" lies over "'+(b.textContent||b.className).slice(0,20)+'"')}));
+const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+const seats=[...document.querySelectorAll('.seat')],mid=document.getElementById('cgMid'),board=document.getElementById('board');
+for(const s of seats){for(const e of s.querySelectorAll('.sh>*,.sb button,.nws>span,.hw>span'))if(seen(e))inside(e,s,s.id);
+ apart([...s.querySelectorAll('.sh>b,.sh>.hw>span,.sh>.hi,.sh>.got,.sh>strong')].filter(seen),s.id);
+ apart([...s.querySelectorAll('.cds>*,.sa button')].filter(seen),s.id)}
+const middle=[...mid.querySelectorAll('.fi>*')].filter(seen);middle.forEach(e=>inside(e,board,'the middle'));apart(middle,'the middle');
+const ways=e=>[...e.querySelectorAll('[data-cg]')].map(b=>b.dataset.cg.split(':')[0]);
+if(!mid.classList.contains('faces'))for(const e of mid.querySelectorAll('button,h3,.pile,.cl,.cnt,.cmf span'))if(seen(e))inside(e,mid,'the panel');
+return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),cards:mid.querySelectorAll('.shc').length,seats:seats.map(s=>({turn:s.classList.contains('turn'),ways:ways(s),count:!!s.querySelector('.hn'),news:!!s.querySelector('.nws'),words:s.querySelector('.hw')?.innerText||'',end:Math.abs(new DOMMatrix(getComputedStyle(s).transform).b)>.5})),panel:ways(mid),hint:mid.querySelector('em,.ask')?.innerText||'',
+ slot:(r=>r.map(Math.round))(box(mid)),loop:box(board).map(Math.round)}})()"""
+        wrong, sides, apart, seen = [], [], [], 0
+        for where, size in {**SIZES, 'wide computer screen': (1920, 900)}.items():
+            for n in (2, 3, 4):
+                g = self.counting(n)
+                t = g['cg']
+                playing = {**t, 'ph': 'play', 'hands': [k[1:] for k in t['keep']], 'turn': 1 % n, 'rs': False}
+                played = {**playing, 'seq': [{'p': 0, 'c': t['keep'][0][0]}, {'p': 1, 'c': t['keep'][1][0]}], 'cnt': 15, 'last': 1, 'turn': 2 % n, 'did': 'card', 'got': [{'p': 1, 'n': 2, 'w': 'Fifteen'}]}
+                stages = {'who deals': (None, 0), 'the crib': ({**t, 'ph': 'crib', 'hands': [k + [t['crib'][i % 4]] for i, k in enumerate(t['keep'])], 'sent': [False] * n}, 2), 'the cut': ({**t, 'ph': 'cut', 'st': -1}, 3), 'the starter': (playing, 4),
+                          'the play': (played, 4), 'the count': (t, 5), 'a claim': ({**t, 'chk': {'x': 7}}, 5), 'the check': ({**t, 'chk': {'x': 5, 'open': True, 'paid': True, 'mug': 0}, 'got': [{'p': 0, 'n': 2, 'w': 'Muggins'}]}, 5), 'the end of the hand': ({**t, 'ph': 'done', 'ci': n + 1}, 5)}
+                for side in (False, True):
+                    for shape in ('loop', 'classic', 'hill') if size[0] < 1900 else ('loop',):
+                        pg = None
+                        for stage, (cg, steps) in stages.items():
+                            saved = {**g, 'cside': side, 'shape': shape, 'cg': cg, 'log': [{'s': 1}] * steps}
+                            if pg is None:
+                                pg = self.page(saved, size)
+                            else:                          # the same browser, with the next stage saved: quicker than a new one
+                                pg.evaluate(f"localStorage.setItem({json.dumps(KEY)},{json.dumps(json.dumps(saved))})")
+                                pg.reload()
+                                pg.wait_for_timeout(60)
+                            got = pg.evaluate(look)
+                            seen += 1
+                            at = f"{stage}, {n} players, {where}, {'side by side' if side else 'around the table'}, {shape}"
+                            if got['out'] or pg.errors:
+                                wrong.append(f"{at}: {got['out'][:2]}, errors {pg.errors[:1]}")
+                                pg.errors.clear()
+                            if side:                       # every step's button is by the player it belongs to, once, and the panel says whose step it is
+                                ways = [[w for w in s['ways'] if w != 'send'] for s in got['seats']]
+                                due = {'the cut': {1 % n: ['cut']}, 'the count': {1 % n: ['pad']}, 'the check': {2 % n: ['take']}, 'the end of the hand': {1 % n: ['next']},
+                                       'a claim': {i: ['pad'] if i == 1 else ['agree', 'mug'] for i in range(n) if n < 4 or i != 3}}.get(stage, {})
+                                panel = {'who deals': ['cutdeal', 'choose'], 'the cut': ['cut'], 'the count': ['pad']}.get(stage, [])
+                                if ways != [due.get(i, []) for i in range(n)] or got['panel'] != panel or got['faces'] or not (got['hint'] or stage == 'who deals') or any(s['words'] or s['news'] or s['count'] for s in got['seats']):
+                                    sides.append(f"{at}: in the seats {ways}, in the panel {got['panel']}, in amber {got['hint']!r}")
+                            else:                          # the middle holds cards only, for two facing players. Whoever cannot read it has the count in their header
+                                blind = [i for i, s in enumerate(got['seats']) if stage == 'the play' and not s['count'] and (not got['cards'] or s['end'] != (n == 2 and size[0] > size[1] or n == 3 and size[0] > size[1]))]
+                                if not got['faces'] or blind or not all(s['words'] for s in got['seats'] if stage != 'the check') or (shape != 'loop' and got['cards']):
+                                    apart.append(f"{at}: seats {blind} cannot see the count; cards in the middle {got['cards']}; words {[s['words'] for s in got['seats']]}")
+                        pg.context.close()
+        self.ok(f"the card table: nothing hangs out of its place or lies over something else ({seen} screens: every stage of a hand, every board, both ways of sitting)", not wrong and seen > 400, f'{len(wrong)} wrong: {wrong[:5]}')
+        self.ok('side by side, each step has its button by the player it belongs to, and the panel says in amber what to do next', not sides, f'{len(sides)} wrong: {sides[:4]}')
+        self.ok('around the table, the middle holds cards only, and every player can read the count and what to do from their own side', not apart, f'{len(apart)} wrong: {apart[:4]}')
+
+    def turns(self):
+        """What each player reads and taps around the table: the pad on their side, the wait for a muggins call, who deals."""
+        tap = lambda pg, what: (pg.click(what), pg.wait_for_timeout(60))
+        words = lambda pg, seat: pg.inner_text(f'#seat{seat} .hw')
+        ss = lambda pg, n: [int(pg.inner_text(f'#ss{i}')) for i in range(n)]
+
+        def claim(pg, seat, digit):
+            tap(pg, f'#seat{seat} [data-cg="pad:{seat}"]')
+            pg.click(f'#cgPad [data-k="{digit}"]')
+            tap(pg, '#cgPad [data-k="ok"]')
+        with self.part('a count around the table'):
+            pg = self.page({**self.counting(2), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4})
+            claim(pg, 1, 7)
+            told = (words(pg, 0), words(pg, 1), pg.locator('#seat0 [data-cg^="agree"]').count(), pg.locator('#seat1 [data-cg^="agree"]').count())
+            self.ok('around the table each player reads their own words, and only the others can agree', told == ('Bob says 7', 'You said 7', 1, 0), told)
+            tap(pg, '#seat0 [data-cg="agree:0"]')
+            paid, pill, news = ss(pg, 2), pg.inner_text('#seat1 .got').split(), pg.inner_text('#seat0 .nws')
+            self.ok('"Agree" adds the points by itself: nobody has to find a Take button', paid == [20, 17] and pill == ['+7', 'Hand'] and 'Score 10 + 7 = 17' in news and not pg.errors,
+                    f'scores {paid}, expected [20, 17]; beside the score {pill}; the news says {news!r}; errors {pg.errors}')
+            pg.wait_for_timeout(3700)
+            for _ in range(2):
+                tap(pg, '[data-cg="tools"]')                   # the table is drawn again, and it must not come back
+            self.ok('what was scored goes away by itself after a few seconds', pg.locator('.got').count() == 0, 'the +7 is still there')
+            tap(pg, '#seat1 [data-cg="take"]')
+            self.ok('and one tap on either side goes on to the next hand, without adding the points again', ss(pg, 2) == [20, 17] and words(pg, 0) == 'Count your hand' and 'Ann counts' in words(pg, 1), f'scores {ss(pg, 2)}; {words(pg, 0)!r}, {words(pg, 1)!r}')
+            for _ in range(2):
+                pg.click('[data-cg="tools"]')
+                tap(pg, '[data-cg="undo"]')
+            self.ok('Undo takes back the check and its points together', ss(pg, 2) == [20, 10] and words(pg, 0) == 'Bob says 7' and pg.locator('#seat0 [data-cg^="agree"]').count() == 1, f'scores {ss(pg, 2)}, {words(pg, 0)!r}')
+            pg.context.close()
+        with self.part('a crib is counted, and one tap deals the next hand'):
+            g = self.counting(2)
+            pg = self.page({**g, 'cg': {**g['cg'], 'ci': 2}, 'log': g['log'] + [{'s': 1}] * 2})
+            claim(pg, 0, 4)
+            tap(pg, '#seat1 [data-cg="agree:1"]')
+            tap(pg, '#seat1 [data-cg="take"]')
+            cg = self.kept(pg)[1]['cg']
+            self.ok('a crib is counted, and one tap deals the next hand', cg['ph'] == 'crib' and [len(h) for h in cg['hands']] == [6, 6] and not pg.errors, f"now in {cg['ph']!r}; errors {pg.errors}")
+            pg.context.close()
+        with self.part('with three players, muggins'):
+            start = {**self.counting(3), 'log': [{'s': 1}] * 5}
+            pg = self.page(start)
+            claim(pg, 1, 5)                                   # Bob says 5, he has 7
+            tap(pg, '#seat0 [data-cg="agree:0"]')
+            one = (ss(pg, 3), words(pg, 0), pg.locator('#seat2 [data-cg="mug:2"]').count(), words(pg, 2))
+            tap(pg, '#seat2 [data-cg="mug:2"]')
+            got = ss(pg, 3)
+            self.ok('with three players one Agree does not close the count: the other can still call muggins and takes the points', one[0] == [0, 0, 0] and 'You agreed' in one[1] and one[2] == 1 and 'Muggins?' in one[3] and got == [0, 5, 2] and not pg.errors, f'{one}; after muggins {got}, expected [0, 5, 2]; errors {pg.errors}')
+            pg.context.close()
+            pg = self.page(start)
+            claim(pg, 1, 5)
+            tap(pg, '#seat0 [data-cg="agree:0"]')
+            pg.wait_for_timeout(5400)
+            self.ok('and when nobody answers, the count is checked by itself after five seconds', ss(pg, 3) == [0, 7, 0] and not pg.errors, f'scores {ss(pg, 3)}, expected [0, 7, 0]')
+            pg.context.close()
+        with self.part('the count pad stands on the side of the player who counts'):
+            wrong = []
+            for size, side, n in [(size, side, 2) for size in ((390, 844), (844, 390), (820, 1180)) for side in (False, True)] + [(size, True, n) for size in ((360, 640), (390, 700), (1280, 720)) for n in (3, 4)]:
+                if True:
+                    for ci in (0, n - 1):
+                        g = self.counting(n)
+                        seat = (1 + ci) % n
+                        pg = self.page({**g, 'cside': side, 'cg': {**g['cg'], 'ci': ci}, 'log': g['log'] + [{'s': 1}] * ci}, size)
+                        pg.click(f'[data-cg="pad:{seat}"]')
+                        pg.wait_for_timeout(60)
+                        got = pg.evaluate("""s=>{const at=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},ang=e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return Math.round(Math.atan2(m.b,m.a)*180/Math.PI)};
+const pad=document.getElementById('cgPad'),seat=document.getElementById('seat'+s),p=at(pad),q=at(seat),key=pad.querySelector('[data-k=ok]'),r=document.createRange();r.selectNodeContents(key);const w=r.getBoundingClientRect(),k=key.getBoundingClientRect();
+const out=[];if(ang(pad)!==ang(seat))out.push('turned '+ang(pad)+', the player '+ang(seat));if(p[0]<-1||p[1]<-1||p[2]>innerWidth+1||p[3]>innerHeight+1)out.push('off the screen '+p.map(Math.round));
+if(%s){if(Math.abs(p[0]+p[2]-innerWidth)>3)out.push('not in the middle '+p.map(Math.round))}else if(Math.min(p[2],q[2])-Math.max(p[0],q[0])<40||Math.min(p[3],q[3])-Math.max(p[1],q[1])<40)out.push('not on its player');
+if(Math.abs((w.left+w.right)-(k.left+k.right))>3||Math.abs((w.top+w.bottom)-(k.top+k.bottom))>4)out.push('Check is not in the middle of its key');
+for(const b of pad.querySelectorAll('button,.cd,.shc')){const c=at(b);if(c[0]<p[0]-1||c[1]<p[1]-1||c[2]>p[2]+1||c[3]>p[3]+1){out.push('a key or card hangs out');break}}
+if(pad.querySelectorAll('.cd,.shc').length!==5)out.push('its five cards are not shown');return out}""".replace('%s', 'true' if side else 'false'), seat)
+                        if got or pg.errors:
+                            wrong.append(f"{size}, {n} players, {'side by side' if side else 'around the table'}, seat {seat}: {got} {pg.errors[:1]}")
+                        pg.context.close()
+            self.ok('the count pad stands on the side of the player who counts, in the middle when everyone sits side by side, with their cards, and "Check" in the middle of its key', not wrong, wrong[:4])
+        with self.part('the count buttons'):
+            start = {**self.counting(2), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4}
+            pg = self.page(start)
+            tap(pg, '#seat1 [data-cg="pad:1"]')
+            press = lambda *keys: [pg.click(f'#cgPad [data-k="{k}"]') for k in keys]
+            live = lambda: pg.evaluate("[...document.querySelectorAll('#cgPadK button')].filter(b=>!b.disabled).map(b=>b.dataset.k).sort().join(' ')")
+            shows = lambda: (pg.inner_text('#cgPadN'), ' '.join(pg.inner_text('#cgPadS').split()))
+            press('fifteen')
+            one = shows()
+            press('fifteen', 'run')
+            asked = (live(), shows()[0])
+            press('3')
+            total = (live(), *shows())
+            press('pair')
+            pairs = live()
+            press('b', 'b')
+            back = shows()
+            press('run', '3', 'ok')
+            told = (words(pg, 0), pg.inner_text('#seat0 .nws'))
+            self.ok('the count buttons add up: 15 is 2, 15 again is 4, and a run of 3 makes 7', one == ('2', '15 +2') and total[1:] == ('7', '15 ×2 +4 Run of 3 +3') and back[0] == '4' and not pg.errors, f'{one}, {total}, one step back {back}; errors {pg.errors}')
+            self.ok('and only the keys that can follow are there: seven kinds of run, five of pairs', asked == ('3 4 5 b d3 d4 q3 t3', '4') and pairs == '1 2 3 4 5 b' and total[0] == 'b ok', f'run {asked}, pairs {pairs}, after a sum {total[0]}')
+            self.ok('the other player sees how the count was made', told[0] == 'Bob says 7' and '15 ×2 for 4, Run of 3 for 3' in told[1], told)
+            pg.context.close()
+            pg = self.page(start)
+            tap(pg, '#seat1 [data-cg="pad:1"]')
+            for key in ('1', '2', 'Backspace', 'Backspace', '7', 'Enter'):
+                pg.keyboard.press(key)
+            self.ok('the whole count can be typed too, also on a computer keyboard', words(pg, 0) == 'Bob says 7' and not pg.errors, f'{words(pg, 0)!r}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('the order of the cards'):
+            ranks = lambda pg, where: pg.evaluate("w=>[...document.querySelectorAll(w)].map(e=>'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ').indexOf(e.getAttribute('aria-label').replace('Starter: ','').split(' ')[0]))", where)
+            pg = self.page({**self.counting(3), 'log': [{'s': 1}] * 5}, (820, 1180))
+            tap(pg, '#seat1 [data-cg="pad:1"]')
+            places = ('#cgPadC .shc', '#seat1 .cds .cd', '#seat0 .cds .cd', '#cgMid .shc', '#seat2 .cds .cd')
+            orders = {}
+            for name in ('last', 'low', 'high'):
+                orders[name] = [ranks(pg, where) for where in places]
+                tap(pg, '#cgPad [data-k="order"]')
+            right = all(o[:-1] == sorted(o[:-1]) for o in orders['last']) and all(o == sorted(o) for o in orders['low']) and all(o == sorted(o, reverse=True) for o in orders['high']) and all(len(o) == 5 for o in orders['low'])
+            self.ok('Reorder puts the starter in its place among the cards, low to high or high to low, everywhere a hand is counted', right and orders['last'] != orders['low'] and not pg.errors, f'{orders}; errors {pg.errors}')
+            pg.context.close()
+            pg = self.page({**self.counting(2), 'order': 'nonsense'})
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            pg.click('[data-tab="reading"]')
+            pressed = lambda: pg.inner_text('#orderSeg [aria-pressed=true]')
+            first = pressed()
+            tap(pg, '[data-order="low"]')
+            self.ok('and the Menu has the same choice under Reading', first == 'Starter last' and pressed() == 'Low to high' and self.kept(pg)[1]['order'] == 'low' and not pg.errors, f'{first!r}, then {pressed()!r}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('the starter shows its suit'):
+            pg = self.page({**self.counting(2), 'cside': True})
+            hidden = pg.evaluate("""[...document.querySelectorAll('.cd.st')].filter(e=>e.offsetWidth).flatMap(e=>{const k=e.getBoundingClientRect().height/e.offsetHeight,a=getComputedStyle(e,'::after'),top=e.getBoundingClientRect().bottom-parseFloat(a.height)*k-(a.boxSizing==='border-box'?0:(parseFloat(a.paddingTop)+parseFloat(a.paddingBottom))*k);
+return [...e.querySelectorAll('.pip')].filter(p=>p.getBoundingClientRect().bottom>top+1).map(p=>Math.round(p.getBoundingClientRect().bottom-top))})""")
+            self.ok('the label on the starter covers neither of its suit symbols', not hidden, f'covered by {hidden} pixels')
+            pg.context.close()
+        with self.part('a wide computer screen'):
+            g = self.counting(3)
+            t = g['cg']
+            pg = self.page({**g, 'theme': 'harbor', 'scene': True, 'cg': {**t, 'ph': 'play', 'hands': [k[1:] for k in t['keep']], 'turn': 0, 'rs': False, 'seq': [{'p': 2, 'c': t['keep'][2][0]}], 'cnt': 5, 'last': 2, 'did': 'card'}, 'log': [{'s': 1}] * 4}, (2560, 1200))
+            off = pg.evaluate("""(()=>{const s=document.querySelector('#seat0'),b=s.getBoundingClientRect(),mid=b.left+b.width/2,at=l=>{const r=[...s.querySelectorAll(l)].map(e=>e.getBoundingClientRect());return Math.round((Math.min(...r.map(x=>x.left))+Math.max(...r.map(x=>x.right)))/2-mid)};return [at('.nws span'),at('.hw>span,.hi'),at('.cds .cd,.sa button')]})()""")
+            self.ok('on a wide screen the news, the count and the cards stand together in the middle of a player’s side', all(abs(x) < 90 for x in off) and not pg.errors, f'news, words and cards are {off} pixels from the middle; errors {pg.errors}')
+            short = pg.evaluate("(()=>{const w=document.getElementById('board').getBoundingClientRect().right;return Math.round(w-Math.max(...[...document.querySelectorAll('#board rect[fill=\"#29315f\"]')].map(e=>e.getBoundingClientRect().right)))})()")
+            self.ok('and the scenery reaches the far side', short <= 0, f'the water stops {short} pixels short')
+            pg.context.close()
+        with self.part('the panel after a change in the Menu'):
+            pg = self.page(self.counting(2), (1280, 800))
+            fresh = self.page({**self.counting(2), 'cside': True}, (1280, 800))
+            size = lambda page: page.evaluate("(()=>{const r=document.getElementById('cgMid').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})()")
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            pg.click('[data-tab="play"]')
+            tap(pg, '[data-seat="side"]')
+            pg.wait_for_timeout(150)
+            self.ok('after changing the seating in the Menu, the panel is as large as its words, not as the loop', size(pg) == size(fresh) and not pg.errors, f'{size(pg)}, expected {size(fresh)}; errors {pg.errors}')
+            pg.context.close()
+            fresh.context.close()
+        with self.part('a tap between the buttons of the count pad'):
+            wrong = []
+            for side in (False, True):
+                pg = self.page({**self.counting(2), 'cside': side, 'log': [{'s': 1}] * 5})
+                tap(pg, '[data-cg="pad:1"]')
+                shows = lambda: (pg.inner_text('#cgPadN'), pg.locator('#cgPadW [aria-pressed=true]').count())
+                gap = lambda: pg.evaluate("(()=>{const e=document.getElementById('cgPadS'),r=e.getBoundingClientRect();e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))})()")
+                gap()
+                nothing = shows()
+                pg.click('#cgPad [data-k="fifteen"]')
+                pg.click('#cgPad [data-k="run"]')
+                lit = shows()
+                gap()
+                if nothing != ('0', 0) or lit != ('2', 1) or shows() != ('2', 0) or not pg.locator('#cgPad[open]').count() or pg.errors:
+                    wrong.append(f'side by side {side}: {nothing}, {lit}, then {shows()}; errors {pg.errors}')
+                pg.context.close()
+            self.ok('a tap between the buttons of the count pad adds nothing, and puts a waiting Run back', not wrong, wrong)
+        with self.part('both players can read the hand on the count pad'):
+            both = []
+            for side in (False, True):
+                pg = self.page({**self.counting(2), 'cside': side})
+                tap(pg, '[data-cg="pad:1"]')
+                both.append(pg.locator('#cgPadC .shc .far').count())
+                pg.context.close()
+            self.ok('around the table the count pad shows the cards at both ends, so the player across can count along', both == [5, 0], both)
+        with self.part('amber is the next step'):
+            amber = """(()=>{const lit=c=>c.includes('245, 185, 21');return [...document.querySelectorAll('#tbl *,#cgMid,#cgMid *,#cgPan')].filter(e=>e.offsetWidth).flatMap(e=>{const c=getComputedStyle(e);if(!lit(c.backgroundColor)&&!lit(c.boxShadow)&&!lit(c.outlineColor+(c.outlineStyle==='none'?'none':''))&&!lit(c.borderLeftColor+''))return [];
+const ok=e.matches('button.big.lit,button.go,.seat.turn .sh>b,.seat.pick .cd,button.deck,#cgMid button.cd,.dealme');return ok?[]:[(e.id||e.className)+' '+e.textContent.slice(0,12)]})})()"""
+            stray, missing = [], []
+            for side in (False, True):
+                g = self.counting(2)
+                t = g['cg']
+                play = {**t, 'ph': 'play', 'hands': [k[1:] for k in t['keep']], 'turn': 1, 'rs': False, 'seq': [{'p': 0, 'c': t['keep'][0][0]}], 'cnt': 5, 'last': 0, 'did': 'card', 'got': [{'p': 0, 'n': 2, 'w': 'Fifteen'}]}
+                crib = {**t, 'ph': 'crib', 'hands': [k + [t['crib'][i]] for i, k in enumerate(t['keep'])], 'sent': [False] * 2}
+                for name, cg, steps in (('deal', None, 0), ('crib', crib, 2), ('play', play, 4), ('count', t, 5), ('claim', {**t, 'chk': {'x': 7}}, 5), ('checked', {**t, 'chk': {'x': 7, 'open': True, 'paid': True}}, 5)):
+                    pg = self.page({**g, 'cside': side, 'pal': 'classic', 'cg': cg, 'log': [{'s': 1}] * steps})
+                    found = pg.evaluate(amber)
+                    next_step = pg.locator('.seat.pick .cd, .sa .big.lit, #cgMid .go:not(.line):not(.text)').count()
+                    if found or pg.errors:
+                        stray.append(f'{name}, side by side {side}: {found} {pg.errors[:1]}')
+                    if not next_step:
+                        missing.append(f'{name}, side by side {side}')
+                    pg.context.close()
+            self.ok('amber marks only what to do next and whose turn it is', not stray, stray[:4])
+            self.ok('and at every stage something is marked: the cards to tap, or the button', not missing, missing)
+        with self.part('the panel has its buttons under the words'):
+            wrong = []
+            for size in ((390, 844), (844, 390), (1280, 800)):
+                for shape in ('loop', 'classic'):
+                    for stage in ('who deals', 'the count'):
+                        g = self.counting(3)
+                        pg = self.page({**g, 'cside': True, 'shape': shape, **({'cg': None, 'log': []} if stage == 'who deals' else {})}, size)
+                        over = pg.evaluate("(()=>{const b=e=>e.getBoundingClientRect(),w=[...document.querySelectorAll('#cgMid h3,#cgMid .pile')],k=[...document.querySelectorAll('#cgMid .go,#cgMid .ask')];return Math.round(Math.max(...w.map(e=>b(e).bottom))-Math.min(...k.map(e=>b(e).top)))})()")
+                        if over > 1 or pg.errors:
+                            wrong.append(f'{size}, {shape}, {stage}: {over} pixels; {pg.errors[:1]}')
+                        pg.context.close()
+            self.ok('side by side the panel has its buttons under the words and cards, never beside them', not wrong, wrong[:4])
+        with self.part('the board keeps its size'):
+            place = "['board','seat0','seat1'].flatMap(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}).concat(document.documentElement.scrollWidth)"
+            wrong = []
+            for size in ((390, 700), (360, 640), (844, 390)):
+                for n in (2, 3, 4):
+                    pg = self.page(game(n, cards=True, cside=True, names=LONG[:n]), size)
+                    pg.click('[data-cg="choose"]')
+                    pg.click('[data-cg="deal:0"]')
+                    was = pg.evaluate(place)
+                    moved = lambda after: pg.evaluate(place) != was and wrong.append(f'{size}, {n} players, after {after}: {pg.evaluate(place)}, it was {was}')
+                    pg.click('[data-cg="tools"]')
+                    tap(pg, '[data-cg="menu"]')
+                    pg.keyboard.press('Escape')
+                    pg.wait_for_timeout(60)
+                    moved('the Menu')
+                    for step in range(n):
+                        seat = (1 + step) % n
+                        if step == 0:                          # hold Show until the cards turn, then hide them
+                            spot = pg.locator(f'#seat{seat} [data-hold]').bounding_box()
+                            for wait, name in ((1100, 'Show'), (60, 'Hide')):
+                                pg.mouse.move(spot['x'] + 8, spot['y'] + 8)
+                                pg.mouse.down()
+                                pg.wait_for_timeout(wait)
+                                pg.mouse.up()
+                                moved(name)
+                        for i in range(2 if n == 2 else 1):
+                            pg.dblclick(f'#seat{seat} .cd >> nth={i}')
+                            moved('a picked card')
+                        tap(pg, f'[data-cg="send:{seat}"]')
+                        moved('the crib')
+                    tap(pg, '#seat1 [data-cg="cut"]')
+                    moved('the cut')
+                    pg.dblclick('#seat1 .cd >> nth=0')
+                    pg.wait_for_timeout(60)
+                    moved('a played card')
+                    if pg.errors:
+                        wrong.append(f'{size}, {n} players: {pg.errors[:1]}')
+                    pg.context.close()
+            self.ok('side by side, Show, Hide, the Menu and every move leave the board exactly where it was', not wrong, wrong[:4])
+        with self.part('a screen that changes size'):
+            wrong = []
+            for n in (2, 3, 4):
+                saved = {**self.counting(n), 'cside': True}
+                pg = self.page(saved, (390, 844))
+                pg.set_viewport_size({'width': 390, 'height': 700})
+                pg.wait_for_timeout(200)
+                fresh = self.page(saved, (390, 700))
+                if pg.evaluate(place) != fresh.evaluate(place):
+                    wrong.append(f'{n} players: {pg.evaluate(place)}, a fresh page {fresh.evaluate(place)}')
+                fresh.context.close()
+                # a phone's browser can move its bars without telling the page that its window changed
+                pg.evaluate("document.getElementById('app').style.height='600px'")
+                pg.wait_for_timeout(200)
+                fresh = self.page(saved, (390, 600))
+                if pg.evaluate(place) != fresh.evaluate(place):
+                    wrong.append(f'{n} players, no word from the browser: {pg.evaluate(place)}, a fresh page {fresh.evaluate(place)}')
+                fresh.context.close()
+                pg.context.close()
+            self.ok('when the screen changes size in mid game, the table is at once as on a fresh page', not wrong, wrong[:3])
+        with self.part('names and scores side by side'):
+            wrong = []
+            for size in ((360, 640), (390, 844), (844, 390)):
+                for n in (2, 3, 4):
+                    g = self.counting(n)
+                    t = g['cg']
+                    crib = {**t, 'ph': 'crib', 'hands': [k + [t['crib'][i % 4]] for i, k in enumerate(t['keep'])], 'sent': [False] * n}
+                    play = {**t, 'ph': 'play', 'turn': 0, 'rs': False, 'hands': t['keep'], 'seq': [{'p': 1, 'c': t['keep'][1][0]}], 'cnt': 5, 'last': 1}
+                    for name, cg, steps in (('the crib', crib, 2), ('the dealer’s turn', play, 4), ('a claim', {**t, 'chk': {'x': 7}}, 5)):
+                        pg = self.page({**g, 'names': LONG[:n], 'cside': True, 'cg': cg, 'log': [{'s': 1}] + [{'p': 0, 'n': 29}] * 3 + [{'p': 0, 'n': 20}] + [{'s': 1}] * (steps - 1)}, size)
+                        cut_ = pg.evaluate("""[...document.querySelectorAll('.seat')].flatMap(s=>{const b=s.querySelector('.sh>b'),c=s.querySelector('.sh strong').getBoundingClientRect(),q=s.getBoundingClientRect();
+return [...(b.scrollWidth>b.clientWidth?[b.textContent+' is cut off']:[]),...(c.left<q.left||c.right>q.right+.5?['the score of '+b.textContent+' is cut off']:[])]})""")
+                        if cut_ or pg.inner_text('#ss0') != '107' or pg.errors:
+                            wrong.append(f"{size}, {n} players, {name}: {cut_}, score {pg.inner_text('#ss0')} {pg.errors[:1]}")
+                        pg.context.close()
+            self.ok('side by side, 2, 3 or 4 players: every name and score is whole, the dealer’s too', not wrong, wrong[:4])
+        with self.part('go with four players'):
+            wrong, asked, alone, plays = [], 0, 0, 0
+            value = lambda c: min(10, c % 13 + 1)
+            for hand in range(3):
+                pg = self.page(game(4, cards=True))
+                pg.click('[data-cg="deal:0"] >> nth=0')
+                for seat in (1, 2, 3, 0):
+                    pg.dblclick(f'#seat{seat} .cd >> nth={hand}')
+                    pg.evaluate("s=>document.querySelector(`[data-cg='send:${s}']`).click()", seat)
+                pg.evaluate("document.querySelector('#seat1 [data-cg=cut]').click()")
+                for step in range(60):
+                    t = self.kept(pg)[1]['cg']
+                    if t['ph'] != 'play':
+                        break
+                    seat, total = t['turn'], 0 if t['rs'] else t['cnt']
+                    can = lambda s: any(total + value(c) <= 31 for c in t['hands'][s])
+                    if not can(seat):
+                        asked += 1
+                        if seat == t['last']:
+                            wrong.append(f'player {seat + 1} laid the last card and is asked to say go')
+                        pg.evaluate("s=>document.querySelector(`#seat${s} [data-cg='go:${s}']`).click()", seat)
+                    else:
+                        plays += 1
+                        pick = max((c for c in t['hands'][seat] if total + value(c) <= 31), key=value)
+                        pg.evaluate("k=>{const e=()=>document.querySelector(`[data-card='${k}']`);e().click();e().click()}", f'{seat}:{pick}')
+                    after = self.kept(pg)[1]['cg']
+                    if after == t:
+                        wrong.append(f'player {seat + 1}: nothing happened')
+                        break
+                    if after['rs'] and after['cnt'] < 31 and any(after['cnt'] + value(c) <= 31 for h in after['hands'] for c in h):
+                        wrong.append(f"the pile ended at {after['cnt']}, and someone could still play")
+                    if not after['rs'] and any(p and any(after['cnt'] + value(c) <= 31 for c in h) for p, h in zip(after['pass'], after['hands'])):
+                        wrong.append(f"at {after['cnt']} a player who can play is passed over")
+                    alone += 'Nobody else can play' in after['msg']
+                if t['ph'] == 'play' or pg.errors:
+                    wrong.append(f'the hand did not end {pg.errors[:1]}')
+                pg.context.close()
+            self.ok(f'four players: nobody who can play is passed over, and nobody says go to themselves ({plays} cards, {asked} times go)', not wrong and plays == 48, f'{wrong[:3]}; {plays} cards')
+            # Dan lays an 8 for 28 when the others have all said go: the pile ends by itself
+            g = self.counting(4)
+            t = g['cg']
+            end = {**t, 'ph': 'play', 'hands': [cards('KS'), cards('QH'), cards('JD'), cards('8C KC')], 'turn': 3, 'rs': False, 'pass': [True] * 3 + [False], 'seq': [{'p': 3, 'c': card('KD')}], 'cnt': 20, 'last': 3, 'did': 'card'}
+            pg = self.page({**g, 'cside': True, 'cg': end, 'log': [{'s': 1}] * 4})
+            pg.dblclick(f'[data-card="3:{card("8C")}"]')
+            after = self.kept(pg)[1]['cg']
+            self.ok('the last player left lays 28 and has nothing that fits: the pile ends by itself, with 1 for go', after['rs'] and after['turn'] == 0 and pg.inner_text('#ss3') == '1' and 'Nobody else can play. Go: 1' in after['msg'] and not pg.errors,
+                    f"over {after['rs']}, turn {after['turn']}, score {pg.inner_text('#ss3')}, {after['msg']!r} {pg.errors[:1]}")
+            pg.context.close()
+        with self.part('the first Agree'):
+            wrong = []
+            for side in (False, True):
+                for n in (2, 3, 4):
+                    g = self.counting(n)
+                    pg = self.page({**g, 'cside': side, 'cg': {**g['cg'], 'chk': {'x': 5}}, 'log': [{'s': 1}] * 5})
+                    others = [s for s in range(n) if s != 1 and not (n == 4 and s == 3)]
+                    tap(pg, f'[data-cg="agree:{others[0]}"]')
+                    is_open = lambda: bool(self.kept(pg)[1]['cg']['chk'].get('open'))
+                    first = (is_open(), pg.locator('.tick').count() > 0, pg.locator('[data-cg^="mug"]').count())
+                    if len(others) > 1:
+                        tap(pg, f'[data-cg="agree:{others[1]}"]')
+                    if first != ((True, False, 0) if n == 2 else (False, True, 1)) or not is_open() or pg.errors:
+                        wrong.append(f'{n} players, side by side {side}: checked at once, seconds shown, who can still call {first}; after everyone agreed {is_open()} {pg.errors[:1]}')
+                    pg.context.close()
+            self.ok('with 3 and 4 players the first Agree starts the same wait in both ways of sitting, partners too, and it ends when both have agreed', not wrong, wrong[:4])
+        with self.part('borders, suits and card sizes'):
+            cut_, corners, small = [], [], []
+            for size in ((390, 700), (360, 640), (844, 390)):
+                for n in (2, 3, 4):
+                    g = self.counting(n)
+                    t = g['cg']
+                    play = {**t, 'ph': 'play', 'hands': [[c for c in k if c % 13 > 1][:3] for k in t['keep']], 'turn': 0, 'rs': False, 'seq': [{'p': 1, 'c': t['keep'][1][0]}], 'cnt': 30, 'last': 1, 'did': 'card'}
+                    for name, cg, steps in (('Go', play, 4), ('Enter count', t, 5), ('Agree', {**t, 'chk': {'x': 7}}, 5), ('Next', {**t, 'chk': {'x': 7, 'open': True, 'paid': True}}, 5)):
+                        pg = self.page({**g, 'cside': False, 'cg': cg, 'log': [{'s': 1}] * steps}, size)
+                        # the border is a shadow of 2 pixels: no box around the button may cut it off
+                        hidden = pg.evaluate("""[...document.querySelectorAll('.sa .lit')].flatMap(b=>{const r=b.getBoundingClientRect(),out=[];for(let e=b.parentElement;e&&e.id!=='tbl';e=e.parentElement){if(getComputedStyle(e).overflow==='visible')continue;const q=e.getBoundingClientRect();if(r.left-2<q.left-.5||r.top-2<q.top-.5||r.right+2>q.right+.5||r.bottom+2>q.bottom+.5)out.push(b.textContent+' in .'+e.className)}
+if(r.left<1.5||r.top<1.5||r.right>innerWidth-1.5||r.bottom>innerHeight-1.5)out.push(b.textContent+' at the edge of the screen');return out})""")
+                        if hidden or not pg.locator('.sa .lit').count() or pg.errors:
+                            cut_.append(f'{size}, {n} players, {name}: {hidden[:2]} {pg.errors[:1]}')
+                        if name == 'Go':
+                            corners += [w for w in pg.evaluate("[...document.querySelectorAll('.seat .ck')].map(e=>e.textContent)") if not re.search('[♠♥♣♦]', w)]
+                        pg.context.close()
+            for size in ((390, 844), (390, 700)):
+                for n in (2, 3, 4):
+                    pg = self.page({**self.counting(n), 'cside': True}, size)
+                    card_, board = pg.evaluate("[document.querySelector('.seat .cd').offsetWidth,document.getElementById('board').offsetHeight/innerHeight]")
+                    if card_ < (34 if n == 4 else 44) or not 0.45 < board < 0.75:
+                        small.append(f'{size}, {n} players: cards {card_} wide, the board {board:.0%} of the screen')
+                    pg.context.close()
+            self.ok('around the table the border of the lit button is whole: Go, Enter count, Agree and Next', not cut_, cut_[:4])
+            self.ok('the small corner of a card shows its rank and its suit, in the play too', not corners, corners[:4])
+            self.ok('side by side on a phone the cards are large enough, and the board keeps about half of the screen', not small, small)
+        with self.part('the count pad on a long side'):
+            wrong = []
+            for size, side, n, seat in (((390, 844), False, 3, 1), ((390, 844), False, 4, 1), ((844, 390), False, 3, 0), ((844, 390), True, 3, 1), ((844, 390), True, 4, 1)):
+                g = self.counting(n)
+                pg = self.page({**g, 'cside': side, 'cg': {**g['cg'], 'ci': (seat - 1) % n}, 'log': [{'s': 1}] * (5 + (seat - 1) % n)}, size)
+                tap(pg, f'#seat{seat} [data-cg="pad:{seat}"]')
+                got = pg.evaluate("""(()=>{const l=id=>document.getElementById(id),r=l('cgPad').getBoundingClientRect(),end=e=>{let x=0;for(;e&&e.id!=='cgPad';e=e.offsetParent)x+=e.offsetLeft;return x};
+const place=id=>{const e=l(id);return [end(e),e.offsetTop,e.offsetWidth,e.offsetHeight]},K=place('cgPadK'),W=place('cgPadW'),N=place('cgPadN'),C=place('cgPadC');
+return [W[0]>=K[0]+K[2]&&W[2]<=80,N[1]+N[3]<=K[1]&&N[0]>=C[0]+C[2]-1&&l('cgPad').offsetWidth<=390,r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight]})()""")
+                if got != [True, True, True] or pg.errors:
+                    wrong.append(f'{size}, {n} players, side by side {side}: 15 to Jack in a narrow row beside the keys, the total above it beside the cards, on the screen {got} {pg.errors[:1]}')
+                pg.context.close()
+            self.ok('on a long side the count pad has the cards and the total on top, and 15, Pair, Run, Flush and Jack in a narrow row on the right', not wrong, wrong)
+        with self.part('the end of a game'):
+            look = ENDING
+            pts = lambda s, v: [{'p': s, 'n': min(29, v - x)} for x in range(0, v, 29)]
+            wrong = []
+            for size in ((360, 640), (390, 844), (844, 390), (820, 1180), (1280, 800)):
+                for n in (2, 3, 4):
+                    for side_ in (False, True):
+                        for shape in ('loop', 'classic', 'hill') if size == (390, 844) else ('loop',):
+                            g = self.counting(n)
+                            lead = [100, 121, 58][:3 if n == 3 else 2]
+                            log = [{'s': 1}] + sum((pts(s, v) for s, v in enumerate(lead) if s != 1), []) + pts(1, 121) + [{'s': 1}] * 4
+                            names = ['Bartholomew', 'Christopher', 'Maximiliano', 'Wilhelmina M']
+                            pg = self.page({**g, 'cside': side_, 'log': log, 'names': names, 'shape': shape}, size)
+                            pg.wait_for_timeout(80)
+                            got = pg.evaluate(look)
+                            due = 'Christopher and Wilhelmina M win!' if n == 4 else 'Christopher wins!'
+                            if got['bad'] or got['won'] != due or not got['trophy'] or got['holders'] != (1 if side_ else n) or got['scores'] != lead or got['buttons'] != ['Count on', 'Play again', 'Scorecard'] or got['sheet'] or pg.errors:
+                                wrong.append(f'{size}, {n} players, side by side {side_}, {shape}: {got} {pg.errors[:1]}')
+                            pg.context.close()
+            self.ok('when a game with digital cards is won, the trophy and the name are in the middle and every player has the bars and the buttons, all on the screen', not wrong, f'{len(wrong)} wrong: {wrong[:3]}')
+            wrong = []
+            for size in ((360, 640), (390, 844), (844, 390), (1280, 800)):
+                for n in (2, 3, 4):
+                    for side_ in (False, True):
+                        lead = [100, 121, 58][:3 if n == 3 else 2]
+                        log = [{'s': 1}] + sum((pts(s, v) for s, v in enumerate(lead) if s != 1), []) + pts(1, 121) + [{'s': 1}] * 4
+                        pg = self.page(game(n, rside=side_, log=log, names=['Bartholomew', 'Christopher', 'Maximiliano', 'Wilhelmina M']), size)
+                        pg.wait_for_timeout(80)
+                        got = pg.evaluate(ENDING)
+                        if got['bad'] or not got['trophy'] or got['holders'] != (1 if side_ else n) or got['scores'] != lead or got['buttons'] != ['Count on', 'Play again', 'Scorecard'] or got['sheet'] or pg.errors:
+                            wrong.append(f'{size}, {n} players, side by side {side_}: {got} {pg.errors[:1]}')
+                        pg.context.close()
+            self.ok('a game with real cards ends the same way: the trophy, the bars and the buttons, all on the screen', not wrong, f'{len(wrong)} wrong: {wrong[:3]}')
+            for side_ in (True, False):
+                how = 'real cards, ' + ('side by side' if side_ else 'around the table')
+                key = (lambda p, k: f'#pl{p} [data-n="{k}"]') if side_ else (lambda p, k: f'#seat{p} [data-n="{k}"]')
+                forward, back_ = ('#next', '#undo') if side_ else ('[data-cg="rnext"]', '[data-cg="rundo"]')
+                pg = self.page(game(2, rside=side_, log=[{'s': 1}] + pts(0, 100) + pts(1, 119) + [{'s': 1}] * 4), still=False)
+                ending = lambda: (pg.wait_for_selector('.wonBox', timeout=6000), pg.wait_for_timeout(150), pg.evaluate(ENDING))[2]
+                pg.click(key(1, 2))                            # Bob counts first, and is home
+                first = ending()
+                pg.locator('[data-cg="count-on"]').first.click()
+                pg.wait_for_timeout(100)
+                again = pg.locator('.wonBox').count(), pg.is_visible(key(1, 4))
+                pg.click(key(1, 4))
+                pg.click(forward)
+                pg.click(key(0, 5))
+                if side_:
+                    pg.click('#raceB')                         # the ending goes back to the board by itself
+                pg.click(forward)
+                button = pg.inner_text(forward)
+                crib = pg.inner_text('#stepP') if side_ else pg.inner_text('#cgMid')
+                pg.click(forward)
+                end_ = ending()
+                self.ok(f'{how}: Count on brings the score buttons back, and Final totals shows the bars past 121', first['won'] == 'Bob wins!' and first['scores'] == [100, 121] and again == (0, True) and button == 'Final totals' and 'deals' not in crib
+                        and end_['won'] == 'Bob wins!' and end_['scores'] == [105, 125] and end_['buttons'] == ['Play again', 'Scorecard'] and not first['bad'] + end_['bad'] and not pg.errors, f'{first}; after Count on {again}; the button says {button!r}, the guide {crib!r}; {end_}; errors {pg.errors}')
+                pg.click('[data-cg="tools"]')
+                tap(pg, '[data-cg="undo"]')
+                raced = pg.is_visible('#race')
+                undone = pg.locator('.wonBox').count(), pg.inner_text(forward)
+                pg.click(forward)
+                ending()
+                pg.locator('[data-cg="again"]').first.click()
+                pg.wait_for_timeout(100)
+                s = self.kept(pg)[1]
+                self.ok(f'{how}: Undo is in the menu of the ending, and Play again starts a new game on the ordinary screen', undone == (0, 'Final totals') and not raced and len(s['games']) == 1 and s['log'] == [] and pg.locator('.wonBox').count() == 0
+                        and pg.is_visible('#pls') == side_ and not pg.errors, f"after Undo {undone}; the race view is still open {raced}; games {len(s['games'])}, taps {len(s['log'])}; errors {pg.errors}")
+                pg.context.close()
+            wrong = []
+            for n in (2, 3, 4):
+                pg = self.page(game(n, rside=True, log=[{'s': 1}] + pts(0, 100) + pts(1, 121) + [{'s': 1}] * 4 + [{'o': 1}, {'p': 1, 'n': 6}, {'h': 1}, {'s': 1}] + [{'s': 1}] * (3 + n), names=['Grandpa', 'Dad', 'Grandma', 'Mom']))
+                cut_ = pg.evaluate("[...document.querySelectorAll('#pls .nm b,#pls .nm b span,#pls .sub,#crib b,#handN')].filter(e=>e.scrollWidth>e.clientWidth+1||parseFloat(getComputedStyle(e).fontSize)<12&&e.textContent.trim()).map(e=>e.textContent)")
+                says = pg.inner_text('#stepP')
+                if cut_ or (n == 4 and 'all for Dad and Mom' not in says):
+                    wrong.append(f'{n} players: cut off {cut_}, the guide says {says!r}')
+                pg.context.close()
+            self.ok('while counting out on a phone no name or word beside a score is cut off, and the crib goes to a team by its names', not wrong, wrong)
+            for side_ in (True, False):
+                how = 'side by side' if side_ else 'around the table'
+                log = [{'s': 1}] + pts(0, 100) + pts(1, 118) + [{'s': 1}] * 4
+                pg = self.page({**self.counting(2), 'cside': side_, 'log': log}, still=not side_)
+                ending = lambda: (pg.wait_for_selector('.wonBox', timeout=6000), pg.wait_for_timeout(150), pg.evaluate(look))[2]
+                claim(pg, 1, 7)
+                tap(pg, '[data-cg="agree:0"]')                 # 7 for Bob: 118 + 7
+                early = pg.locator('[data-cg="again"]').count()
+                first = ending()
+                self.ok(f'{how}: a count that reaches 121 brings the ending, once the peg is there', first['won'] == 'Bob wins!' and first['scores'] == [100, 121] and first['buttons'] == ['Count on', 'Play again', 'Scorecard']
+                        and not first['bad'] and not first['sheet'] and not (side_ and early) and not pg.errors, f'{first}; Play again before the peg landed: {early}; errors {pg.errors}')
+                pg.locator('[data-cg="card"]').first.click()
+                sheet = (pg.evaluate("document.getElementById('win').open"), pg.locator('#win button:text-is("Play again")').count() > 0, pg.inner_text('#winT'))
+                pg.click('#win [data-x]')
+                back = pg.evaluate(look)
+                self.ok(f'{how}: Scorecard opens the card, and closing it comes back to the ending', sheet == (True, False, 'Bob wins!') and back['won'] == 'Bob wins!' and not back['sheet'], f'{sheet}, then {back}')
+                pg.locator('[data-cg="count-on"]').first.click()
+                pg.wait_for_timeout(100)
+                cards_back = pg.locator('.cd').count()
+                tap(pg, '[data-cg="take"]')
+                claim(pg, 0, 6)
+                tap(pg, '[data-cg="agree:1"]')
+                tap(pg, '[data-cg="take"]')
+                claim(pg, 0, 4)
+                tap(pg, '[data-cg="agree:1"]')
+                last = [pg.locator(f'{place} button:text-is("Final totals")').count() for place in ('#cgMid', '#seat0', '#seat1')]
+                self.ok(f'{how}: Count on brings the cards back, and after the crib there is a Final totals button ' + ('in the middle' if side_ else 'for each player'),
+                        cards_back >= 8 and last == ([1, 0, 0] if side_ else [0, 1, 1]) and not pg.errors, f'{cards_back} cards; Final totals in the middle, by Ann and by Bob: {last}; errors {pg.errors}')
+                pg.locator('[data-cg]:text-is("Final totals")').first.click()
+                end_ = ending()
+                past = pg.locator('.endBars').first.locator('u').count()
+                self.ok(f'{how}: the final totals run past 121, and the one who won first keeps the trophy', end_['won'] == 'Bob wins!' and end_['scores'] == [110, 125] and past == 1 and end_['buttons'] == ['Play again', 'Scorecard'] and not end_['bad'], f'{end_}; bars past 121: {past}')
+                pg.click('[data-cg="tools"]')
+                tap(pg, '[data-cg="undo"]')
+                undone = (pg.locator('.wonBox').count(), pg.locator('[data-cg]:text-is("Final totals")').count())
+                pg.locator('[data-cg]:text-is("Final totals")').first.click()
+                ending()
+                pg.locator('[data-cg="again"]').first.click()
+                pg.wait_for_timeout(100)
+                s = self.kept(pg)[1]
+                self.ok(f'{how}: Undo goes back from the final totals, and Play again keeps the game and starts a new one', undone[0] == 0 and undone[1] >= 1 and len(s['games']) == 1 and s['games'][0]['w'] == 1 and s['log'] == [] and pg.locator('.wonBox').count() == 0 and not pg.errors,
+                        f"after Undo: {undone}; games kept {len(s['games'])}, taps {len(s['log'])}; errors {pg.errors}")
+                pg.context.close()
+        with self.part('a player who must say go'):
+            wrong = []
+            for side in (False, True):
+                for n in (2, 3, 4):
+                    g = self.counting(n)
+                    t = g['cg']
+                    cg = {**t, 'ph': 'play', 'hands': [k[1:] for k in t['keep']], 'turn': 0, 'rs': False, 'seq': [{'p': 1, 'c': t['keep'][1][0]}], 'cnt': 30, 'last': 1, 'did': 'card'}
+
+                    pg = self.page({**g, 'cside': side, 'cg': cg, 'log': [{'s': 1}] * 4})
+                    got = (pg.locator('#seat0 .big.lit[data-cg="go:0"]').count(), pg.locator('#cgMid [data-cg^="go"]').count(), pg.locator('.seat.pick').count())
+                    if got != (1, 0, 0) or pg.errors:
+                        wrong.append(f'{n} players, side by side {side}: {got} {pg.errors[:1]}')
+                    pg.context.close()
+            self.ok('a player who must say go has the button lit beside their own cards, in both ways of sitting', not wrong, wrong)
+        with self.part('the first card'):
+            g = self.counting(2)
+            t = g['cg']
+            pg = self.page({**g, 'cg': {**t, 'ph': 'play', 'hands': t['keep'], 'turn': 1, 'rs': False}, 'log': [{'s': 1}] * 4})
+            first = words(pg, 1)
+            pg.context.close()
+            pg = self.page({**g, 'cg': {**t, 'ph': 'play', 'hands': [k[1:] for k in t['keep']], 'turn': 1, 'rs': False}, 'log': [{'s': 1}] * 4})
+            self.ok('a player is told to double tap until they have played a card', 'double tap' in first and words(pg, 1) == 'Your turn', f'{first!r}, then {words(pg, 1)!r}')
+            pg.context.close()
+        with self.part('a pane behind the cards in the middle'):
+            seen = []
+            for more in ({'scene': True}, {'scene': True, 'solid': True}):
+                g = self.counting(2)
+                pg = self.page({**g, 'theme': 'harbor', **more})
+                colour = pg.evaluate("getComputedStyle(document.querySelector('#cgMid .fi')).backgroundColor")
+                seen.append(float(colour.split(',')[3].rstrip(')')) if colour.count(',') == 3 else 0.0 if colour == 'transparent' else 1.0)
+                pg.context.close()
+            self.ok('with scenery the cards in the middle lie on a pane, and "Solid panels" makes it solid', 0.4 < seen[0] < 0.95 and seen[1] == 1.0, f'how solid it is: {seen}')
+        with self.part('a colour of your own while the scenery is on'):
+            pg = self.page({**game(2), 'theme': 'harbor', 'scene': True})
+            pg.click('#open')
+            pg.click('[data-tab="theme"]')
+            base_ = re.search(r"\n  harbor: \{.*?background: '(#\w+)'", open(os.path.join(ROOT, 'src/3-tables/themes.js')).read(), re.S)[1]
+            tap(pg, '#mine')
+            kept = self.kept(pg)[1]
+            sliders = pg.is_visible('#mixH')
+            pg.evaluate("(()=>{const e=document.getElementById('mixH');e.value=120;e.dispatchEvent(new Event('input',{bubbles:true}))})()")
+            after = self.kept(pg)[1]
+            tap(pg, '#sceneB')
+            self.ok('Custom works while the scenery is on: it starts from the theme’s color, and Scenery brings it back', sliders and kept['bg'] == base_ and kept['scene'] is False and after['bg'] != base_ and self.kept(pg)[1]['scene'] is True and not pg.errors, f"sliders {sliders}, starts at {kept['bg']}, expected {base_}; after a slide {after['bg']}; errors {pg.errors}")
+            pg.context.close()
+        with self.part('what the count pad can add in one tap'):
+            wrong = []
+            worth = {'run': {'3': 3, '4': 4, '5': 5, 'd3': 8, 'd4': 10, 't3': 15, 'q3': 16}, 'pair': {'1': 2, '2': 4, '3': 6, '4': 12, '5': 8}, 'flush': {'4': 4, '5': 5}}
+            pg = self.page({**self.counting(2), 'cside': True, 'log': [{'s': 1}] * 5})
+            tap(pg, '[data-cg="pad:1"]')
+            for kind, choices in worth.items():
+                for key, points in choices.items():
+                    pg.click(f'#cgPad [data-k="{kind}"]')
+                    named = len(pg.inner_text(f'#cgPadK [data-k="{key}"]').split()) > 1
+                    pg.click(f'#cgPadK [data-k="{key}"]')
+                    if pg.inner_text('#cgPadN') != str(points) or not named:
+                        wrong.append(f"{kind} {key}: {pg.inner_text('#cgPadN')}, expected {points}; has words {named}")
+                    pg.click('#cgPad [data-k="b"]')
+            self.ok('double and triple runs, pairs and flushes each have a key that says what it is, and add the right points', not wrong and not pg.errors, wrong[:4] or pg.errors)
+            pg.context.close()
+        with self.part('the lettering, and words on the buttons'):
+            pg = self.page(self.counting(2))
+            low = pg.evaluate("""Promise.all([500,700].map(w=>document.fonts.load(w+' 20px "App Slab"'))).then(()=>{const c=document.createElement('canvas').getContext('2d'),out={};for(const weight of [500,700]){c.font=`${weight} 100px "App Slab"`;for(const d of '0123456789')out[weight+' '+d]=c.measureText(d).actualBoundingBoxDescent}
+return {out,own:[...document.fonts].filter(f=>f.family.includes('App Slab')&&f.status==='loaded').length,first:getComputedStyle(document.body).fontFamily}})""")
+            hang = {d: round(v, 1) for d, v in low['out'].items() if v > 3}
+            self.ok('the lettering comes with the page, and no number hangs below the line', low['own'] == 2 and 'App Slab' in low['first'].split(',')[0] and not hang, f"fonts {low['own']}, {low['first']}, hanging {hang}")
+            pg.context.close()
+            wrong = []
+            for size in ((360, 640), (390, 844), (844, 390)):
+                for n in (2, 3, 4):
+                    for side_ in (True, False):
+                        g = self.counting(n)
+                        t = g['cg']
+                        for name, cg, steps in (('the crib', {**t, 'ph': 'crib', 'hands': [k + [t['crib'][i % 4]] for i, k in enumerate(t['keep'])], 'sent': [False] * n}, 2), ('the cut', {**t, 'ph': 'cut', 'st': -1}, 3),
+                                                ('the play', {**t, 'ph': 'play', 'hands': t['keep'], 'turn': 1, 'rs': False}, 4), ('the count', t, 5), ('a claim', {**t, 'chk': {'x': 19}}, 5)):
+                            pg = self.page({**g, 'cside': side_, 'cg': cg, 'log': [{'s': 1}] * steps}, size)
+                            cut_ = pg.evaluate("""[...document.querySelectorAll('#tbl button:not(.cd),#cgMid button:not(.cd)')].filter(b=>b.offsetWidth&&b.textContent.trim()).filter(b=>{const r=document.createRange();r.selectNodeContents(b);const w=Math.max(...[...r.getClientRects()].map(x=>x.right))-Math.min(...[...r.getClientRects()].map(x=>x.left)),q=b.getBoundingClientRect();return getComputedStyle(b).writingMode==='horizontal-tb'&&Math.abs(q.width-b.offsetWidth)<1&&w>q.width-3}).map(b=>b.textContent.trim())""")
+                            if cut_ or pg.errors:
+                                wrong.append(f'{size}, {n} players, side by side {side_}, {name}: {cut_} {pg.errors[:1]}')
+                            pg.context.close()
+            self.ok('no word on a button is cut off, at any stage of a hand', not wrong, f'{len(wrong)} wrong: {wrong[:5]}')
+            wrong = []
+            for size in ((360, 640), (390, 844), (844, 390), (1280, 800)):
+                for n in (2, 3, 4):
+                    for side_ in (True, False):
+                        for real in (True, False):
+                            pg = self.page({**(game(n, rside=side_, log=[{'s': 1}] * 5) if real else {**self.counting(n), 'cside': side_}), 'shape': 'loop'}, size)
+                            pg.wait_for_timeout(60)
+                            touch = pg.evaluate("""(()=>{const t=[...document.querySelectorAll('#svg>text')].filter(e=>/^(\\d+|(double )?skunk)$/.test(e.textContent)).map(e=>[e.textContent,e.getBoundingClientRect()]),bad=[];
+for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i][1],b=t[j][1];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>0&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)bad.push(t[i][0]+' and '+t[j][0])}return bad.concat(t.length<12?['only '+t.length+' labels']:[])})()""")
+                            if touch:
+                                wrong.append(f"{size}, {n} players, {'real' if real else 'digital'} cards, side by side {side_}: {touch}")
+                            pg.context.close()
+            self.ok('on the loop no number or skunk word lies over another', not wrong, f'{len(wrong)} wrong: {wrong[:5]}')
+        with self.part('muggins and the last points of the game'):
+            wrong = []
+            for score, mugwin, said, due, words_ in ((119, None, 5, 121, 'Ann takes 2'), (119, False, 5, 120, 'Ann goes to 120'), (120, False, 5, 120, 'Ann stays on 120'), (100, False, 5, 102, 'Ann takes 2')):
+                for side_ in (True, False):
+                    g = self.counting(2)
+                    log = [{'s': 1}] + [{'p': 0, 'n': 24}] * 4 + [{'p': 0, 'n': score - 96}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4
+                    pg = self.page({**g, 'cside': side_, 'log': log, **({} if mugwin is None else {'mugwin': mugwin})})
+                    claim(pg, 1, said)                         # Bob has 7
+                    tap(pg, '[data-cg="mug:0"]')
+                    s = self.kept(pg)[1]
+                    got = (sum(e['n'] for e in s['log'] if e.get('p') == 0), pg.locator('.wonBox').count(), words_ in s['cg']['msg'])
+                    if got != (due, int(due == 121), True) or pg.errors:
+                        wrong.append(f"{score} points, can win {mugwin}, side by side {side_}: {got}, {s['cg']['msg']!r} {pg.errors[:1]}")
+                    elif due == 120:                           # and a point of their own wins
+                        tap(pg, '[data-cg="take"]')
+                        claim(pg, 0, 6)
+                        tap(pg, '[data-cg="agree:1"]')
+                        if pg.locator('.wonBox').count() != 1:
+                            wrong.append(f'{score} points, side by side {side_}: their own hand did not win')
+                    pg.context.close()
+            self.ok('muggins can win the game, unless the players say it cannot: then it stops at 120, and a point of their own wins', not wrong, wrong)
+            pg = self.page(self.counting(2))
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            pg.click('[data-tab="play"]')
+            start = pg.is_checked('#dcw')
+            pg.click('#dcw')
+            pg.reload()
+            pg.wait_for_timeout(300)
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            pg.click('[data-tab="play"]')
+            after = (pg.is_checked('#dcw'), self.kept(pg)[1].get('mugwin'), pg.inner_text('#winN'))
+            pg.click('#dcm')
+            pg.wait_for_timeout(60)
+            self.ok('the Menu has the choice under Muggins: it starts on, is remembered, and goes away with muggins off', start and after[:2] == (False, False) and '120' in after[2] and not pg.is_visible('#dcw') and not pg.errors, f'at first {start}, then {after}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('a wrong muggins call'):
+            start = {**self.counting(3), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}, {'p': 2, 'n': 1}] + [{'s': 1}] * 4}
+            say = lambda pg, seat, n: (tap(pg, f'[data-cg="pad:{seat}"]'), [pg.click(f'#cgPad [data-k="{d}"]') for d in str(n)], tap(pg, '#cgPad [data-k="ok"]'))
+            got = {}
+            for name, cost, said, caller, named in (('right, costs 2', None, 7, 0, None), ('right, costs nothing', '0', 7, 0, None), ('short', '2', 5, 0, None), ('too high', '2', 9, 0, None), ('never below zero', '3', 7, 2, None),
+                                                    ('named right', 'name', 5, 0, 2), ('named wrong', 'name', 5, 0, 4), ('named, but it was right', 'name', 7, 0, 5)):
+                pg = self.page({**start, **({'mugcost': cost} if cost else {})})
+                say(pg, 1, said)
+                tap(pg, f'[data-cg="mug:{caller}"]')
+                if named is not None:
+                    pg.click(f'#cgPad [data-k="{named}"]')
+                    tap(pg, '#cgPad [data-k="ok"]')
+                got[name] = ss(pg, 3)
+                if name == 'named wrong':
+                    kept = self.kept(pg)[1]
+                    again = self.page(kept)
+                    reopened = ss(again, 3)
+                    again.context.close()
+                    pg.click('[data-cg="tools"]')
+                    tap(pg, '[data-cg="undo"]')
+                    undone = ss(pg, 3)
+                if pg.errors:
+                    got[name] = pg.errors[:1]
+                pg.context.close()
+            due = {'right, costs 2': [18, 17, 1], 'right, costs nothing': [20, 17, 1], 'short': [22, 15, 1], 'too high': [20, 17, 1], 'never below zero': [20, 17, 0],
+                   'named right': [22, 15, 1], 'named wrong': [16, 17, 1], 'named, but it was right': [15, 17, 1]}
+            self.ok('muggins on a count that was right costs what the Menu says, and naming the points wins or loses them', got == due, {k: (got[k], due[k]) for k in due if got[k] != due[k]})
+            self.ok('and points that were lost are still lost after reopening, and come back with Undo', reopened == [16, 17, 1] and undone == [20, 10, 1], f'reopened {reopened}, undone {undone}')
+        with self.part('the hand beside every name while the pad is open'):
+            wrong = []
+            for n in (2, 3, 4):
+                pg = self.page(self.counting(n), (820, 1180))
+                before = [pg.locator(f'#seat{i} .hi .mc').count() for i in range(n)]
+                tap(pg, '[data-cg="pad:1"]')
+                during = [pg.locator(f'#seat{i} .hi .mc').count() for i in range(n)]
+                pg.keyboard.press('Escape')
+                pg.wait_for_timeout(120)
+                after = [pg.locator(f'#seat{i} .hi .mc').count() for i in range(n)]
+                if during != [5] * n or after != before or pg.errors:
+                    wrong.append(f'{n} players: before {before}, during {during}, after {after} {pg.errors[:1]}')
+                pg.context.close()
+            pg = self.page(self.counting(2))
+            tap(pg, '[data-cg="pad:1"]')
+            covered = pg.evaluate("(()=>{const p=document.getElementById('cgPad').getBoundingClientRect();return [...document.querySelectorAll('#seat0 .mc')].filter(e=>e.getBoundingClientRect().top<p.bottom).length})()")
+            if covered:
+                wrong.append(f'on a phone the pad covers {covered} of the cards of the player across')
+            pg.context.close()
+            self.ok('while the count pad is open every player has the hand beside their name, and it goes when the pad closes', not wrong, wrong)
+        with self.part('cards turn back down after a play'):
+            left = []
+            for side in (False, True):
+                g = self.counting(2)
+                t = g['cg']
+                pg = self.page({**g, 'cside': side, 'cg': {**t, 'ph': 'play', 'hands': t['keep'], 'turn': 0, 'rs': False}, 'log': [{'s': 1}] * 4})
+                box = pg.locator('#seat0 [data-hold]').bounding_box()
+                pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+                pg.mouse.down()
+                pg.wait_for_timeout(1150)
+                pg.mouse.up()
+                up = pg.locator('#seat0.all').count()
+                pg.dblclick('#seat0 .cd >> nth=0')
+                pg.wait_for_timeout(80)
+                left.append((up, pg.locator('#seat0.all').count(), len(self.kept(pg)[1]['cg']['hands'][0])))
+                pg.context.close()
+            self.ok('cards that were turned up turn back down when their player plays one', left == [(1, 0, 3)] * 2, left)
+        with self.part('the parts of a hand have names'):
+            wrong = []
+            for side in (False, True):
+                g = self.counting(2)
+                t = g['cg']
+                for name, cg, steps in (('Fill the crib', {**t, 'ph': 'crib', 'hands': [k + [t['crib'][i]] for i, k in enumerate(t['keep'])], 'sent': [False] * 2}, 2), ('Cut the starter', {**t, 'ph': 'cut', 'st': -1}, 3),
+                                        ('Count cards to 31', {**t, 'ph': 'play', 'hands': t['keep'], 'turn': 1, 'rs': False}, 4), ('Count the hands', t, 5), ('Count the crib', {**t, 'ci': 2}, 7)):
+                    pg = self.page({**g, 'cside': side, 'cg': cg, 'log': [{'s': 1}] * steps})
+                    if side:
+                        said = pg.inner_text('.phase') == name and pg.locator('.phase .here').count() == 1
+                    else:
+                        words_ = pg.inner_text('#cgMid') + pg.inner_text('#tbl')
+                        said = all(w in words_ for w in {'Count the hands': ['Bob’s hand'], 'Count the crib': ['Ann’s crib'], 'Count cards to 31': ['of 31', 'Count cards to 31']}.get(name, [name]))
+                    if not said or pg.errors:
+                        wrong.append(f'{name}, side by side {side} {pg.errors[:1]}')
+                    if name == 'Count cards to 31' and not (pg.locator('#cgMid .aside').count() == 1 and 'starter' in pg.inner_text('#cgMid .aside').lower() and pg.locator('#cgMid .slot').count() == 1):
+                        wrong.append(f'the starter does not lie apart with its name, side by side {side}')
+                    pg.context.close()
+            self.ok('every part of a hand says its name, and the starter lies apart from the place for the first card', not wrong, wrong[:4])
+        with self.part('was the count right'):
+            got = {}
+            for said in (7, 5, 9):
+                for side in (False, True):
+                    g = self.counting(2)
+                    pg = self.page({**g, 'cside': side, 'cg': {**g['cg'], 'chk': {'x': said, 'open': True, 'paid': True}}})
+                    got[(said, side)] = pg.inner_text('.vd >> nth=0')[0]
+                    pg.context.close()
+            self.ok('after a check, a mark and a word say whether the count was right', all(v == ('✓' if k[0] == 7 else '✕') for k, v in got.items()), got)
+        with self.part('words beside a name on a small phone'):
+            cut = []
+            for size in ((360, 640), (390, 844), (640, 360)):
+                for n in (3, 4):
+                    for claim_ in (None, {'x': 7}, {'x': 5, 'open': True, 'paid': True}, 'play'):
+                        g = self.counting(n)
+                        more = {'ph': 'play', 'hands': g['cg']['keep'], 'turn': 1, 'rs': False} if claim_ == 'play' else {'chk': claim_} if claim_ else {}
+                        pg = self.page({**g, 'names': ['Ann', 'Grandpa', 'Cy', 'Dee'], 'cg': {**g['cg'], **more}, 'log': [{'s': 1}] * (4 if claim_ == 'play' else 5)}, size)
+                        bad = pg.evaluate("[...document.querySelectorAll('.hw')].filter(b=>{const w=b.firstElementChild;return w.scrollWidth>b.clientWidth+1||w.offsetWidth>b.clientWidth+1||w.offsetHeight>40}).map(b=>b.innerText+' '+b.clientWidth).concat([...document.querySelectorAll('.nws>span')].filter(l=>l.scrollWidth>l.parentNode.clientWidth-16).map(l=>'news: '+l.innerText),[...document.querySelectorAll('.sh')].filter(h=>h.scrollWidth>h.clientWidth+1).map(h=>'too full: '+h.innerText),[...document.querySelectorAll('.sh>b')].filter(b=>b.innerText.length<4&&b.scrollWidth>b.clientWidth+1).map(b=>'name: '+b.innerText))")
+                        if bad:
+                            cut.append(f'{size}, {n} players, {claim_}: {bad}')
+                        pg.context.close()
+            self.ok('on small phones too, the names, the words beside them, the scores and the news are not cut off', not cut, cut[:4])
+        with self.part('no player is amber'):
+            import colorsys
+            near = []
+            for path in ('src/3-tables/colour-sets.js', 'src/3-tables/themes.js'):
+                text = open(os.path.join(ROOT, path)).read()
+                for group_ in re.findall(r"(?:colours|pegs): \[(.*?)\]", text) + re.findall(r"name: '\w+', colour: ('#\w+')", text):
+                    for c in re.findall(r'#(\w{6})', group_):
+                        h, sat, v = colorsys.rgb_to_hsv(*[int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+                        if 30 <= h * 360 <= 62 and sat > .45 and v > .6:
+                            near.append('#' + c)
+            self.ok('no set of player colors has a yellow that looks like the amber of the next step', not near, near)
+        with self.part('going round to the right'):
+            wrong = []
+            for n in (3, 4):
+                for size in ((390, 844), (844, 390)):
+                    x = []
+                    for way in ('left', 'right'):
+                        pg = self.page({**self.counting(n), 'way': way}, size)
+                        x.append(pg.evaluate("[...document.querySelectorAll('.seat')].map(e=>{const r=e.getBoundingClientRect();return Math.round(r.left+r.width/2)})"))
+                        pg.context.close()
+                    if any(abs(size[0] - a - b) > 2 for a, b in zip(*x)) or x[0][1] >= x[0][0]:
+                        wrong.append(f'{n} players, {size}: {x}')
+            pg = self.page({**self.counting(3), 'way': 'right'})
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            pg.click('[data-tab="players"]')
+            shown = pg.inner_text('#waySeg [aria-pressed=true]')
+            pg.click('#howto')
+            told_ = pg.evaluate("document.querySelector('#rules').textContent.includes('dealer’s right') && !document.querySelector('#rules').textContent.includes('dealer’s left')")
+            self.ok('play goes round to the left, or to the right when the Menu says so, and the rules say the same', not wrong and shown == 'Right' and told_ and not pg.errors, f'{wrong[:3]}; the Menu says {shown}; the rules follow {told_}')
+            pg.context.close()
+        with self.part('where things are in the Menu'):
+            pg = self.page(self.counting(3))
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            order = pg.evaluate("""(()=>{const page=id=>document.getElementById(id).closest('.mpage').id,before=(a,b)=>!!(document.getElementById(a).compareDocumentPosition(document.getElementById(b))&4);return [page('seatSeg'),page('waySeg'),before('modeSeg','cntSeg'),before('cntSeg','costSeg'),before('costSeg','shapeSeg'),before('names','seatSeg')]})()""")
+            groups = pg.evaluate("[...document.querySelectorAll('#themes details')].map(d=>[d.querySelector('summary').firstChild.textContent,d.querySelectorAll('[data-theme]').length])")
+            pg.click('[data-tab="theme"]')
+            seen_ = set()
+            same = 0
+            for _ in range(8):
+                before_ = self.kept(pg)[1]['theme']
+                tap(pg, '#anyTheme')
+                now_ = self.kept(pg)[1]['theme']
+                same += before_ == now_
+                seen_.add(now_)
+            visible = pg.is_visible(f'[data-theme="{now_}"]')
+            self.ok('seating and direction are under Players, counting comes right after how you play, and themes are in groups', order == ['page-players', 'page-players', True, True, True, True] and [g_[0] for g_ in groups] == ['Nature', 'Games and nights out', 'Holidays'] and sum(g_[1] for g_ in groups) == 28, f'{order}, {groups}')
+            self.ok('"Surprise me" picks another theme each time, and opens its group', same == 0 and len(seen_) > 2 and visible and not pg.errors, f'the same {same} times, {len(seen_)} themes, in view {visible}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('cut for dealer'):
+            wrong, dealt = [], set()
+            for side in (False, True):
+                for n in (2, 3, 4):
+                    pg = self.page(game(n, cards=True, cside=side))
+                    pg.click('[data-cg="cutdeal"] >> nth=0')
+                    pg.wait_for_timeout(60)
+                    ranks = pg.evaluate("[...document.querySelectorAll('.seat .cd')].map(e=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'].indexOf(e.getAttribute('aria-label').split(' ')[0]))")
+                    due = pg.get_attribute('[data-cg^="deal:"] >> nth=0', 'data-cg')
+                    pg.click('[data-cg^="deal:"] >> nth=0')
+                    first = self.kept(pg)[1]['first']
+                    if len(ranks) != n or -1 in ranks or ranks.index(min(ranks)) != first or ranks.count(min(ranks)) != 1 or due != f'deal:{first}' or pg.errors:
+                        wrong.append(f'{n} players, side by side {side}: cards {ranks}, dealer {first}, button {due}, errors {pg.errors}')
+                    pg.context.close()
+            self.ok('cut for dealer: every player gets a card, and the lowest deals', not wrong, wrong[:3])
+            pg = self.page(game(3, cards=True, cside=True))
+            tap(pg, '[data-cg="choose"]')
+            tap(pg, '#seat2 [data-cg="deal:2"]')
+            self.ok('or choose the dealer, side by side too', self.kept(pg)[1]['first'] == 2 and self.kept(pg)[1]['cg']['ph'] == 'crib' and not pg.errors, self.kept(pg)[1]['first'])
+            pg.context.close()
+        with self.part('a change in the Menu during a card game'):
+            pg = self.page({**self.counting(2), 'cside': True, 'shape': 'loop'})
+            state = lambda: pg.evaluate("(()=>{const a=document.getElementById('cgMid').getBoundingClientRect(),b=document.getElementById('board').getBoundingClientRect();return [Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>4,document.getElementById('svg').innerHTML.length]})()")
+            before = state()
+            pg.click('[data-cg="tools"]')
+            tap(pg, '[data-cg="menu"]')
+            pg.click('#shapeSeg [data-shape="classic"]')
+            pg.wait_for_timeout(120)
+            after = state()
+            self.ok('a new board shape during a card game is drawn at once, with the play area beside it', before[0] and not after[0] and after[1] != before[1] and not pg.errors, f'the play area is on the board: before {before[0]}, after {after[0]}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('the starter is shown, then put away'):
+            ann, bob = cards('8S 7H KS JD 2C 3D'), cards('7S 9H KH 5C QC 9S')
+            pg = self.page(game(2, cards=True), decks=[stacked(ann + bob, cards('6D'))])
+            pg.click('[data-cg="deal:0"]')
+            for seat, pair in ((0, '2C 3D'), (1, 'QC 9S')):
+                for x in pair.split():
+                    pg.dblclick(f'[data-card="{seat}:{card(x)}"]')
+                pg.click(f'[data-cg="send:{seat}"]')
+            pg.click('#seat1 [data-cg="cut"]')
+            shown = lambda: pg.evaluate("!!document.querySelector('#cgMid .start')")
+            first = shown()
+            pg.dblclick(f'[data-card="1:{card("7S")}"]')
+            pg.wait_for_timeout(60)
+            gone = not shown() and '6♦' not in pg.inner_text('#app')
+            pg.click('[data-cg="tools"]')
+            pg.click('[data-cg="starter"]')
+            back = shown()
+            pg.dblclick(f'[data-card="0:{card("8S")}"]')
+            pg.wait_for_timeout(60)
+            news = [pg.inner_text(f'#seat{i} .nws') for i in (0, 1)]
+            self.ok('the starter is shown large when it is turned, put away with the first card, and can be called back', first and gone and back and not shown(), f'shown at first {first}, put away {gone}, called back {back}, put away again {not shown()}')
+            self.ok('the news says what was played, the count, and what it scored, to each player in their own words',
+                    'You played 8♠. Count 7 + 8 = 15' in news[0] and 'Fifteen: +2 for you. Score 0 + 2 = 2' in news[0] and 'Ann played 8♠' in news[1] and 'for Ann' in news[1] and not pg.errors, f'{news}; errors {pg.errors}')
+            pg.context.close()
+
     def cards(self):
         self.deals()
+        self.layouts()
+        self.turns()
+        self.fingers()
         # One hand for two players with the deck stacked, so every point is known. Ann (seat 0) deals, Bob plays first.
         ann, bob = cards('8S 7H KS JD 2C 3D'), cards('7S 9H KH 5C QC 9S')
         second = stacked(cards('AS 2S 3S 4S 6S 10S') + cards('AH 2H 3H 4H 6H 10H'), cards('JC'))      # the next deal ends with a Jack as the starter
         deck = stacked(ann + bob, cards('6D'))
         with self.part('digital cards: playing a hand'):
-            pg = self.page(game(2, cards=True), still=False, decks=[deck, second])
+            pg = self.page(game(2, cards=True, cside=True), still=False, decks=[deck, second])
             ss = lambda: [int(pg.inner_text('#ss0')), int(pg.inner_text('#ss1'))]
             said = lambda: pg.inner_text('#cgMid .cmf span')
             play = lambda seat, c: pg.dblclick(f'[data-card="{seat}:{card(c)}"]')
+            pg.click('[data-cg="choose"]')
             pg.click('[data-cg="deal:0"]')
             _, s = self.kept(pg)
             self.ok('the stacked deck is dealt as stacked: the check controls the cards, the app still does its own shuffle and deal',
                     sorted(s['cg']['hands'][0]) == sorted(ann) and sorted(s['cg']['hands'][1]) == sorted(bob), f"hands {s['cg']['hands']}")
-            for seat, pair in ((0, '2C 3D'), (1, 'QC 9S')):
+            for seat, pair in ((1, 'QC 9S'), (0, '2C 3D')):
                 for c in pair.split():
                     play(seat, c)
                 pg.click(f'[data-cg="send:{seat}"]')
@@ -778,7 +1952,7 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             out, _ = self.all_cards(s['cg'])
             self.ok('after the crib and the cut it is still one deck: 4 cards each, 4 in the crib, one starter',
                     sorted(out) == list(range(52)) and [len(h) for h in s['cg']['hands']] == [4, 4] and sorted(s['cg']['crib']) == sorted(cards('2C 3D QC 9S')) and s['cg']['st'] == card('6D')
-                    and ss() == [0, 0] and 'Bob plays first' in said(), f"cards {len(set(out))}, crib {s['cg']['crib']}, starter {s['cg']['st']}, scores {ss()}, message {said()!r}")
+                    and ss() == [0, 0] and 'Bob: double tap a card' in said(), f"cards {len(set(out))}, crib {s['cg']['crib']}, starter {s['cg']['st']}, scores {ss()}, message {said()!r}")
 
             # pegging. Each line: who plays what, the count shown after it, the scores [Ann, Bob], the check it proves and the words the app says
             rows = [(1, '7S', 7, [0, 0], '', ()),
@@ -820,7 +1994,7 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             self.ok('pegging: a card that scores nothing adds nothing', not quiet, quiet)
 
             # Ann holds a Jack and the count is 25: she cannot play, so she says go
-            cannot = pg.evaluate("document.querySelector('[data-cg=\"go:0\"]').disabled")
+            cannot = pg.evaluate("!document.querySelector('#seat0 [data-cg=\"go:0\"]')")
             play(0, 'JD')
             refused = (ss(), self.kept(pg)[1]['cg']['cnt'], said())
             self.ok('pegging: a card that would pass 31 is refused', refused[0] == [9, 3] and refused[1] == 25 and 'would pass 31' in refused[2], f'scores, count, message: {refused}')
@@ -846,21 +2020,21 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
 
             start = (counted(), mid(), self.kept(pg)[1]['cself'])
             self.ok('digital cards start as "you count, app checks", and the app shows no count of its own before the player gives one',
-                    start[2] is True and not start[0] and 'Count it out loud' in start[1], f'you count: {start[2]}; a count is showing: {start[0]}; the middle says {start[1]!r}')
+                    start[2] is True and not start[0] and 'Counting: Bob' in start[1], f'you count: {start[2]}; a count is showing: {start[0]}; the middle says {start[1]!r}')
             claim(1, 5)                                        # Bob says 5; he has 7
-            told = (counted(), mid(), pg.inner_text('#seat0'), ss(), pg.evaluate("!!document.querySelector('[data-cg=take]')"))
+            told = (counted(), mid(), pg.inner_text('#seat0 .sa'), ss(), pg.evaluate("!!document.querySelector('[data-cg=take]')"))
             self.ok('in "you count, app checks" the claim shows first: everyone sees "Bob says 5", and the app\'s count is still hidden',
-                    not told[0] and 'Bob says 5' in told[1] and '= 5?' in told[2] and 'Muggins' in told[2] and told[3] == [10, 4] and not told[4],
-                    f"the app's count is showing: {told[0]}; the middle says {told[1]!r}; Ann's seat says {told[2]!r}; scores {told[3]}; a Take button: {told[4]}")
-            pg.click('[data-cg="chk"]')
+                    not told[0] and 'Bob says 5' in told[1] and 'Agree' in told[2] and 'Muggins' in told[2] and told[3] == [10, 4] and not told[4],
+                    f"the app's count is showing: {told[0]}; the middle says {told[1]!r}; the buttons say {told[2]!r}; scores {told[3]}; a Take button: {told[4]}")
+            pg.click('[data-cg^="agree"]')
             pg.wait_for_timeout(60)
             opened = (counted(), mid())
             pg.click('[data-cg="take"]')
-            self.ok('"Check it" then shows the app\'s count with its reasons, and a hand counted short still gets its full points',
-                    opened[0] and 'Total 7' in opened[1] and 'you said 5' in opened[1] and 'The app finds 7' in opened[1] and ss() == [10, 11], f'the middle says {opened[1]!r}; scores {ss()}, expected [10, 11]')
+            self.ok('"Agree" then shows the app\'s count with its reasons, and a hand counted short still gets its full points',
+                    opened[0] and 'Bob’s hand: 7' in opened[1] and 'Missed 2: it is 7' in opened[1] and 'The app finds 7' in opened[1] and ss() == [10, 11], f'the middle says {opened[1]!r}; scores {ss()}, expected [10, 11]')
             claim(0, 8)                                        # Ann says 8; she has 6
             hidden = counted()
-            pg.click('[data-cg="chk"]')
+            pg.click('[data-cg^="agree"]')
             pg.wait_for_timeout(60)
             over = mid()
             pg.click('[data-cg="take"]')
@@ -871,15 +2045,14 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             pg.wait_for_timeout(60)
             mug = (mid(), ss())
             pg.click('[data-cg="take"]')
-            self.ok('muggins: the points a player missed go to the one who called it', not hidden and 'Muggins! Ann missed 2, so Bob takes 2' in mug[0] and mug[1] == [16, 13] and ss() == [18, 13],
-                    f'hidden first: {not hidden}; the middle says {mug[0]!r}; scores {mug[1]} then {ss()}, expected [16, 13] then [18, 13]')
+            self.ok('muggins: the points a player missed go to the one who called it', not hidden and 'Muggins! Ann missed 2, so Bob takes 2' in mug[0] and mug[1] == [18, 13] and ss() == [18, 13],
+                    f'hidden first: {not hidden}; the middle says {mug[0]!r}; scores {mug[1]} then {ss()}, expected [18, 13] both times')
             _, s = self.kept(pg)
             kinds = [(e['p'], e['n'], e.get('k', '')) for e in s['log'] if 'p' in e]
             self.ok('every point of the hand is kept in order, with where it came from',
                     kinds == [(0, 2, 'play'), (1, 3, 'play'), (0, 5, 'play'), (0, 2, 'play'), (1, 1, 'play'), (0, 1, 'play'), (1, 7, 'hands'), (0, 6, 'hands'), (1, 2, ''), (0, 2, 'crib')], kinds)
 
             # the next hand: Bob deals, and the starter is a Jack
-            pg.click('[data-cg="next"]')
             for seat, pair in ((0, 'AS 2S'), (1, 'AH 2H')):
                 for c in pair.split():
                     play(seat, c)
@@ -888,9 +2061,10 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             self.ok('a Jack turned as the starter gives the dealer 2', ss() == [18, 15] and '2 for Bob' in said() and not pg.errors, f'scores {ss()}, expected [18, 15]; the app said {said()!r}; errors {pg.errors}')
             pg.context.close()
         with self.part('"App counts for you" shows the count straight away'):
-            pg = self.page(game(2, cards=True, cself=False), decks=[deck])
+            pg = self.page(game(2, cards=True, cself=False, cside=True), decks=[deck])
+            pg.click('[data-cg="choose"]')
             pg.click('[data-cg="deal:0"]')
-            for seat, pair in ((0, '2C 3D'), (1, 'QC 9S')):
+            for seat, pair in ((1, 'QC 9S'), (0, '2C 3D')):
                 for c in pair.split():
                     pg.dblclick(f'[data-card="{seat}:{card(c)}"]')
                 pg.click(f'[data-cg="send:{seat}"]')
@@ -900,7 +2074,7 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
             pg.click('[data-cg="go:0"]')
             pg.dblclick(f'[data-card="0:{card("JD")}"]')
             text = pg.inner_text('#cgMid')
-            self.ok('"App counts for you" shows the count straight away, with a Take button', 'Total 7' in text and pg.inner_text('[data-cg="take"]') == 'Take 7' and not pg.errors, f'the middle says {text!r}; errors {pg.errors}')
+            self.ok('"App counts for you" shows the count straight away, with a Take button', 'Bob’s hand: 7' in text and pg.inner_text('[data-cg="take"]') == 'Take 7' and not pg.errors, f'the middle says {text!r}; errors {pg.errors}')
             pg.context.close()
         with self.part('turning digital cards on in the Menu picks "you count, app checks"'):
             pg = self.page(game(2, cself=False))
@@ -922,18 +2096,21 @@ for(let i=1;i<=120;i++){tap(0,1);if(i%%5===0)tap(1,5);out.push(read().pegs)}tap(
                      'st': 40, 'sel': each(lambda i: []), 'sent': each(lambda i: True), 'seq': [], 'cnt': 0, 'turn': -1, 'pass': each(lambda i: False), 'last': 0, 'rs': True, 'msg': ''}
             for turn in range(n + 1):                             # each hand, starting left of the dealer, then the dealer's crib
                 who = NAMES[(1 + turn) % n] if turn < n else NAMES[0]
-                pg = self.page(game(n, cards=True, log=[{'s': 1}] * (4 + turn), cg={**table, 'ci': turn}), (844, 390))
+                pg = self.page(game(n, cards=True, cside=True, log=[{'s': 1}] * (4 + turn), cg={**table, 'ci': turn}), (844, 390))
                 try:
                     pg.click('[data-cg^="pad:"]')
                     pg.click('#cgPad [data-k="7"]')
                     pg.click('#cgPad [data-k="ok"]')
-                    panel, line = pg.inner_text('#cgMid .cl'), pg.inner_text('#cgMid .cmf').split('\n')[0]
+                    panel = pg.inner_text('#cgMid .cl')
+                    while pg.locator('[data-cg^="agree"]').count():     # everyone who can call muggins
+                        pg.click('[data-cg^="agree"]')
+                    line = pg.inner_text('#cgMid h3')
                 except Exception as e:                            # no button to count with, or no claim to read
                     panel, line = '', str(e).split('\n')[0]
-                if panel != f'{who} says 7' or not line.startswith(f'{who} says 7.'):
-                    wrong.append(f'{who} claims 7: the panel says "{panel}", the line under it says "{line}"')
+                if panel != f'{who} says 7' or not line.startswith(f'{who}’s {"hand" if turn < n else "crib"}'):
+                    wrong.append(f'{who} claims 7: the panel says "{panel}", after Agree it says "{line}"')
                 pg.context.close()
-            self.ok(f'{n} players: a claimed count carries the name of the player who made it, in the panel and in the line under it', not wrong, wrong)
+            self.ok(f'{n} players: a claimed count carries the name of the player who made it, before and after it is checked', not wrong, wrong)
 
     def update(self):
         """"Check for update" with a newer page on the site, with this same page, and with no connection."""
@@ -973,22 +2150,31 @@ def files(failed):
         built = subprocess.run([sys.executable, 'build.py', '--check'], cwd=ROOT, capture_output=True, text=True)
         ok('the published page matches src/', built.returncode == 0, (built.stderr or built.stdout).strip()[-300:])
         n = 3
-        # every row of the theme table must find what it points at: its drawing, its pictures, its pacer
+        # every row of the theme table must find what it points at: its scene, the pieces in it, its pacer
         read = lambda name: open(os.path.join(ROOT, 'src', name), encoding='utf-8').read()
         themes, lost = read('3-tables/themes.js'), []
-        rows = re.findall(r'^  (\w+): \{\n(.*?)^  \},?$', themes, re.S | re.M)
-        drawings = set(re.findall(r'^  (\w+)\(\{\s*width,\s*height', read('5-parts/backdrops.js'), re.M))
+        names = set(re.findall(r'^  (\w+): \{$', themes, re.M))
+        table = lambda name, file, ending=r'\n\};': re.search(r'const ' + name + r' = \{\n(.*?)' + ending, read(file), re.S).group(1)
+        scenes = {m[1]: m[0] for m in re.finditer(r'^  (\w+): \{.*?(?=^  \w+: \{|\Z)', table('SCENES', '5-parts/scenes.js'), re.S | re.M)}
+        drawn = read('5-parts/scene-pieces.js') + read('5-parts/scenes.js')
+        pieces = set(re.findall(r"(?:stands|floats)\(\s*'([\w-]+)'", drawn))
+        for group, standing in re.findall(r"fromTable\(\s*'([^']+)',\s*(\w+)", drawn):
+            pieces |= {('' if standing == 'true' else '~') + x for x in group.split()}
+        pieces |= {'in-heart', 'in-spade', 'in-diamond', 'in-club'}
         pictures = set(re.findall(r'^  (\w+):', read('3-tables/pictures.js'), re.M))
         pacers = set(re.findall(r'^  (\w+): \{', read('3-tables/pacers.js'), re.M))
-        for theme, row in rows:
-            if theme not in drawings:
-                lost.append(f'{theme} has no drawing in 5-parts/backdrops.js')
-            named = re.findall(r"'(\w+)'", ' '.join(re.findall(r'\b(?:centrePictures|oneOfAKind|onGround|inSky): \[(.*?)\]', row, re.S))) + re.findall(r"middle: '(\w+)'", row)
-            lost += [f'{theme} names the picture {x}, which is not in pictures.js' for x in sorted(set(named) - pictures)]
-            lost += [f'{theme} names the pacer {x}, which is not in pacers.js' for x in re.findall(r"pacer: '(\w+)'", row) if x not in pacers]
-        lost += [f'the drawing {d} belongs to no theme' for d in sorted(drawings - {t for t, _ in rows})]
-        ok(f'every theme has its backdrop drawing, and every picture and pacer a theme names exists ({len(rows)} themes, {len(pictures)} pictures)',
-           not lost and len(rows) >= 20, lost[:5])
+        lost += [f'{theme} has no scene in 5-parts/scenes.js' for theme in sorted(names - set(scenes))]
+        lost += [f'the scene {x} belongs to no theme' for x in sorted(set(scenes) - names)]
+        for theme, scene in scenes.items():
+            cast = re.findall(r"hero: '([^']+)'", scene) + re.findall(r"'([^']+)'", ' '.join(re.findall(r'(?:sides|covered|air): \[(.*?)\]', scene, re.S)))
+            lost += [f'{theme} names the piece {x}, which is not in scene-pieces.js' for x in sorted(set(cast) - pieces)]
+        used = set(re.findall(r"placePicture\('(\w+)'", drawn)) | set(re.findall(r'PICTURES\.(\w+)', drawn)) | {x for g, _ in re.findall(r"fromTable\(\s*'([^']+)',\s*(\w+)", drawn) for x in g.split()}
+        lost += [f'a piece uses the picture {x}, which is not in pictures.js' for x in sorted(used - pictures)] + [f'nothing uses the picture {x}' for x in sorted(pictures - used)]
+        lost += [f'a theme names the pacer {x}, which is not in pacers.js' for x in re.findall(r"pacer: '(\w+)'", themes) if x not in pacers]
+        edged = set(re.findall(r'^  (\w+): \{', table('EDGINGS', '5-parts/edging.js'), re.M))
+        lost += [f'the edging {x} belongs to no theme' for x in sorted(edged - names)]
+        ok(f'every theme has its scene, and every piece, picture and pacer it names exists ({len(names)} themes, {len(pieces)} pieces, {len(pictures)} pictures)',
+           not lost and len(names) >= 25 and set(scenes) == names, lost[:5])
         n = 4
     # "Check for update" on a phone fetches this page and looks for the version written exactly like this. A phone that
     # cannot find it says it has the latest version, for good
@@ -1007,7 +2193,7 @@ def files(failed):
     return n
 
 
-GROUPS = ['opens', 'buttons', 'counter', 'undo', 'game', 'reopen', 'saves', 'boards', 'cards', 'files']
+GROUPS = ['opens', 'buttons', 'counter', 'undo', 'game', 'reopen', 'saves', 'menu', 'boards', 'cards', 'files']
 
 
 def main():
@@ -1033,7 +2219,7 @@ def main():
             browser = p.chromium.launch(proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
             c = Checks(browser, f'http://127.0.0.1:{port}/index.html')
             for group, check in (('opens', c.opens), ('buttons', c.buttons), ('counter', c.counter), ('undo', c.undo), ('game', c.games),
-                                 ('reopen', c.reopen), ('saves', c.saves), ('boards', c.boards), ('cards', c.cards), ('cards', c.claims)):
+                                 ('reopen', c.reopen), ('saves', c.saves), ('menu', c.menu), ('boards', c.boards), ('cards', c.cards), ('cards', c.claims)):
                 if group in run:
                     check()
             if 'files' in run:

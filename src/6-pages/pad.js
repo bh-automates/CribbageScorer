@@ -5,7 +5,7 @@ let padSide = 0; // who gets the points
 let typedDigits = '';
 
 const openPad = side => {
-  if (gameNow().won >= 0) return openWinSheet(false);
+  if (gameIsOver()) return;
   padSide = side;
   $('more').className = 'c' + side;
   typedDigits = '';

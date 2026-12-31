@@ -17,7 +17,7 @@ const drawMenuBoard = () => {
       `<path d="M${from} ${y}H${to}" stroke="var(--${colour})" stroke-width="${width}" stroke-linecap="round"/>`;
     const holes = Array.from(
       { length: 25 },
-      (_, index) => `<circle cx="${holeAt(index)}" cy="${y}" r="2.6" fill="var(--hole)"/>`
+      (_, index) => `<circle cx="${holeAt(index)}" cy="${y}" r="2.6" fill="var(--hole)" stroke="var(--rim)"/>`
     );
     const pegColours = `fill="var(--p${side})" stroke="var(--s${side})" stroke-width="2"`;
     return (
@@ -25,11 +25,55 @@ const drawMenuBoard = () => {
       line(14, 326, 'lane', 15) +
       line(14, peg, 'p' + side, 15) +
       holes.join('') +
-      `<g transform="translate(${peg} ${y})">${pegShape(side, shapesOn() ? 7.5 : 8, pegColours)}</g>`
+      `<g transform="translate(${peg} ${y})">${themePegsOn() && !theme().monsterPegs ? themePeg(side, 9) : pegShape(side, shapesOn() ? 7.5 : 8, pegColours)}</g>`
     );
   };
   $('peek').setAttribute('viewBox', `0 0 340 ${16 + sides.length * 18}`);
   $('peek').innerHTML = sides.map(row).join('');
+};
+
+// ---- the tabs ----
+// The pages lie side by side and scroll sideways, so a swipe turns them, and a tap on a tab scrolls there
+let menuPage = 'players'; // the page in view
+const markMenuTab = () =>
+  document
+    .querySelectorAll('#mtabs [data-tab]')
+    .forEach(tab => tab.setAttribute('aria-selected', tab.dataset.tab === menuPage));
+const showMenuPage = (name, atOnce) => {
+  menuPage = name;
+  markMenuTab();
+  $('mpages').scrollTo({
+    left: $('page-' + name).offsetLeft - $('mpages').offsetLeft,
+    behavior: atOnce || effectsOff() ? 'instant' : 'smooth'
+  });
+};
+
+// circles, shapes or theme pegs, each drawn as it will look for the first two sides
+const drawPegChoices = () => {
+  const plain = side => `fill="var(--p${side})" stroke="var(--s${side})" stroke-width="2.5"`;
+  const shapes = [
+    ['round', 'Circles', side => `<circle r="13" ${plain(side)}/>`],
+    [
+      'shapes',
+      'Shapes',
+      side =>
+        side
+          ? `<rect x="-12" y="-12" width="24" height="24" rx="2.5" ${plain(side)}/>`
+          : `<circle r="13" ${plain(side)}/>`
+    ],
+    ['theme', 'Theme pegs', side => (theme().monsterPegs ? monsterPeg(side, 13) : themePeg(side, 13))]
+  ];
+  const chosen = themePegsOn() ? 'theme' : shapesOn() ? 'shapes' : 'round';
+  $('pegSeg').innerHTML = shapes
+    .map(
+      ([id, name, draw]) =>
+        `<button data-pegs="${id}" aria-pressed="${id === chosen}"${id === 'theme' && !sceneryOn() ? ' disabled' : ''}>` +
+        `<svg style="width:64px" viewBox="-36 -20 72 40" aria-hidden="true"><g transform="translate(-17 0)">${draw(0)}</g><g transform="translate(17 0)">${draw(1)}</g></svg>${name}</button>`
+    )
+    .join('');
+  $('pegN').textContent = !sceneryOn()
+    ? 'Theme pegs need the theme’s scenery: Background, under Theme.'
+    : 'Shapes also tell the players apart without color.';
 };
 
 // open the Menu with every switch as it is set. player: go straight to this player's name
@@ -45,14 +89,68 @@ const openMenu = player => {
   $('dcs').checked = !!S.cself;
   $('dcv').checked = !!S.cside;
   $('dcm').checked = S.cmug !== false;
+  $('dcw').checked = mugginsCanWin();
+  $('news').checked = S.news !== false;
+  $('solid').checked = solidPanels();
+  $('edging').checked = S.edging !== false;
   drawMenuChoices();
   $('menu').showModal();
-  $('menu').scrollTop = 0;
+  // a player's name goes straight to their name. Otherwise the Menu opens where it was left
+  showMenuPage(player === undefined ? menuPage : 'players', true);
   if (player === undefined) $('menu').querySelector('[data-x]').focus();
   else {
-    $('n' + player).focus();
+    $('n' + player).focus({ preventScroll: true });
     $('n' + player).select();
   }
+};
+
+// Who sits where, seen from above, with arrows from each player to the next
+const drawSeatPicture = () => {
+  const around = !sideBySide();
+  const places = !around
+    ? [...Array(S.n).keys()].map(seat => [100 + (seat - (S.n - 1) / 2) * 44, 62])
+    : {
+        2: [
+          [100, 82],
+          [100, 18]
+        ],
+        3: [
+          [100, 82],
+          [48, 50],
+          [100, 18]
+        ],
+        4: [
+          [100, 82],
+          [48, 50],
+          [100, 18],
+          [152, 50]
+        ]
+      }[S.n].map(([x, y]) => [goesRight() ? 200 - x : x, y]);
+  const seat = ([x, y], index) =>
+    `<circle cx="${x}" cy="${y}" r="13" fill="var(--p${sideOf(index)})" stroke="var(--on)" stroke-width="1.5"/>` +
+    `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--t${sideOf(index)})">${safeText(playerName(index)[0])}</text>`;
+  // an arrow from each player to the next, bending round the outside of the table
+  const arrow = ([x1, y1], index) => {
+    const [x2, y2] = places[(index + 1) % places.length];
+    if (!around && index === places.length - 1) return '';
+    const [middleX, middleY] = [(x1 + x2) / 2, (y1 + y2) / 2];
+    const isOpposite = Math.hypot(middleX - 100, middleY - 50) < 5;
+    // across the table with three players: round by the empty side
+    const bendX = !around ? middleX : isOpposite ? (goesRight() ? 20 : 180) : 100 + (middleX - 100) * 2;
+    const bendY = !around ? middleY : 50 + (middleY - 50) * 2;
+    const towards = (x, y, gap) => {
+      const length = Math.hypot(bendX - x, bendY - y) || 1;
+      return `${(x + ((bendX - x) / length) * gap).toFixed(1)} ${(y + ((bendY - y) / length) * gap).toFixed(1)}`;
+    };
+    return `<path d="M${towards(x1, y1, 17)}Q${bendX} ${bendY} ${towards(x2, y2, 20)}" marker-end="url(#seatTip)"/>`;
+  };
+  const table = around
+    ? '<rect x="72" y="34" width="56" height="32" rx="8"/>'
+    : '<rect x="55" y="8" width="90" height="32" rx="8"/>';
+  $('seatPic').innerHTML =
+    '<defs><marker id="seatTip" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--on)"/></marker></defs>' +
+    `<g fill="none" stroke="var(--on)" stroke-opacity=".45">${table}</g>` +
+    `<g fill="none" stroke="var(--on)" stroke-width="2">${S.n === 2 ? '' : places.map(arrow).join('')}</g>${places.map(seat).join('')}`;
 };
 
 // how you play: real or digital cards, the seating, the play area, the cards' faces and who counts
@@ -69,28 +167,44 @@ const drawMenuChoices = () => {
     .querySelectorAll('#faceSeg button')
     .forEach(button => pressed(button, (button.dataset.face === 'night') === !!S.cnight));
 
-  const isLoop = boardShape() === 'loop';
-  const insideButton = $('areaSeg').querySelector('[data-area=in]');
-  insideButton.disabled = !isLoop;
-  insideButton.textContent = isLoop ? 'Inside the Loop' : 'Inside (Loop board only)';
+  // only where both places work. Everywhere else the app picks the one that does
+  $('areaBox').hidden = layoutNow().playArea.length < 2;
   document
     .querySelectorAll('#areaSeg button')
     .forEach(button => pressed(button, (button.dataset.area === 'in') === playAreaInLoop()));
-  $('areaSeg').querySelector('[data-area=side]').disabled = false;
 
   choose('seatSeg', 'seat', sideBySide() ? 'side' : 'table');
   document.querySelectorAll('#seatSeg button').forEach(button => (button.disabled = false));
   choose('cntSeg', 'cnt', S.cself ? 'self' : 'app');
 
+  $('wayBox').hidden = sideBySide() || S.n === 2;
+  choose('waySeg', 'way', wayRound());
+  drawSeatPicture();
+
   $('realBox').hidden = digital;
   $('digBox').hidden = !digital;
   $('dcmL').hidden = !S.cself; // muggins only makes sense when you count yourselves
+  $('costBox').hidden = !S.cself || S.cmug === false;
+  $('costSeg').innerHTML = Object.entries(MUGGINS_COSTS)
+    .map(([id, name]) => `<button data-cost="${id}" aria-pressed="${id === mugginsCost()}">${name}</button>`)
+    .join('');
+  $('winN').textContent = mugginsCanWin()
+    ? 'Points from muggins count like any others.'
+    : `Muggins stops at ${GOAL - 1}. The last point has to be your own.`;
+  $('costN').textContent =
+    mugginsCost() === 'name'
+      ? 'The caller says how many points were missed. Right: they take them. Wrong: they lose as many.'
+      : mugginsCost() === '0'
+        ? 'Calling muggins on a count that was right costs nothing.'
+        : `Calling muggins on a count that was right costs ${mugginsCost()}.`;
   const howYouPlay = digital
     ? 'The app deals and pegs the play.'
     : 'You play with real cards and tap in the points.';
   $('modeN').textContent = howYouPlay + (four ? ' Partners sit opposite and share a score.' : '');
-  $('exS').textContent =
-    [S.fx !== false && 'effects', S.pacer && S.n === 2 && 'pacer', skunkOn() && 'skunk']
-      .filter(Boolean)
-      .join(', ') || 'all off';
+  $('newsBox').hidden = !layoutNow().news;
+  $('faceBox').hidden = $('orderBox').hidden = !digital;
+  $('orderSeg').innerHTML = Object.entries(CARD_ORDERS)
+    .map(([id, name]) => `<button data-order="${id}" aria-pressed="${id === cardOrder()}">${name}</button>`)
+    .join('');
+  drawPegChoices();
 };

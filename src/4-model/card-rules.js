@@ -3,7 +3,9 @@
 // device, so they stay: n the players, ph the stage of the hand (crib, cut, play, count, done), hands, keep (each
 // hand's four cards, kept for the count), crib, deck, st the starter, seq the pile being played, cnt its count, turn,
 // pass (who has said go), last (who laid the last card), sent (who has filled the crib), ci (how many hands have been
-// counted), chk (a count a player has claimed: x the number, open once the app has shown its own, mug who called muggins).
+// counted), chk (a count a player has claimed: x the number, open once the app has shown its own, paid once its points are added,
+// mug who called muggins), did (card when the last move was a card) and got (what the last move scored: p the seat, n the
+// points, w what for).
 
 const cardRank = card => (card % 13) + 1; // 1 to 13, ace low
 const cardSuit = card => (card / 13) | 0; // 0 to 3, in the order of SUIT_NAMES
@@ -12,6 +14,14 @@ const cardText = card => RANKS[cardRank(card)] + '♠♥♣♦'[cardSuit(card)];
 
 // lowest rank first. The list itself is put in order
 const sortCards = cards => cards.sort((a, b) => cardRank(a) - cardRank(b) || a - b);
+// the cards in the order the players like to read them. The starter comes last, or takes its place among the others
+const inReadingOrder = (cards, starter = -1) => {
+  const order = cardOrder();
+  const withStarter = starter >= 0 && order !== 'last';
+  const sorted = sortCards(withStarter ? [...cards, starter] : [...cards]);
+  if (order === 'high') sorted.reverse();
+  return starter >= 0 && !withStarter ? [...sorted, starter] : sorted;
+};
 
 // a seat is always called by its player's name, also in a team
 const seatName = seat => playerName(seat);
@@ -39,6 +49,9 @@ const whoCounts = () => {
   return table.ci < table.n ? (dealer + 1 + table.ci) % table.n : dealer;
 };
 
+// it is this seat's turn, and none of its cards fits under 31
+const mustSayGo = seat => seat >= 0 && S.cg.turn === seat && !S.cg.rs && !canPlayACard(seat);
+
 // the hand or crib being counted. cs: its cards in order. cr: it is the crib. t: every way it scores (hand-points.js).
 // n: the total
 const handBeingCounted = () => {
@@ -49,6 +62,10 @@ const handBeingCounted = () => {
   const ways = handPoints([...cards.map(forCounting), forCounting(table.st)], isCrib);
   return { cs: cards, cr: isCrib, t: ways, n: ways.reduce((sum, way) => sum + way[0], 0) };
 };
+
+// which of the five parts of a hand this is: a name from PHASES
+const phaseNow = table =>
+  table.ph === 'count' || table.ph === 'done' ? (table.ci >= table.n ? 'last' : 'hands') : table.ph;
 
 // what the counter takes: all the app found, unless muggins was called. Then only what they claimed
 const pointsToTake = found => {

@@ -13,6 +13,10 @@ const PAD_ICON =
   [2, 7.5, 13].flatMap(y => [2, 7.5, 13].map(x => `<circle cx="${x}" cy="${y}" r="1.9"/>`)).join('') +
   '</svg>';
 
+// a little calculator: the count pad
+const COUNT_PAD_ICON =
+  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M8 6.5h8M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01"/></svg>';
+
 // full screen: going in, and coming out
 const FULL_SCREEN_ICONS = {
   full: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',

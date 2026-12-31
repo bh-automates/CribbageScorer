@@ -236,27 +236,22 @@ function drawBoard() {
       toScreen(margin - holeGap * 0.75, rowCentre(3) + halfBand)
     );
   const gapHeight = rowDepth - 2 * halfBand - 2,
-    sceneryMarkup = drawScenery(width, height, [], null, {
+    sceneryMarkup = drawScenery(width, height, null, {
       count: 3,
       size: gapHeight,
       at: (row, share) => toScreen(margin + share * (longSide - 2 * margin), topMargin + rowDepth * (row + 1))
     });
   const pegRadius = Math.max(7.5, Math.min(laneWidth * 0.64, 15));
-  const pegMarkup = (track, i) =>
-    sceneryOn() && theme().monsterPegs && !(track === 2 && pacerOn())
-      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
-      : track === 2 && pacerOn()
-        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pacerToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
-        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${pegShape(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
   $('svg')?.remove();
   box.insertAdjacentHTML(
     'afterbegin',
     `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${sceneryMarkup}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${trackPaths.map((pathText, track) => `<path d="${pathText}" stroke="var(--edge)" stroke-width="${laneWidth + 2.5}"/><path id="l${track}" d="${pathText}" stroke="var(--lane)" stroke-width="${laneWidth}"/>`).join('')}${trackPaths.map((pathText, track) => `<path id="t${track}" d="${pathText}" stroke="var(--p${track})" stroke-width="${laneWidth}"/>`).join('')}</g>
   <circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(laneWidth * 0.62, 9) - 1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(holeRadius * 1.4, 3)}" fill="var(--lane)"/>
-  <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
-  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
+  <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)" stroke="var(--rim)" stroke-width="1.1"/>
+  ${labels}${tracks.map(track => pegMarkup(track, 0, pegRadius) + pegMarkup(track, 1, pegRadius)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
+  dressBoard(trackPaths, laneWidth);
   // a score's place along each track's drawn line. The straights are known; the turns are measured from the line itself
   const placeOf = tracks.map(track => {
     const pathLength = $('l' + track).getTotalLength(),
@@ -302,7 +297,6 @@ function drawLoopOrHill(box, width, height) {
   boardIsWide = width > height * (boardIsWide === null ? 1.15 : boardIsWide ? 0.92 : 1.35);
   let centreLine,
     halfSpacing,
-    centreSpots = [],
     distanceText = null,
     alongOf = null,
     hillHoleGap = 0,
@@ -316,7 +310,7 @@ function drawLoopOrHill(box, width, height) {
     );
     const laneWidth = halfSpacing * 1.6,
       halfBand = (trackCount - 1) * halfSpacing + laneWidth / 2,
-      edgePad = halfBand + 5,
+      edgePad = halfBand + 12, // room for the tops of the theme pegs on the outside track
       cornerRadius = Math.max(halfBand + laneWidth, Math.min(width, height) * 0.2);
     centreLine = measuredLine(
       loopCentreLine(
@@ -331,29 +325,9 @@ function drawLoopOrHill(box, width, height) {
     const innerX = edgePad + halfBand + 24,
       innerY = edgePad + halfBand + 20,
       innerWidth = width - 2 * innerX,
-      innerHeight = height - 2 * innerY,
-      showsDistance = sceneryOn() && theme().showsDistance,
-      crowdedSky = sceneryOn() && (theme().place.inSky || []).length > 1,
-      spotSize = Math.max(
-        0,
-        Math.min(innerHeight * (showsDistance ? 0.6 : crowdedSky ? 0.56 : 0.7), innerWidth * 0.3)
-      ),
-      centreY = height / 2 - (showsDistance ? 9 : 0);
-    const ground = sceneryOn() && groundLine(),
-      footY = ground
-        ? Math.min(
-            innerY + innerHeight + 6,
-            Math.max(centreY + spotSize * 0.48, ground * height + spotSize * 0.12)
-          )
-        : centreY + spotSize * 0.48;
-    centreSpots = [
-      { x: width / 2, y: footY - spotSize * 0.48, size: spotSize },
-      { x: width / 2 - innerWidth * 0.33, y: footY - spotSize * 0.31, size: spotSize * 0.62 },
-      { x: width / 2 + innerWidth * 0.33, y: footY - spotSize * 0.31, size: spotSize * 0.62 }
-    ];
+      innerHeight = height - 2 * innerY;
     distanceText = { x: width / 2, y: (innerY + innerHeight - 1).toFixed(0) };
     inner = { x0: innerX, y0: innerY, x1: width - innerX, y1: height - innerY };
-    if (spreadOnLoop()) centreSpots = [];
   } else {
     const fitSpacing = gapSpace =>
       Math.max(3.2, Math.min((gapSpace * 0.3) / (trackCount - 1 + 0.8), trackCount === 3 ? 10 : 13));
@@ -460,8 +434,22 @@ function drawLoopOrHill(box, width, height) {
     labels += labelText(
       alongOf(score),
       score,
-      holeGap < 7 || (shape === 'hill' && trackCount === 3) ? 11 : 0
+      holeGap < 6 ? 9.5 : holeGap < 7 || (shape === 'hill' && trackCount === 3) ? 11 : 0
     );
+  // a word that stands between two numbers along the top or bottom of the board goes in the middle of the free space, set
+  // smaller where that is tight. Where it would be too small to read it is left out: the line across the track says enough
+  const wordBetween = (score, text) => {
+    const edges = [score - 1, score + 9].map(number => {
+      let spot = labelSpot(alongOf(number), 10);
+      if (spot.anchor !== 'middle') spot = labelSpot(alongOf(number), 5);
+      const half = 10; // of a number of two figures, with a little air
+      return { x: spot.point[0] + { start: half, middle: 0, end: -half }[spot.anchor], y: spot.point[1] };
+    });
+    const [left, right] = edges.map(edge => edge.x).sort((a, b) => a - b);
+    const size = Math.min(11, (right - left - 24) / (text.length * 0.52));
+    if (size < 8) return '';
+    return `<text x="${((left + right) / 2).toFixed(1)}" y="${(labelSpot(alongOf(score) + holeGap * 3, 10).point[1] + 4.5).toFixed(1)}" text-anchor="middle" style="font-size:${size.toFixed(1)}px">${text}</text>`;
+  };
   const skunkLine = (score, text) => {
     const along = alongOf(score) - holeGap * (shape === 'hill' ? 0.62 : 0.85),
       nearEnd = centreLine.pointAt(along, halfBand + 3),
@@ -470,12 +458,11 @@ function drawLoopOrHill(box, width, height) {
       `<path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="var(--bg)" stroke-width="6"/><path d="M${fixed(nearEnd)}L${fixed(farEnd)}" stroke="var(--on)" stroke-width="3.4"/><path d="M${fixed(centreLine.pointAt(along, halfBand))}L${fixed(centreLine.pointAt(along, -halfBand))}" stroke="var(--cut)" stroke-width="3.4"/>` +
       (holeGap < 6.5
         ? ''
-        : labelText(
-            alongOf(score) +
-              holeGap * (labelSpot(alongOf(score) + holeGap * 1.4, 5).anchor === 'middle' ? 3.9 : 1.4),
-            text,
-            11
-          ))
+        : labelSpot(alongOf(score) + holeGap * 1.4, 5).anchor !== 'middle'
+          ? labelText(alongOf(score) + holeGap * 1.4, text, 11)
+          : shape === 'loop'
+            ? wordBetween(score, text)
+            : labelText(alongOf(score) + holeGap * 3.9, text, 11))
     );
   };
   labels += skunkLine(61, 'double skunk') + skunkLine(91, 'skunk');
@@ -484,20 +471,14 @@ function drawLoopOrHill(box, width, height) {
     centreLine.pointAt(alongOf(120) + holeGap * 0.75, halfBand),
     centreLine.pointAt(alongOf(120) + holeGap * 0.75, -halfBand)
   );
-  const pegMarkup = (track, i) =>
-    sceneryOn() && theme().monsterPegs && !(track === 2 && pacerOn())
-      ? `<g id="g${track}${i}"><rect x="${-pegRadius + 1.5}" y="${-pegRadius + 2.5}" width="${pegRadius * 2}" height="${pegRadius * 2}" rx="3" fill="#0006"/>${monsterPeg(track, pegRadius)}<text id="x${track}${i}" style="display:none"></text></g>`
-      : track === 2 && pacerOn()
-        ? `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 2.5}" fill="#0006"/>${pacerToken(pegRadius + 1)}<text id="x${track}${i}"></text></g>`
-        : `<g id="g${track}${i}"><circle cx="1.5" cy="2.5" r="${pegRadius + 1.5}" fill="#0006"/>${pegShape(track, pegRadius, `fill="var(--p${track})" stroke="var(--s${track})" stroke-width="2.5"`)}${shapesOn() ? '' : `<circle r="${pegRadius + 1.6}" fill="none" stroke="#12161c" stroke-width="1"/>`}<text id="x${track}${i}" y="${pegRadius * (shapesOn() && track === 2 ? 0.62 : 0.4)}" text-anchor="middle" style="font-size:${pegRadius * 1.2}px;font-weight:700;fill:var(--t${track})"></text></g>`;
   $('svg')?.remove();
   box.insertAdjacentHTML(
     'afterbegin',
-    `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${drawScenery(width, height, centreSpots, distanceText, gaps, inner)}
+    `<svg viewBox="0 0 ${width} ${height}" role="img" id="svg">${drawScenery(width, height, distanceText, gaps, inner)}
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">${trackLines.map((line, track) => `<path d="${line.path}" stroke="var(--edge)" stroke-width="${laneWidth + 2.5}"/><path id="l${track}" d="${line.path}" stroke="var(--lane)" stroke-width="${laneWidth}"/>`).join('')}${trackLines.map((line, track) => `<path id="t${track}" d="${line.path}" stroke="var(--p${track})" stroke-width="${laneWidth}"/>`).join('')}</g>
   <circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(laneWidth * 0.62, 9) - 1}" fill="var(--hole)" stroke="var(--on)" stroke-width="2"/><circle cx="${finish[0]}" cy="${finish[1]}" r="${Math.max(holeRadius * 1.4, 3)}" fill="var(--lane)"/>
-  <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)"/>
-  ${labels}${tracks.map(track => pegMarkup(track, 0) + pegMarkup(track, 1)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
+  <path id="holes" d="${holes.map(hole => `M${(hole[0] - holeRadius).toFixed(2)} ${hole[1].toFixed(2)}a${holeRadius} ${holeRadius} 0 1 0 ${2 * holeRadius} 0a${holeRadius} ${holeRadius} 0 1 0 ${-2 * holeRadius} 0`).join('')}" fill="var(--hole)" stroke="var(--rim)" stroke-width="1.1"/>
+  ${labels}${tracks.map(track => pegMarkup(track, 0, pegRadius) + pegMarkup(track, 1, pegRadius)).join('')}${pacerOn() ? PACER_SCORE_TAG : ''}</svg>`
   );
   const placeOf = trackLines.map(line => score => {
     if (score >= GOAL) return line.lengthTo[pieces];
@@ -505,6 +486,10 @@ function drawLoopOrHill(box, width, height) {
       i = Math.floor(along);
     return line.lengthTo[i] + (line.lengthTo[Math.min(pieces, i + 1)] - line.lengthTo[i]) * (along - i);
   });
+  dressBoard(
+    trackLines.map(line => line.path),
+    laneWidth
+  );
   drawnBoard = { placeOf, tracks: trackCount, pegRadius, width, height, inner };
   // for the checks: how far each track's place for a score is from that score's hole. It should be next to nothing
   box.geo = score =>
@@ -531,6 +516,14 @@ function paintPegs(now) {
         'transform',
         `translate(${point.x} ${point.y}) scale(${(peg === front ? 1 : 0.5) * (pegLift[track + '' + peg] || 1)})`
       );
+      // a peg that points where it is going: from just behind it to just ahead
+      const turns = $('g' + track + peg).querySelector('.turns');
+      if (turns) {
+        const behind = line.getPointAtLength(shownPegPlaces[track][peg] - 3),
+          ahead = line.getPointAtLength(shownPegPlaces[track][peg] + 3);
+        const angle = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI + 90;
+        turns.setAttribute('transform', `rotate(${angle.toFixed(1)})`);
+      }
       $('g' + track + peg).classList.toggle('bk', peg !== front);
       $('x' + track + peg).textContent = peg === front && !(track === 2 && pacerOn()) ? pegLetter(track) : '';
     }
