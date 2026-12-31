@@ -165,7 +165,7 @@ def open_browser(then):
     time.sleep(1)
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
+            browser = p.chromium.launch(args=['--font-render-hinting=none'], proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
             then(check.Checks(browser, f'http://127.0.0.1:{port}/index.html'))
             browser.close()
     finally:

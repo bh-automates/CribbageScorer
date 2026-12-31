@@ -33,6 +33,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.environ.get('CHECK_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # CHECK_ROOT: check another copy of the repo
 KEY = 'cribbage-board-v1'                  # where the app keeps its data on a device
+AS_ON_A_PHONE = ['--font-render-hinting=none']       # some Linux computers, GitHub's too, round every letter up to a whole dot, which makes words up to 17% wider. No phone does
 MAX_GZIP_KB = 155                          # 28 drawn themes, their edging and pegs, and the lettering (24 KB of it)
 GOAL = 121
 
@@ -2216,7 +2217,7 @@ def main():
         time.sleep(1)
         with sync_playwright() as p:
             # no way out: a request that slips past is sent to a dead address, never to a real service
-            browser = p.chromium.launch(proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
+            browser = p.chromium.launch(args=AS_ON_A_PHONE, proxy={'server': 'http://127.0.0.1:9', 'bypass': '127.0.0.1'})
             c = Checks(browser, f'http://127.0.0.1:{port}/index.html')
             for group, check in (('opens', c.opens), ('buttons', c.buttons), ('counter', c.counter), ('undo', c.undo), ('game', c.games),
                                  ('reopen', c.reopen), ('saves', c.saves), ('menu', c.menu), ('boards', c.boards), ('cards', c.cards), ('cards', c.claims)):

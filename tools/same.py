@@ -100,7 +100,7 @@ def compare(job):
     seed, ref, old, new = job
     findings = []
     with sync_playwright() as p:
-        browser = p.chromium.launch(proxy={'server': 'http://127.0.0.1:9'})
+        browser = p.chromium.launch(args=['--font-render-hinting=none'], proxy={'server': 'http://127.0.0.1:9'})
 
         def play(html, stop=-1):
             saved, (w, h) = starting_point(random.Random(seed))
