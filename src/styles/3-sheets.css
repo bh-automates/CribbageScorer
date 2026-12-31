@@ -37,7 +37,7 @@ dialog::backdrop{background:#000a}
  #keys10{gap:6px}#keys10 button{min-height:42px}
 }
 #more{background:var(--c);color:var(--t)}#more .plain{border-color:currentColor}
-.c0{--c:var(--p0);--t:var(--t0)}.c1{--c:var(--p1);--t:var(--t1)}.c2{--c:var(--p2);--t:var(--t2)}
+.c0{--c:var(--w0);--t:var(--t0)}.c1{--c:var(--w1);--t:var(--t1)}.c2{--c:var(--w2);--t:var(--t2)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{background:none;border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg.two2{grid-template-columns:1fr 1fr}.seg.two2 button{min-height:46px;line-height:1.15;padding:4px 6px}.seg button:disabled{opacity:.4}#realBox[hidden],#digBox[hidden]{display:none}#digBox{border-left:3px solid var(--line);padding-left:10px;margin:6px 0}
 .shade{display:flex;justify-content:space-between;font-size:16px;margin-top:6px}.lab{font-size:16px;margin-top:8px}

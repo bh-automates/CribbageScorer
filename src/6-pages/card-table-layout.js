@@ -173,7 +173,7 @@ const seatLayout = () => {
       isWide: aroundTheTable() && length >= LAYOUT_SIZES.wideSeat,
       css:
         `left:${left}px;top:${top}px;width:${length}px;height:${asColumn ? columnHeight : depth}px;` +
-        `transform:rotate(${rotation}deg);--cw:${cardWidth}px;--c:var(--p${side});--t:var(--t${side})`
+        `transform:rotate(${rotation}deg);--cw:${cardWidth}px;--c:var(--w${side});--t:var(--t${side})`
     };
   });
 };

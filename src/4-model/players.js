@@ -19,10 +19,11 @@ const sideName = side => (S.n === 4 ? `${playerName(side)} & ${playerName(side +
 // a side in short: a team goes by the name of its colour
 const shortName = side => (S.n === 4 ? sideColourNames()[side] : playerName(side));
 
-// the letter on a peg: R or B for the two teams, the number of an unnamed player, otherwise the name's first letter
+// the mark on a peg: 1 or 2 for the two teams, the number of an unnamed player, otherwise the name's first letter.
+// A team is not marked by its colour's name (nobody knows those) nor by both players' letters (too small to read on a peg)
 const pegLetter = side =>
   S.n === 4
-    ? 'RB'[side]
+    ? '12'[side]
     : /^Player \d$/.test(playerName(side))
       ? playerName(side).slice(-1)
       : Array.from(playerName(side))[0].toUpperCase();

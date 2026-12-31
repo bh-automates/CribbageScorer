@@ -43,6 +43,13 @@ const brightnessOf = colour =>
     .map(at => parseInt(colour.slice(at, at + 2), 16) / 255)
     .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
     .reduce((sum, channel, at) => sum + channel * [0.2126, 0.7152, 0.0722][at], 0);
+// how far two colours stand apart for the eye: 1 is no difference, 21 is black on white. 4.5 is enough for small words
+const contrastOf = (one, other) => {
+  const brightest = Math.max(brightnessOf(one), brightnessOf(other));
+  const darkest = Math.min(brightnessOf(one), brightnessOf(other));
+  return (brightest + 0.05) / (darkest + 0.05);
+};
+
 // a colour part of the way from one to another: share 0 is the first, 1 is the second
 const mixColours = (from, to, share) =>
   '#' +

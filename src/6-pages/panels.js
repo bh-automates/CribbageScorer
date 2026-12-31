@@ -45,7 +45,7 @@ const drawFrame = () => {
   $('pick').innerHTML = seatNumbers()
     .map(
       seat =>
-        `<button data-deal="${seat}" style="background:var(--p${sideOf(seat)});color:var(--t${sideOf(seat)})"></button>`
+        `<button data-deal="${seat}" style="background:var(--w${sideOf(seat)});color:var(--t${sideOf(seat)})"></button>`
     )
     .join('');
 };

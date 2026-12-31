@@ -57,6 +57,31 @@ lightness = lambda colour: lab(colour)[0]
 colour_gap = lambda a, b: sum((p - q) ** 2 for p, q in zip(lab(a), lab(b))) ** 0.5     # under 25 or so is hard to tell apart
 
 
+# Every word that lies on a player's colour, with how far it stands out from what is behind it (1 is no difference,
+# 21 is black on white). A word on a patch of its own, like a score button or a card, is left out. Read from the page as drawn.
+WORDS_ON_COLOURS = r"""(() => {
+  const light = c => { const a = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; };
+  const rgb = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const found = [];
+  for (const part of document.querySelectorAll('#pls .pl, #tbl .seat, #crib')) {
+    if (!part.offsetParent) continue;
+    const behind = light(rgb(getComputedStyle(part).backgroundColor));
+    const walk = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+    for (let node; (node = walk.nextNode());) {
+      const e = node.parentElement, words = node.textContent.trim();
+      if (!words || !e.offsetParent || e.closest('.cd, .sr, svg')) continue;
+      let own = false;                                           // a word on a patch of its own colour is not on the side's colour
+      for (let up = e; up !== part; up = up.parentElement) own = own || getComputedStyle(up).backgroundColor !== 'rgba(0, 0, 0, 0)';
+      if (own) continue;
+      const front = light(rgb(getComputedStyle(e).color));
+      found.push({ where: part.id, words: words.slice(0, 16), apart: (Math.max(front, behind) + 0.05) / (Math.min(front, behind) + 0.05) });
+    }
+  }
+  return found;
+})()"""
+WORDS_CONTRAST = 4.5                       # the same floor as in src/3-tables/limits.js
+
+
 def game(n=2, **more):
     """What the app saves for a new game with `n` players, the way the current version writes it."""
     return {'n': n, 'v': 6, 'pal': 'theme', 'theme': 'game', 'shape': 'loop', 'scene': True, 'cself': True, 'bg': '#14171d',
@@ -279,6 +304,17 @@ class Checks:
                         pg.context.close()
                 self.ok(f'the page opens for {n} players', not wrong, wrong)
                 self.ok(f'nothing is off the screen for {n} players', not off, off)
+        with self.part('each front peg carries its mark'):
+            marks = "[...document.querySelectorAll('#svg text[id^=x]')].map(t => t.textContent).filter(Boolean).sort().join('')"
+            seen = {}
+            for what, saved in (('2 players', game(2)), ('3 players', game(3)), ('2 players with no names', game(2, names=['', ''])),
+                                ('4 players', game(4)), ('4 players around the table', game(4, rside=False)), ('4 players, another colour set', game(4, pal='classic'))):
+                pg = self.page(saved)
+                seen[what] = pg.evaluate(marks)
+                pg.context.close()
+            due = {'2 players': 'AB', '3 players': 'ABC', '2 players with no names': '12', '4 players': '12', '4 players around the table': '12', '4 players, another colour set': '12'}
+            self.ok('each front peg carries its mark: the first letter of a name, the number of a player with no name, and 1 and 2 for the two teams of four',
+                    seen == due, f'on the pegs {seen}, expected {due}')
         with self.part('a first visit opens, and changing the number of players in the Menu redraws everything'):
             pg = self.page()
             first = pg.evaluate(BOARD)
@@ -757,6 +793,26 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
             page_ = pg.evaluate("(()=>{for(const e of [document.documentElement,document.body]){const v=getComputedStyle(e).getPropertyValue('--bg').trim();if(v)return v}})()")
             self.ok('a game saved with the railway, a theme that is gone, opens on Classic with its scores', lit == ['classic'] and page_ == '#18263f' and self.shown(pg, 2) == [7, 0] and not pg.errors, f'lit {lit}, page {page_}, errors {pg.errors}')
             pg.context.close()
+
+        with self.part("the words on every player's colour stand out from it"):
+            themes = re.findall(r'^  (\w+): \{$', open(os.path.join(ROOT, 'src', '3-tables', 'themes.js'), encoding='utf-8').read(), re.M)
+            table = open(os.path.join(ROOT, 'src', '3-tables', 'colour-sets.js'), encoding='utf-8').read()
+            sets = re.findall(r'^  (\w+): \{$', table, re.M)
+            to_pick = re.findall(r"colour: '(#\w+)'", table)
+            looks = [(f'the theme {t}', {'theme': t}) for t in themes] + [(f'the colour set {x}', {'pal': x}) for x in sets]
+            looks += [(f'your own colours {to_pick[i:i + 3]}', {'pal': 'own', 'own': to_pick[i:i + 3]}) for i in range(0, len(to_pick) - 2, 3)]
+            faint, panels = [], 0
+            for name, look in looks:
+                for way in ({}, {'rside': False}, {'cards': True}):                # side by side, around the table, digital cards
+                    pg = self.page(game(3, log=[{'s': 1}, {'p': 0, 'n': 12}, {'p': 1, 'n': 7}, {'p': 2, 'n': 3}], **look, **way))
+                    found = pg.evaluate(WORDS_ON_COLOURS)
+                    panels += len({f['where'] for f in found})
+                    faint += [f"{name}{', ' + next(iter(way)) if way else ''}: \"{f['words']}\" on {f['where']} stands out {f['apart']:.1f} to 1" for f in found if f['apart'] < WORDS_CONTRAST - 0.005]
+                    if not found:
+                        faint.append(f'{name}: no words were found on any colour, so nothing was checked')
+                    pg.context.close()
+            self.ok(f"the words on every player's colour stand out from it, at least {WORDS_CONTRAST} to 1: every theme, every colour set and every colour to pick ({len(looks)} looks, {panels} panels and seats)",
+                    not faint and len(themes) >= 25 and len(sets) >= 5 and len(to_pick) == 9, faint[:6])
 
     # ---- boards ----
     def boards(self):

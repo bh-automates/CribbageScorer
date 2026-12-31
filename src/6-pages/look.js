@@ -4,6 +4,18 @@
 const isDark = colour => brightnessOf(colour) < 0.19; // dark enough for light words on top
 const pressed = (button, isOn) => button.setAttribute('aria-pressed', isOn);
 
+// Words on a player's colour are light or dark, whichever stands out more. For a few colours in the middle neither
+// reaches WORDS_CONTRAST: there the colour behind the words is moved a hair deeper or lighter until it does. The peg
+// and the track keep the colour as it was chosen
+const wordsOnColour = colour => {
+  const words = contrastOf(colour, LIGHT_WORDS) >= contrastOf(colour, DARK_WORDS) ? LIGHT_WORDS : DARK_WORDS;
+  let behind = colour;
+  for (let step = 0; step < 30 && contrastOf(behind, words) < WORDS_CONTRAST; step++) {
+    behind = mixColours(behind, words === LIGHT_WORDS ? '#000000' : '#ffffff', 0.03);
+  }
+  return { words, behind };
+};
+
 // every colour the styles use, by name: --bg, --on and so on
 const pageColours = () => {
   const background = pageBackground();
@@ -15,13 +27,15 @@ const pageColours = () => {
   const plainDark = background === BACKGROUNDS[0].colour;
   const card = dark ? (plainDark ? '#20252e' : mixColours('#1a1e25', background, 0.45)) : '#eceef1';
 
-  // for each side: p its colour, t words on it, s the outline of its peg, q its colour made clear enough for a line or
-  // a bar on a panel
+  // for each side: p its colour, w that colour as it lies behind words, t the words on it, s the outline of its peg,
+  // q its colour made clear enough for a line or a bar on a panel
   const sides = {};
   colourSet().colours.forEach((colour, side) => {
     const brightness = brightnessOf(colour);
+    const { words, behind } = wordsOnColour(colour);
     sides['p' + side] = colour;
-    sides['t' + side] = brightness > 0.4 ? '#12161c' : '#fff';
+    sides['w' + side] = behind;
+    sides['t' + side] = words;
     sides['s' + side] = brightness > 0.8 ? '#12161c' : '#fff';
     if (dark) sides['q' + side] = brightness < 0.2 ? mixColours(colour, '#ffffff', 0.35) : colour;
     else sides['q' + side] = brightness > 0.3 ? mixColours(colour, '#000000', 0.42) : colour;
