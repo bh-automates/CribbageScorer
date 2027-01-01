@@ -300,6 +300,19 @@ body.easyread #cgMid:not(.faces){background:color-mix(in srgb,var(--bg) 95%,tran
 #cgMid .cm>[data-cg=take],#cgMid .cm>[data-cg=next]{align-self:stretch;min-height:50px;font-size:19px}
 /* real cards, a phone upright: a score of three figures beside a name with the crib icon */
 @media (max-aspect-ratio:5/4) and (max-width:440px){[data-k="2"] .who:has(.three){column-gap:4px}[data-k="2"] .three{font-size:44px}.who:has(.three) .nm b.d{gap:4px;padding:0 6px}#handN.long{font-size:17px}}
+
+.hpts.tall{flex-direction:column;gap:3px;text-align:center}.hpts.tall span{flex-direction:row;align-items:baseline;gap:6px;font-size:15px;white-space:nowrap}.hpts.tall small{font-size:13px}
+.hpts.dlr{background:#f5b915;color:#111;gap:12px;animation:hpts 6s both}.hpts.dlr.still{animation:none}.hpts.dlr>svg{width:44px;height:44px;flex:none}.hpts.dlr b{font-size:30px;line-height:1.05}.hpts.dlr small{font-size:15px;font-weight:600;opacity:1}
+.hpts.dlr.tall{gap:4px}.hpts.dlr.tall>svg{width:30px;height:30px}.hpts.dlr.tall b{font-size:21px}.hpts.dlr.tall span{flex-direction:column;align-items:center;gap:1px;white-space:normal}.hpts.dlr.tall small{font-size:12.5px}
+.sh>b.crb,.nm b.d.crb{background:#f5b915;color:#111;border-radius:999px;box-shadow:0 0 0 2px #111;display:inline-flex;align-items:center;gap:5px}
+.sh>b.crb{padding:3px 11px 3px 8px}.sh>b.crb svg{width:15px;height:15px;flex:none;margin:0}.sh>b.crb span{overflow:hidden;text-overflow:ellipsis}
+.nm b.d.crb{justify-content:flex-start;width:max-content;max-width:100%;box-sizing:border-box;padding:3px 12px 3px 9px;gap:6px}.nm b.d.crb .cr{background:none;padding:0;width:17px;height:17px;border-radius:0;color:#111}
+.holds{position:relative;overflow:hidden;isolation:isolate;touch-action:none;-webkit-touch-callout:none}.holds::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fill,#f5b915);transform:scaleX(0);transform-origin:0 50%}.holds.holding::before{transform:scaleX(1);transition:transform var(--hold,.8s) linear}
+#cgPadK .back{--fill:#fff5;flex-direction:column;gap:1px;font-size:19px}#cgPadK .back small{font-size:10.5px;font-weight:600;opacity:.8}#cgPadK .back.holding small{opacity:1}
+#cgPadK .shut{font-size:16px;font-weight:700;gap:6px}#cgPadK .shut .xi{width:15px;height:15px}
+#next.holds,.rn.holds{--fill:#fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}#next.holds::after,.rn.holds::after{content:'hold to go on';font-size:10.5px;font-weight:600;line-height:1;opacity:.85}
+.nudge{animation:nudge .5s}.nudge::after{opacity:1!important;font-weight:800!important}@keyframes nudge{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.holds.holding::before{transition:transform var(--hold,.8s) linear!important}}
 </style>
 <main id="app">
 <header id="hd"><h1 id="status"><span id="handN"></span><span id="crib"></span></h1><div id="tools"><button class="bx" id="full" aria-label="Full screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button class="bx" id="raceB" aria-label="Race view" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></button><button class="bx" id="open" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Menu</span></button></div></header>
@@ -602,6 +615,8 @@ exit: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3a2 
 };
 const MORE_ICON =
 '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+const CLOSE_ICON =
+'<svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 const UNDO_ICON =
 '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const SCORECARD_ICON =
@@ -638,6 +653,9 @@ const LIGHT_WORDS = '#ffffff';
 const DARK_WORDS = '#12161c';
 const WORDS_CONTRAST = 4.5;
 const HAND_POINTS_SHOWN = 3200;
+const DEALER_SHOWN = 6000;
+const HOLD_FOR = 800;
+const NARROW_PLACE = 250;
 const PACERS = {
 cracker: {
 name: 'firecracker',
@@ -2530,33 +2548,73 @@ drawing.classList.add(strength);
 setTimeout(() => drawing.classList.remove(strength), 700);
 };
 let handPointsTimer = 0;
+let handShowStage = ''; // what is shown now: 'points', 'dealer' or nothing
+let handShowTaps = 0; // how long the list of taps was then. After another tap the game has moved on
 const clearHandPoints = () => {
 clearTimeout(handPointsTimer);
+handShowStage = '';
 document.querySelectorAll('.hpts').forEach(shown => shown.remove());
 };
+const playerPlaces = () => {
+const seats = [...document.querySelectorAll('#tbl .seat')].filter(seat => seat.offsetParent);
+if (!seats.length) return sideNumbers().map(side => [$('pl' + side), side, playersOf(side)]);
+const seatIsPlayer = cardsOn() || !sideBySide();
+return seats.map(seat => {
+const number = +seat.id.slice(4);
+return seatIsPlayer ? [seat, sideOf(number), [number]] : [seat, number, playersOf(number)];
+});
+};
+const playersOf = side => [...Array(S.n).keys()].filter(player => sideOf(player) === side);
+const dealerScreenOn = () => !cardsOn() && !guideOn();
+const overlayClasses = place =>
+(effectsOff() ? ' still' : '') + (place.clientWidth < NARROW_PLACE ? ' tall' : '');
 const showHandPoints = points => {
 clearHandPoints();
 const now = gameNow();
-const seats = [...document.querySelectorAll('#tbl .seat')].filter(seat => seat.offsetParent);
-const places = seats.length
-? seats.map(seat => [seat, cardsOn() || !sideBySide() ? sideOf(+seat.id.slice(4)) : +seat.id.slice(4)])
-: sideNumbers().map(side => [$('pl' + side), side]);
-places.forEach(([place, side]) => {
+playerPlaces().forEach(([place, side]) => {
 if (!place || points[side] === undefined) return;
-const size = Math.round(Math.max(34, Math.min(74, place.clientHeight * 0.5)));
+const narrow = place.clientWidth < NARROW_PLACE;
+const size = Math.round(
+Math.max(
+34,
+Math.min(74, place.clientHeight * (narrow ? 0.42 : 0.5), narrow ? place.clientWidth * 0.4 : 74)
+)
+);
 place.insertAdjacentHTML(
 'beforeend',
-`<div class="hpts${effectsOff() ? ' still' : ''}" aria-hidden="true"><b style="font-size:${size}px">+${points[side]}</b>` +
-`<span>this hand<small>now ${now.score[side]}</small></span></div>`
+`<div class="hpts${overlayClasses(place)}" aria-hidden="true"><b style="font-size:${size}px">+${points[side]}</b>` +
+`<span>this hand<small>total ${now.score[side]}</small></span></div>`
 );
 });
-handPointsTimer = setTimeout(clearHandPoints, HAND_POINTS_SHOWN);
+handShowStage = 'points';
+handShowTaps = S.log.length;
+handPointsTimer = setTimeout(afterHandPoints, HAND_POINTS_SHOWN);
 $('live').textContent =
 'This hand: ' +
 sideNumbers()
 .map(side => `${sideName(side)} ${points[side]}`)
-.join(', '); // for a screen reader
+.join(', ') +
+(dealerScreenOn() ? `. ${playerName(now.dealer)} deals` : ''); // for a screen reader
 };
+const afterHandPoints = () => {
+const stillThisHand = S.log.length === handShowTaps && gameNow().won < 0;
+if (handShowStage === 'points' && dealerScreenOn() && stillThisHand) showDealer();
+else clearHandPoints();
+};
+const showDealer = () => {
+clearHandPoints();
+const { dealer } = gameNow();
+const [place] = playerPlaces().find(([, , players]) => players.includes(dealer)) || [];
+if (!place) return;
+place.insertAdjacentHTML(
+'beforeend',
+`<div class="hpts dlr${overlayClasses(place)}" aria-hidden="true">${CARDS_ICON}` +
+`<span><b>${safeText(playerName(dealer))} deals</b><small>${safeText(possessiveName(dealer))} crib this hand</small></span></div>`
+);
+handShowStage = 'dealer';
+handPointsTimer = setTimeout(clearHandPoints, DEALER_SHOWN);
+};
+const tapHandShow = () => (handShowStage === 'points' ? afterHandPoints() : clearHandPoints());
 const pointsThisHand = () => gameStory(S.log, S.n, S.first).rows.pop().pts;
 let flashTimer = 0;
 const flashWords = (side, text) => {
@@ -5453,6 +5511,38 @@ return (
 let boardPlace = [0, 0, 0, 0]; // the board's x, y, width and height
 let panelPlace = null; // the play panel's
 let seatRotation = [0, 0, 0]; // how far each seat is turned, in degrees
+let panelTurn = 0; // how far the play panel is turned: to the dealer, with the guide on and real cards around the table
+const shareMiddle = ([x, y, width, height], turn, sizeOfPanel) => {
+const onItsSide = Math.abs(turn) === 90;
+const [seenWidth, seenHeight] = onItsSide ? [height, width] : [width, height];
+const beside = seenWidth > seenHeight * 1.15;
+const size = sizeOfPanel(seenWidth, seenHeight, beside);
+const seen = beside
+? [
+[0, 0, seenWidth - size, seenHeight],
+[seenWidth - size, 0, size, seenHeight]
+]
+: [
+[0, 0, seenWidth, seenHeight - size],
+[0, seenHeight - size, seenWidth, size]
+];
+if (!turn)
+return seen.map(([seenX, seenY, itsWidth, itsHeight]) => [x + seenX, y + seenY, itsWidth, itsHeight]);
+const angle = (turn * Math.PI) / 180;
+return seen.map(([seenX, seenY, itsWidth, itsHeight]) => {
+const across = seenX + itsWidth / 2 - seenWidth / 2;
+const down = seenY + itsHeight / 2 - seenHeight / 2;
+const centreX = x + width / 2 + across * Math.cos(angle) - down * Math.sin(angle);
+const centreY = y + height / 2 + across * Math.sin(angle) + down * Math.cos(angle);
+const [onScreenWidth, onScreenHeight] = onItsSide ? [itsHeight, itsWidth] : [itsWidth, itsHeight];
+return [
+Math.round(centreX - onScreenWidth / 2),
+Math.round(centreY - onScreenHeight / 2),
+onScreenWidth,
+onScreenHeight
+];
+});
+};
 const seatLayout = () => {
 const app = $('app');
 const width = app.clientWidth;
@@ -5553,25 +5643,23 @@ if (Math.abs(place.rotation) === 90) place.rotation = -place.rotation;
 middle[0] = mirrored(middle[0], middle[2]);
 }
 panelPlace = null;
+const forTheDealer = realCards && guideOn() && !sideBySide() && S.log.length > 0;
+const dealerSeat = players === 4 ? gameNow().dealer : sideOf(gameNow().dealer);
+panelTurn = forTheDealer ? seats.find(place => place.seat === dealerSeat).rotation : 0;
 const trophyInLoop = ending && boardShape() === 'loop';
 if (!aroundTheTable() && !trophyInLoop && (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240)) {
-const [x, y, freeWidth, freeHeight] = middle;
 const onlyButtons = realCards && wordsOnNews();
-if (freeWidth > freeHeight * 1.15) {
-const panelWidth = onlyButtons
+const sizeOfPanel = (freeWidth, freeHeight, besideTheBoard) => {
+if (besideTheBoard)
+return onlyButtons
 ? Math.round(Math.max(132, Math.min(190, freeWidth * 0.22)))
 : Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
-middle = [x, y, freeWidth - panelWidth, freeHeight];
-panelPlace = [x + freeWidth - panelWidth, y, panelWidth, freeHeight];
-} else {
-const panelHeight = onlyButtons
-? 82
-: realCards
+if (onlyButtons) return 82;
+return realCards
 ? Math.round(Math.max(196, Math.min(250, freeHeight * 0.45)))
 : Math.round(Math.max(150, Math.min(210, freeHeight * 0.36)));
-middle = [x, y, freeWidth, freeHeight - panelHeight];
-panelPlace = [x, y + freeHeight - panelHeight, freeWidth, panelHeight];
-}
+};
+[middle, panelPlace] = shareMiddle(middle, panelTurn, sizeOfPanel);
 }
 boardPlace = middle;
 const [boardX, boardY, boardWidth, boardHeight] = middle;
@@ -5638,7 +5726,7 @@ widestReal = 340;
 narrowing = 1.12;
 }
 panel.hidden = !panelPlace;
-const turn = realCards && content.querySelector('.rmir') ? seatRotation[0] : 0;
+const turn = panelTurn || (realCards && content.querySelector('.rmir') ? seatRotation[0] : 0);
 if (Math.abs(turn) === 90) [freeWidth, freeHeight] = [freeHeight, freeWidth];
 const onlyButtons = realCards && !!content.querySelector('.rt.only');
 const stacked = freeHeight > freeWidth * 0.8; // tall: what is in the panel goes one under the other
@@ -5979,8 +6067,11 @@ const classes =
 (asColumn ? ' col' : '') +
 (asBar ? ' hbar' : '') +
 (teamsAround ? ' n4' : '');
+const inPill = isDealer && !guideOn();
+const seatName = safeText(teamsInRow ? sideName(seat) : playerName(seat));
 const header =
-`<div class="sh"><b>${safeText(teamsInRow ? sideName(seat) : playerName(seat))}</b>${isDealer ? CARDS_ICON : ''}` +
+`<div class="sh">${inPill ? `<b class="crb">${CARDS_ICON}<span>${seatName}</span></b>` : `<b>${seatName}</b>`}` +
+(isDealer && !inPill ? CARDS_ICON : '') +
 `<small>${pickingDealer ? '' : safeText(toGo)}</small><strong id="ss${seat}">${now.score[side]}</strong></div>`;
 const buttons = pickingDealer ? dealerButtons(seat) : scoreButtons(side);
 return (
@@ -6010,7 +6101,7 @@ const rules = guideIsOff
 : `<button data-cg="rrules" aria-label="Rules for this step" class="q">?</button>`;
 buttons =
 `<div class="rtb"><button data-cg="rundo" aria-label="${undoLabel}">${UNDO_ICON}${words('undoT')}</button>${rules}` +
-`<button class="rn" data-cg="rnext">${words('next')}</button></div>` +
+`<button class="rn${nextNeedsHold() ? ' holds' : ''}" data-cg="rnext">${words('next')}</button></div>` +
 ($('then').hidden ? '' : `<p class="rthen">${words('then')}</p>`);
 }
 $('cgMid').classList.remove('faces');
@@ -7153,7 +7244,7 @@ return `<button data-k="r:${rank}"${cannot ? ' disabled' : ''}>${name}</button>`
 const addWords = !isFull ? `${5 - toGo} of 5` : `Add ${total}`;
 $('cgPadK').innerHTML =
 ranks.join('') +
-`<button data-k="b" aria-label="Delete"${toGo === 5 ? ' disabled' : ''}>⌫</button>` +
+padBackKey(toGo === 5) +
 `<button data-k="ok" class="solid"${!isFull || !total ? ' disabled' : ''}>${addWords}</button>`;
 fitPadSum();
 }
@@ -7232,9 +7323,10 @@ const mayScore = other => !scoringLock(other, now);
 $('h' + side).innerHTML = (S.n === 4 ? [side, side + 2] : [side])
 .map(seat => {
 const name = safeText(playerName(seat));
-return !pickingDealer && seat === now.dealer
+if (pickingDealer || seat !== now.dealer) return `<b>${shapeIcon(side)}${name}</b>`;
+return guideOn()
 ? `<b class="d">${shapeIcon(side)}<span>${name}</span>${CARDS_ICON}</b>`
-: `<b>${shapeIcon(side)}${name}</b>`;
+: `<b class="d crb">${shapeIcon(side)}${CARDS_ICON}<span>${name}</span></b>`;
 })
 .join('');
 let toGo = `${GOAL - now.score[side]} to go`;
@@ -7335,6 +7427,8 @@ $('next').disabled = now.won >= 0; // the ending brings its own button
 if (now.won >= 0) $('next').textContent = 'Play again';
 else if (now.out === 1 && !stepsLeft) $('next').textContent = 'Final totals';
 else $('next').textContent = guideOn() ? nextButtonWords(now) : 'Next hand';
+$('next').classList.toggle('holds', nextNeedsHold());
+$('next').classList.remove('nudge');
 };
 const drawMenuLists = pickingDealer => {
 document.querySelectorAll('#seg button').forEach(button => pressed(button, +button.dataset.c === S.n));
@@ -7576,6 +7670,7 @@ repairCardTable();
 };
 const gameChanged = afterLanding => {
 hideMessage();
+clearHandPoints(); // what the hand before left on the seats is out of date now
 const last = S.log[S.log.length - 1];
 winIsLanding = gameIsOver() && (last?.n > 0 || last?.z > 0); // z: the pacer moved
 save();
@@ -8180,7 +8275,7 @@ addPoints(side, points, '', button);
 };
 document.addEventListener('click', event => {
 const target = event.target;
-if (target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
+if (target.closest('.hpts')) return tapHandShow(); // the hand's points, then who deals: a tap moves on
 if (target.tagName === 'DIALOG') {
 target.close(); // a tap beside a sheet closes it
 return;
@@ -8226,12 +8321,27 @@ const action = messageAction; // hiding the bar forgets it
 hideMessage();
 action();
 };
-$('next').onclick = () => {
+const nextTap = now => {
+if (guideOn() && now.step < now.end) return { s: 1 };
+return now.out === 1 ? { o: 2 } : { h: 1 };
+};
+const nextNeedsHold = () => {
+const now = gameNow();
+return now.won < 0 && !cardsOn() && !!nextTap(now).h;
+};
+const askToHoldNext = () => {
+document.querySelectorAll('#next, [data-cg="rnext"]').forEach(button => {
+button.classList.remove('nudge');
+void button.offsetWidth; // so the wobble starts again at a second tap
+button.classList.add('nudge');
+});
+$('live').textContent = 'Hold the button to go to the next hand';
+};
+const goToNext = held => {
 const before = gameNow();
 if (before.won >= 0) return; // the ending has its own buttons
-let next = { h: 1 };
-if (guideOn() && before.step < before.end) next = { s: 1 };
-else if (before.out === 1) next = { o: 2 };
+if (!held && nextNeedsHold()) return askToHoldNext();
+const next = nextTap(before);
 if (next.h && pacerOn()) next.z = pacerMove(before);
 const question = missedCount(before);
 const madeThisHand = next.h ? pointsThisHand() : null;
@@ -8262,6 +8372,7 @@ chaser.p,
 warnOfSkunk();
 }
 };
+$('next').onclick = event => goToNext(event.isTrusted && event.detail === 0);
 const switchBoardAndRace = () => showRaceView($('race').hidden);
 $('raceB').onclick = switchBoardAndRace;
 $('board').addEventListener('click', event => {
@@ -8498,7 +8609,7 @@ if (event.target.closest('[data-shape],[data-theme]')) setTimeout(drawMenuChoice
 });
 const tableTaps = {
 rundo: () => $('undo').click(),
-rnext: () => $('next').click(),
+rnext: (seat, event) => goToNext(event.isTrusted && event.detail === 0), // held, or from a keyboard: 6-taps.js
 rrules: () => $('rulesB').click(),
 race: () => $('raceB').click(),
 menu: () => openMenu(),
@@ -8538,7 +8649,10 @@ pad: seat => openClaimPad(seat)
 };
 const tapOnTable = event => {
 if (event.target.closest('[data-real]')) return; // score buttons for real cards: 6-taps.js has those
-if (event.target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
+if (event.target.closest('.hpts')) {
+event.stopPropagation(); // or the page's own listener would take the same tap for a second one
+return tapHandShow(); // the points make way for who deals, and a tap on that puts it away
+}
 event.stopPropagation();
 if (event.target.closest('.sh strong') && S.log.length) return openScorecard(null, true); // a seat's score
 const card = event.target.closest('[data-card]');
@@ -8557,7 +8671,7 @@ if (toolsOpen) {
 toolsOpen = false;
 if (what !== 'undo' && what !== 'starter') redrawTable(); // these two draw the table themselves
 }
-if (tableTaps[what]) tableTaps[what](+seat);
+if (tableTaps[what]) tableTaps[what](+seat, event);
 else if (handTaps[what] && S.cg && !gameIsOver()) handTaps[what](+seat);
 };
 $('tbl').addEventListener('click', tapOnTable);
@@ -8693,6 +8807,10 @@ times > 1 ? `${words} ×${times}` : words,
 points
 ]);
 };
+const padBackKey = nothingEntered =>
+nothingEntered
+? `<button data-k="x" class="shut">${CLOSE_ICON}Close</button>`
+: `<button data-k="b" class="back holds" aria-label="Delete. Hold to close">⌫<small>hold to close</small></button>`;
 const drawPadKeys = fits => {
 const asking = COUNT_BUTTONS[claimAsking];
 const needsPoints = mugginsCaller >= 0 || realPadOn;
@@ -8709,7 +8827,7 @@ key => `<button data-k="${key}"${claimParts.length ? ' disabled' : ''}>${key}</b
 while (keys.length < 9) keys.push('<i></i>');
 $('cgPadK').innerHTML =
 keys.join('') +
-`<button data-k="b" aria-label="Delete">⌫</button>` +
+padBackKey(!asking && !claimParts.length && !claimDigits) +
 (asking ? '<i></i>' : `<button data-k="0"${claimParts.length ? ' disabled' : ''}>0</button>`) +
 `<button data-k="ok" class="solid"${asking || (needsPoints && !claimTotal()) ? ' disabled' : ''}>${okWords}</button>`;
 };
@@ -8751,6 +8869,7 @@ const { cs: cards } = handBeingCounted();
 $('cgPadC').innerHTML = aroundTheTable() ? sharedHand(cards) : countingCards(cards);
 };
 const pressClaimKey = key => {
+if (key === 'x') return $('cgPad').close();
 if (realPadOn && pressRealPadKey(key)) return;
 if (key === 'ok') return mugginsCaller >= 0 ? nameMissedPoints() : enterClaim();
 if (key === 'order') {
@@ -8876,7 +8995,63 @@ event.preventDefault();
 const button = $('cgPad').querySelector(`[data-k="${key}"]`);
 if (button && !button.disabled) pressClaimKey(key);
 });
-const BUILD='2026-12-31 d';
+const HELD_KEYS = [
+{ key: '#cgPad [data-k="b"]', then: () => $('cgPad').close() },
+{ key: '#next.holds, [data-cg="rnext"].holds', then: () => goToNext(true) }
+];
+let holdTimer = 0;
+let heldKey = null; // the button a finger is holding now
+let holdStart = [0, 0]; // where that finger went down
+let holdDidItsJob = false; // until the finger is well gone, taps are dropped
+const letGoOfKey = () => {
+clearTimeout(holdTimer);
+heldKey?.classList.remove('holding');
+heldKey = null;
+};
+addEventListener(
+'pointerdown',
+event => {
+letGoOfKey();
+holdDidItsJob = false;
+if (event.button) return; // only the main button of a mouse
+const held = HELD_KEYS.find(({ key }) => event.target.closest?.(key));
+const button = held && event.target.closest(held.key);
+if (!button || button.disabled) return;
+heldKey = button;
+holdStart = [event.clientX, event.clientY];
+button.style.setProperty('--hold', HOLD_FOR + 'ms');
+button.classList.add('holding');
+holdTimer = setTimeout(() => {
+const stillOnThePage = button.isConnected;
+letGoOfKey();
+if (!stillOnThePage) return; // the table was drawn again meanwhile: start over
+holdDidItsJob = true;
+buzz(40);
+held.then();
+}, HOLD_FOR);
+},
+true
+);
+addEventListener('pointermove', event => {
+if (heldKey && Math.hypot(event.clientX - holdStart[0], event.clientY - holdStart[1]) > LONGEST_SLIDE)
+letGoOfKey();
+});
+const fingerLifted = () => {
+letGoOfKey();
+if (holdDidItsJob) setTimeout(() => (holdDidItsJob = false), 250); // the taps of this finger arrive first
+};
+addEventListener('pointerup', fingerLifted);
+addEventListener('pointercancel', fingerLifted);
+addEventListener(
+'click',
+event => {
+if (!holdDidItsJob) return;
+event.preventDefault();
+event.stopImmediatePropagation();
+},
+true
+);
+const BUILD='2027-01-01 a';
 const setUpInstalling = () => {
 const host = location.hostname;
 const isHosted = host.endsWith('github.io') || host === 'localhost' || host === '127.0.0.1';

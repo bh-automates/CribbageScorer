@@ -29,7 +29,7 @@ The code is in `src/`, in the order things are worked out. Each folder has a `RE
 | How one thing is drawn | `5-parts`, and its rules in `styles` |
 | What a screen or sheet holds, the guide's words | `6-pages`. The rules' words are in `src/page/3-sheets.html` |
 | Where cards, words and buttons go on the card table | One row in `3-tables/layouts.js` for each way of playing. The first row that fits is used. `card-table-layout.js` and `card-table-middle.js` draw what it says |
-| The pad's buttons and what they are worth, the card orders | `3-tables/counting.js`, and `7-shell/7-count-pad.js` for the taps. With real cards the same pad adds points: `6-pages/pad.js` says what it shows then |
+| The pad's buttons and what they are worth, the card orders | `3-tables/counting.js`, and `7-shell/7-count-pad.js` for the taps. With real cards the same pad adds points: `6-pages/pad.js` says what it shows then. Keys that must be held (the pad's delete key to close, Next hand with real cards): `7-shell/7-holds.js` |
 | What a tap does | `7-shell/6-taps.js`, or `7-card-taps.js` for the card table |
 | What is saved, and how an old or damaged save is read | `7-shell/1-saved-game.js`. Its README says what the saved game holds |
 | The version shown in the Menu | `BUILD` in `7-shell/8-install.js` |

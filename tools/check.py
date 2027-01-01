@@ -91,7 +91,56 @@ TABLE_WORDS = r"""(() => {
            turned: turnOf(document.getElementById('cgMid')), seat0: turnOf(document.getElementById('seat0')) };
 })()"""
 # the points of the hand that every seat or panel shows when a hand is over: where, how many, and the score now
-HAND_POINTS = "[...document.querySelectorAll('.hpts')].map(e => e.parentElement.id + ' ' + e.querySelector('b').textContent + ' ' + e.querySelector('small').textContent)"
+HAND_POINTS = "[...document.querySelectorAll('.hpts:not(.dlr)')].map(e => e.parentElement.id + ' ' + e.querySelector('b').textContent + ' ' + e.querySelector('small').textContent)"
+# who deals, in amber on the dealer's own place, and the names that stand in an amber pill
+WHO_DEALS = "[...document.querySelectorAll('.hpts.dlr')].map(e => e.parentElement.id + ' ' + e.querySelector('b').textContent)"
+IN_A_PILL = "[...document.querySelectorAll('.crb')].filter(e => e.offsetParent).map(e => (e.closest('.seat, .pl') || {}).id + ' ' + e.textContent.trim())"
+# the key at the bottom left of the pad: Close, or delete
+CORNER_KEY = """(() => { const key = document.querySelector('#cgPadK [data-k="x"], #cgPadK [data-k="b"]'); return key.dataset.k + ' ' + key.textContent.trim(); })()"""
+# what is shown over a seat must stay inside it, and its words must not lie over its number
+OVER_A_SEAT = r"""(() => [...document.querySelectorAll('.hpts')].flatMap(e => {
+  // across, the words themselves are measured and not their box: a box can be squeezed narrow while its words run on
+  const box = x => x.getBoundingClientRect(), own = box(e), bad = [];
+  const words = x => { if (x.tagName.toLowerCase() === 'svg') return box(x); const range = document.createRange(); range.selectNodeContents(x);
+    const run = range.getBoundingClientRect(), its = box(x), seat = e.closest('.seat'), upright = !(seat && /rotate\((-?90)deg\)/.test(seat.style.transform));
+    return upright ? { left: Math.min(run.left, its.left), right: Math.max(run.right, its.right), top: its.top, bottom: its.bottom }
+                   : { left: its.left, right: its.right, top: Math.min(run.top, its.top), bottom: Math.max(run.bottom, its.bottom) }; };
+  const parts = [...e.children].map(words);
+  parts.forEach((part, i) => {
+    if (part.left < own.left - 1 || part.right > own.right + 1 || part.top < own.top - 1 || part.bottom > own.bottom + 1) bad.push(e.parentElement.id + ': part of it is outside the seat');
+    parts.slice(i + 1).forEach(other => {
+      if (part.left < other.right - 1 && other.left < part.right - 1 && part.top < other.bottom - 1 && other.top < part.bottom - 1) bad.push(e.parentElement.id + ': the words lie over the number');
+    });
+  });
+  return bad;
+}))()"""
+# the play panel of the card table: where it is, how far it is turned, and whether it keeps clear of the board
+PLAY_PANEL = r"""(() => {
+  const box = e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+  const turnOf = e => +((e.style.transform.match(/rotate\((-?\d+)deg\)/) || [0, 0])[1]);
+  const words = document.getElementById('cgMid'), panel = document.getElementById('cgPan'), board = document.getElementById('board'), app = box(document.getElementById('app'));
+  const inside = (a, b) => a[0] >= b[0] - 1.5 && a[1] >= b[1] - 1.5 && a[0] + a[2] <= b[0] + b[2] + 1.5 && a[1] + a[3] <= b[1] + b[3] + 1.5;
+  const apart = (a, b) => a[0] >= b[0] + b[2] - 1.5 || b[0] >= a[0] + a[2] - 1.5 || a[1] >= b[1] + b[3] - 1.5 || b[1] >= a[1] + a[3] - 1.5;
+  const seats = [...document.querySelectorAll('#tbl .seat')].map(seat => ({ turn: turnOf(seat), box: box(seat) }));
+  return { turn: turnOf(words), words: box(words), panel: panel.hidden ? null : box(panel), board: box(board), seats,
+           fits: panel.hidden ? inside(box(words), box(board)) : inside(box(words), box(panel)) && inside(box(panel), app) && apart(box(panel), box(board)) };
+})()"""
+
+HELD = 1200                                # a little longer than HOLD_FOR in src/3-tables/limits.js
+
+
+def tap_shown(pg):
+    """A tap on what is shown over a seat, if anything is. A screen that is missing then fails its own check."""
+    if pg.locator('.hpts').count():
+        pg.locator('.hpts').first.click()
+
+
+def go_next(pg, button='#next'):
+    """Taps Next the way a player has to. With real cards the tap that ends a hand asks to be held, and the button then
+    carries the class "holds". Every other Next is a plain tap."""
+    asks = pg.evaluate("selector => document.querySelector(selector).classList.contains('holds')", button)
+    pg.click(button, delay=HELD if asks else 0)
+
 
 
 def game(n=2, **more):
@@ -317,6 +366,34 @@ class Checks:
                         pg.context.close()
                 self.ok(f'the page opens for {n} players', not wrong, wrong)
                 self.ok(f'nothing is off the screen for {n} players', not off, off)
+        with self.part('with real cards around the table, the guide\'s panel is at the dealer\'s side and turned to the dealer'):
+            wrong, boards, seen = [], {}, 0
+            hand = lambda dealer: [{'s': 1}, {'p': 0, 'n': 3}] + [{'h': 1}] * dealer     # Ann deals first, then each player in turn
+            for players in (2, 3, 4):
+                for where, size in SIZES.items():
+                    for dealer in range(players):
+                        for extra, how in (({}, 'beside the board'), ({'rin': True}, 'inside the loop'), ({'shape': 'classic'}, 'the classic board')):
+                            pg = self.page(game(players, rside=False, log=hand(dealer), **extra), size)
+                            got = pg.evaluate(PLAY_PANEL)
+                            seen += 1
+                            at = f'{players} players, {where}, {NAMES[dealer]} deals, {how}'
+                            seat = got['seats'][dealer]
+                            if got['turn'] != seat['turn'] or not got['fits'] or pg.errors:
+                                wrong.append(f"{at}: the panel is turned {got['turn']}, the dealer's seat {seat['turn']}; fits {got['fits']}: panel {got['panel']}, board {got['board']}; errors {pg.errors}")
+                            if players == 2 and got['panel']:
+                                # at the dealer's own end: nearer to the dealer's seat than the board is
+                                middle = lambda box: (box[0] + box[2] / 2, box[1] + box[3] / 2)
+                                far = lambda a, b: abs(a[0] - b[0]) + abs(a[1] - b[1])
+                                if far(middle(got['panel']), middle(seat['box'])) >= far(middle(got['board']), middle(seat['box'])):
+                                    wrong.append(f"{at}: the panel {got['panel']} is not at the dealer's end, the board {got['board']} is")
+                                boards.setdefault((where, how), set()).add(tuple(got['board'][2:]))
+                            pg.context.close()
+            jumps = {key: sizes for key, sizes in boards.items() if len(sizes) > 1}    # the board moves over, but keeps its size
+            pg = self.page(game(2, rside=False, guide=False, shape='classic', log=hand(1)))
+            guide_off = pg.evaluate(PLAY_PANEL)['turn']                 # with the guide off nothing is turned to the dealer
+            pg.context.close()
+            self.ok(f'with real cards around the table, the guide\'s panel is turned to the dealer and sits at the dealer\'s side, clear of the board ({seen} tables)',
+                    not wrong and not jumps and guide_off == 0, f'{len(wrong)} wrong: {wrong[:3]}; the board changes size {jumps}; with the guide off it is turned {guide_off}')
         with self.part('with real cards around the table and the guide off, who leads reads from every seat'):
             # Ann has 12 and Bob 7. With the guide off the panel would face one player only, so the words go where
             # 3-tables/layouts.js says: mirrored inside the loop for two players, or on every player's news line
@@ -459,36 +536,133 @@ class Checks:
                 pg.context.close()
             self.ok('around the table, each seat has its own buttons and they score for that seat', not went, went[:3])
         with self.part('when a hand is over, every player sees what their side made in it'):
-            # hand 1: Ann 12, Bob 7. Hand 2: Ann 6 and 2, Bob 9
+            # hand 1: Ann 12, Bob 7. Hand 2: Ann 6 and 2, Bob 9. Ann dealt first, so the third hand is hers, or Cy's
             played = [{'s': 1}, {'p': 0, 'n': 12}, {'p': 1, 'n': 7}, {'h': 1}, {'p': 0, 'n': 6}, {'p': 1, 'n': 9}, {'p': 0, 'n': 2}]
             cases = {
-                'around the table': (game(2, guide=False, rside=False, log=played), '[data-cg="rnext"]', ['seat0 +8 now 20', 'seat1 +9 now 16']),
-                'side by side': (game(2, guide=False, log=played), '#next', ['pl0 +8 now 20', 'pl1 +9 now 16']),
+                'around the table': (game(2, guide=False, rside=False, log=played), '[data-cg="rnext"]', ['seat0 +8 total 20', 'seat1 +9 total 16'], 'seat0 Ann'),
+                'side by side': (game(2, guide=False, log=played), '#next', ['pl0 +8 total 20', 'pl1 +9 total 16'], 'pl0 Ann'),
                 'four players around the table': (game(4, guide=False, rside=False, log=played), '[data-cg="rnext"]',
-                                                  ['seat0 +8 now 20', 'seat1 +9 now 16', 'seat2 +8 now 20', 'seat3 +9 now 16']),
-                'three players side by side': (game(3, guide=False, log=played + [{'p': 2, 'n': 4}]), '#next', ['pl0 +8 now 20', 'pl1 +9 now 16', 'pl2 +4 now 4']),
+                                                  ['seat0 +8 total 20', 'seat1 +9 total 16', 'seat2 +8 total 20', 'seat3 +9 total 16'], 'seat2 Cy'),
+                'three players side by side': (game(3, guide=False, log=played + [{'p': 2, 'n': 4}]), '#next', ['pl0 +8 total 20', 'pl1 +9 total 16', 'pl2 +4 total 4'], 'pl2 Cy'),
+                'four players side by side': (game(4, guide=False, log=played), '#next', ['pl0 +8 total 20', 'pl1 +9 total 16'], 'pl0 Cy'),
+                'long names side by side': (game(3, guide=False, names=['Grandpa Joe', 'Alexandria', 'Bartholomew', 'Dee'], log=played + [{'p': 2, 'n': 24}]), '#next',
+                                            ['pl0 +8 total 20', 'pl1 +9 total 16', 'pl2 +24 total 24'], 'pl2 Bartholomew'),
             }
-            wrong = []
-            for way, (saved, next_hand, due) in cases.items():
+            wrong, untidy, no_dealer, no_pill = [], [], [], []
+            for way, (saved, next_hand, due, dealer) in cases.items():
                 pg = self.page(saved)
-                pg.click(next_hand)
-                seen = pg.evaluate(HAND_POINTS)
-                pg.click('.hpts')                                       # a tap puts them away, and scores nothing
-                after_tap, log_after = pg.evaluate(HAND_POINTS), self.kept(pg)[1]['log']
-                if seen != due or after_tap or log_after[-1] != {'h': 1} or pg.errors:
-                    wrong.append(f'{way}: shown {seen}, expected {due}; after a tap {after_tap}, last in the list {log_after[-1]}; errors {pg.errors}')
+                go_next(pg, next_hand)
+                seen, tidy = pg.evaluate(HAND_POINTS), pg.evaluate(OVER_A_SEAT)
+                tap_shown(pg)                                           # a tap on the points: who deals takes their place
+                points_after, deals, tidy_too = pg.evaluate(HAND_POINTS), pg.evaluate(WHO_DEALS), pg.evaluate(OVER_A_SEAT)
+                tap_shown(pg)                                           # a tap on that puts it away, and scores nothing
+                after_taps, log_after = pg.evaluate(HAND_POINTS) + pg.evaluate(WHO_DEALS), self.kept(pg)[1]['log']
+                pill = pg.evaluate(IN_A_PILL)
+                if seen != due or points_after or after_taps or log_after[-1] != {'h': 1} or pg.errors:
+                    wrong.append(f'{way}: shown {seen}, expected {due}; after a tap {points_after}, after two {after_taps}, last in the list {log_after[-1]}; errors {pg.errors}')
+                if tidy or tidy_too:
+                    untidy.append(f'{way}: {tidy + tidy_too}')
+                if deals != [dealer + ' deals']:
+                    no_dealer.append(f'{way}: shown {deals}, expected {dealer} deals')
+                if pill != [dealer]:
+                    no_pill.append(f'{way}: in a pill {pill}, expected {dealer}')
                 pg.context.close()
             pg = self.page(game(2, guide=False, rside=False, log=played))
-            pg.click('[data-cg="rnext"]')
+            go_next(pg, '[data-cg="rnext"]')
             pg.wait_for_timeout(3500)
-            stayed = pg.evaluate(HAND_POINTS)                           # they go by themselves
+            stayed, then = pg.evaluate(HAND_POINTS), pg.evaluate(WHO_DEALS)   # the points go by themselves, and who deals comes
+            pg.wait_for_timeout(6300)
+            stayed_too = pg.evaluate(WHO_DEALS)                         # and that goes by itself as well
             pg.context.close()
             pg = self.page(game(2, log=[{'s': 1}, {'s': 1}]))          # the guide on, in the middle of a hand: a step is not a hand
-            pg.click('#next')
+            go_next(pg)
             at_a_step = pg.evaluate(HAND_POINTS)
             pg.context.close()
+            # the guide on: its own panel says who deals, so the seat does not turn amber and the name has no pill
+            guided = {}
+            for way, saved, next_hand in (('side by side', game(2, log=played + [{'s': 1}] * 6), '#next'), ('around the table', game(2, rside=False, log=played + [{'s': 1}] * 6), '[data-cg="rnext"]')):
+                pg = self.page(saved)
+                go_next(pg, next_hand)
+                shown = pg.evaluate(HAND_POINTS)
+                tap_shown(pg)
+                guided[way] = (len(shown), pg.evaluate(WHO_DEALS), pg.evaluate(IN_A_PILL), self.kept(pg)[1]['log'][-1])
+                pg.context.close()
             self.ok('when a hand is over, every player sees what their side made in it, large, at their own seat or panel. A tap puts it away, and it goes by itself',
                     not wrong and not stayed and not at_a_step, f'{wrong[:3]}; still there after 3.5 seconds {stayed}; shown after a step {at_a_step}')
+            self.ok('what is shown over a seat stays inside it, and in a narrow panel the words go under the number', not untidy, untidy[:4])
+            self.ok('with real cards and the guide off, after the points the dealer\'s own place says who deals, until a tap or for a few seconds',
+                    not no_dealer and then == ['seat0 Ann deals'] and not stayed_too, f'{no_dealer[:3]}; after 3.5 seconds {then}; still there after 10 seconds {stayed_too}')
+            self.ok('with real cards and the guide off, the dealer\'s name stands in an amber pill, and nobody else\'s does', not no_pill, no_pill[:3])
+            self.ok('with the guide on, the seat does not say who deals and no name has a pill: the guide says it',
+                    all(value == (2, [], [], {'h': 1}) for value in guided.values()), guided)
+        with self.part('with real cards, Next hand asks to be held'):
+            live = "document.getElementById('live').textContent"
+            taps = lambda pg: len(self.kept(pg)[1]['log'])
+            wrong = []
+            for way, saved, button in (('side by side', game(2, guide=False, log=[{'s': 1}, {'p': 0, 'n': 5}]), '#next'),
+                                       ('around the table', game(2, guide=False, rside=False, log=[{'s': 1}, {'p': 0, 'n': 5}]), '[data-cg="rnext"]'),
+                                       ('four players around the table', game(4, guide=False, rside=False, log=[{'s': 1}, {'p': 0, 'n': 5}]), '[data-cg="rnext"]'),
+                                       ('the guide on, at the last step', game(2, log=[{'s': 1}] * 7), '#next'),
+                                       ('the guide on, around the table', game(2, rside=False, log=[{'s': 1}] * 7), '[data-cg="rnext"]')):
+                pg = self.page(saved)
+                before = taps(pg)
+                pg.click(button)                                        # a slip of the thumb
+                after_tap, said = taps(pg), pg.evaluate(live)
+                pg.click(button, delay=350)                             # let go too soon
+                after_short = taps(pg)
+                pg.click(button, delay=HELD)                            # held
+                kept = self.kept(pg)[1]['log']
+                if after_tap != before or 'Hold' not in said or after_short != before or len(kept) != before + 1 or kept[-1] != {'h': 1} or pg.errors:
+                    wrong.append(f'{way}: a tap added {after_tap - before} ({said!r}), a short hold {after_short - before}, a hold {len(kept) - before} and the last is {kept[-1]}; errors {pg.errors}')
+                pg.context.close()
+            pg = self.page(game(2, log=[{'s': 1}]))                    # the steps of the guide before the last are plain taps
+            steps = []
+            for _ in range(6):
+                steps.append(pg.evaluate("document.getElementById('next').classList.contains('holds')"))
+                pg.click('#next')
+            plain = taps(pg) == 7 and not any(steps)
+            pg.focus('#next')
+            pg.keyboard.press('Enter')                                  # a keyboard's Enter is no slip of a thumb
+            by_keyboard = self.kept(pg)[1]['log'][-1]
+            pg.context.close()
+            self.ok('with real cards, a tap on Next hand only says to hold it, and holding it ends the hand, once', not wrong, wrong[:3])
+            self.ok('the steps of the guide before the last are plain taps, and a keyboard needs no hold', plain and by_keyboard == {'h': 1}, f'asked to be held at the steps {steps}; after Enter the last is {by_keyboard}')
+        with self.part('the pad closes from its own corner key'):
+            corner = CORNER_KEY
+            is_open = "document.getElementById('cgPad').open"
+            pg = self.page(game(2, guide=False, log=[{'s': 1}]))
+            pg.click('#pl0 [data-more]')
+            empty, others = pg.evaluate(corner), pg.evaluate("document.querySelectorAll('#cgPadH .x, #cgPad [data-x]').length")
+            press = lambda key, **how: pg.locator(f'#cgPad [data-k="{key}"]').count() and pg.click(f'#cgPad [data-k="{key}"]', **how)
+            shut = lambda: pg.evaluate("document.getElementById('cgPad').open && document.getElementById('cgPad').close()")   # so the next tap can be made whatever happened
+            press('x')
+            closed = not pg.evaluate(is_open)
+            shut()
+            pg.click('#pl0 [data-more]')
+            pg.click('#cgPad [data-k="1"]')
+            pg.click('#cgPad [data-k="2"]')
+            typed = pg.evaluate(corner)
+            press('b')                                                 # a tap takes the last figure back
+            after_tap = (pg.inner_text('#cgPadN'), pg.evaluate(is_open))
+            press('b', delay=HELD)                                     # held, it closes the pad and adds nothing
+            after_hold = (pg.evaluate(is_open), self.kept(pg)[1]['log'])
+            shut()
+            pg.wait_for_timeout(350)
+            pg.click('#pl0 [data-n="2"]')                              # and the next tap counts again
+            goes_on = self.kept(pg)[1]['log'][-1]
+            pg.click('#pl1 [data-more]')
+            pg.click('#cgPad [data-k="cards"]')
+            cards_empty = pg.evaluate(corner)
+            pg.click('#cgPad [data-k="r:5"]')
+            cards_one = pg.evaluate(corner)
+            press('b', delay=HELD)
+            cards_hold = pg.evaluate(is_open)
+            self.ok('the pad\'s corner key reads Close while nothing is entered and closes it. After that a tap takes the last entry back and a hold closes the pad',
+                    empty == 'x Close' and not others and closed and typed.startswith('b') and 'hold to close' in typed and after_tap == ('1', True)
+                    and after_hold == (False, [{'s': 1}]) and goes_on == {'p': 0, 'n': 2} and cards_empty == 'x Close' and cards_one.startswith('b') and not cards_hold and not pg.errors,
+                    f'empty {empty!r} with {others} other close buttons, closes {closed}; typed {typed!r}; after a tap {after_tap}; after a hold {after_hold}; next tap {goes_on}; '
+                    f'cards: {cards_empty!r}, {cards_one!r}, open after a hold {cards_hold}; errors {pg.errors}')
+            pg.context.close()
         with self.part('with the guide on, a button that cannot score in this step says why and adds nothing'):
             pg = self.page(game(2, log=[{'s': 1}]))            # step 1, Deal: nobody can score yet
             pg.click('#pl0 [data-n="2"]')
@@ -554,7 +728,7 @@ class Checks:
                     back == before and pg.evaluate(BOARD)['pegs'] == pegs_before and self.screen(pg) == text_before and not pg.errors,
                     f"saved the same: {back == before}; pegs {pg.evaluate(BOARD)['pegs']}, were {pegs_before}; screen the same: {self.screen(pg) == text_before}; errors {pg.errors}")
             # a step forward, then back with two taps on Undo itself
-            pg.click('#next')
+            go_next(pg)
             moved = pg.inner_text('#stepT')
             pg.click('#undo')
             ask2 = pg.inner_text('#nudgeT')
@@ -620,18 +794,18 @@ class Checks:
                 dealer = h % n
                 if pg.inner_text('#handN') != f'Hand {h + 1}' or NAMES[dealer] not in pg.inner_text('#crib'):
                     wrong.append(f"hand {h + 1}: the top says {pg.inner_text('#handN')!r} and {pg.inner_text('#crib')!r}, expected {NAMES[dealer]} to have the crib")
-                step('Deal'); pg.click('#next')
-                step('Fill the crib'); pg.click('#next')
+                step('Deal'); go_next(pg)
+                step('Fill the crib'); go_next(pg)
                 step('Turn the starter')
                 if hand.get('cut'):
                     add(dealer, hand['cut'])
-                pg.click('#next')
+                go_next(pg)
                 step('Play the cards')
                 for seat, pts in hand['play']:
                     add(seat, pts)
                 if max(tot) >= GOAL:
                     break
-                pg.click('#next')
+                go_next(pg)
                 for i in range(1, n + 1):
                     seat = (dealer + i) % n
                     step(f'Count {NAMES[seat]}’s hand')
@@ -639,13 +813,13 @@ class Checks:
                         add(seat, hand['count'][seat])
                     if max(tot) >= GOAL:
                         break
-                    pg.click('#next')
+                    go_next(pg)
                 if max(tot) >= GOAL:
                     break
                 step('Count the crib')
                 if hand['crib']:
                     add(dealer, hand['crib'])
-                pg.click('#next')
+                go_next(pg)
                 if not still:
                     pg.wait_for_timeout(1700)                 # let the pegs finish hopping
                 b = pg.evaluate(BOARD)
@@ -703,8 +877,10 @@ return {section:box(s),parts:[...s.children].map(e=>[e.tagName.toLowerCase()+(e.
             self.ok('the scorecard reads properly: the race, Points by hand and its facts sit one under the other at full width', not wrong, wrong)
         with self.part('around the table, Undo, the rules and the next step sit in a row of full-size buttons'):
             pg = self.page(game(2, rside=False, log=[{'s': 1}, {'s': 1}, {'s': 1}, {'s': 1}, {'p': 0, 'n': 12}]), SIZES['a desktop'])
+            # the panel is turned to the dealer, who sits at one end of a wide screen: the row is a row as the dealer sees it
             row = pg.evaluate("""(()=>{const r=document.querySelector('#cgMid .rtb');if(!r)return null;const b=[...r.children].map(e=>e.getBoundingClientRect());
-return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44),inRow:b.every(x=>Math.abs(x.top-b[0].top)<2)}})()""")
+const onItsSide=/rotate\\((-?90)deg\\)/.test(document.getElementById('cgMid').style.transform),top=x=>onItsSide?x.left:x.top,height=x=>onItsSide?x.width:x.height;
+return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=44),inRow:b.every(x=>Math.abs(top(x)-top(b[0]))<2)}})()""")
             self.ok('around the table, Undo, the rules and the next step sit in a row of full-size buttons',
                     row == {'flex': 'flex', 'n': 3, 'tall': True, 'inRow': True} and not pg.errors, f'{row}, errors {pg.errors}')
             pg.context.close()
@@ -729,7 +905,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
             pg.click('#menu .mtop [data-x]')
             pg.click('#pick [data-deal="1"]')
             for _ in range(3):
-                pg.click('#next')
+                go_next(pg)
             pg.click('#pl2 [data-n="2"]')
             pg.click('#pl0 [data-n="3"]')
             pg.click('#pl2 [data-n="1"]')
@@ -744,7 +920,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
                     not same and was['pegs'] == [[3, 0], [0, -1], [3, 2]] and 'Zed' in was['screen'] and 'Play the cards' in was['screen'] and was['look'].startswith('Campfire, on the hill board') and not pg.errors,
                     f"different after reopening: {same}; before: pegs {was['pegs']}, look {was['look']!r}; errors {pg.errors}")
             pg.click('#pl1 [data-n="3"]')
-            pg.click('#next')
+            go_next(pg)
             self.ok('and it can be played on from there', self.shown(pg, 3) == [3, 3, 3] and pg.inner_text('#stepT') == 'Count Player 3’s hand' and not pg.errors,
                     f"scores {self.shown(pg, 3)}, step {pg.inner_text('#stepT')!r}, errors {pg.errors}")
             pg.context.close()
@@ -809,7 +985,10 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>x.height>=44
                 dig = bool(s and s.get('cards'))
                 panels = pg.evaluate("document.querySelectorAll(document.body.classList.contains('cards')?'#tbl .seat':'#pls .pl').length")
                 before = len((s or {'log': []})['log'])
-                pg.click('[data-cg^="deal"], #pick [data-deal="0"]' if not before else '.seat [data-card]' if dig else '#next')
+                if before and not dig:
+                    go_next(pg)
+                else:
+                    pg.click('[data-cg^="deal"], #pick [data-deal="0"]' if not before else '.seat [data-card]')
                 _, after = self.kept(pg)
                 on = bool(after) and (dig or len(after['log']) == before + 1)
                 seen[what] = (s, said, after)
@@ -1284,8 +1463,11 @@ return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),ca
             self.ok('a crib is counted, and one tap deals the next hand', cg['ph'] == 'crib' and [len(h) for h in cg['hands']] == [6, 6] and not pg.errors, f"now in {cg['ph']!r}; errors {pg.errors}")
             # it was the first hand, so what each seat made in it is its whole score
             made, scores = pg.evaluate(HAND_POINTS), ss(pg, 2)
+            tap_shown(pg)                                     # the app deals, so no seat has to say who does
+            after_tap = pg.evaluate(HAND_POINTS) + pg.evaluate(WHO_DEALS) + pg.evaluate(IN_A_PILL)
             self.ok('with digital cards too, when a hand is over every seat shows what it made in the hand',
-                    made == [f'seat{seat} +{scores[seat]} now {scores[seat]}' for seat in (0, 1)] and sum(scores) > 0 and not pg.errors, f'shown {made}, scores {scores}, errors {pg.errors}')
+                    made == [f'seat{seat} +{scores[seat]} total {scores[seat]}' for seat in (0, 1)] and sum(scores) > 0 and not after_tap and not pg.errors,
+                    f'shown {made}, scores {scores}, after a tap {after_tap}, errors {pg.errors}')
             pg.context.close()
         with self.part('with three players, muggins'):
             start = {**self.counting(3), 'log': [{'s': 1}] * 5}
@@ -1327,6 +1509,22 @@ if(pad.querySelectorAll('.cd,.shc').length!==5)out.push('its five cards are not 
         with self.part('the count buttons'):
             start = {**self.counting(2), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4}
             pg = self.page(start)
+            tap(pg, '#seat1 [data-cg="pad:1"]')
+            corner = lambda: pg.evaluate(CORNER_KEY)
+            empty = corner()
+            close_it = "document.getElementById('cgPad').open && document.getElementById('cgPad').close()"   # so the next tap can be made whatever happened
+            pg.locator('#cgPad [data-k="x"]').count() and tap(pg, '#cgPad [data-k="x"]')    # Close, while nothing is entered
+            shut = not pg.evaluate("document.getElementById('cgPad').open")
+            pg.evaluate(close_it)
+            tap(pg, '#seat1 [data-cg="pad:1"]')
+            tap(pg, '#cgPad [data-k="5"]')
+            typed = corner()
+            pg.click('#cgPad [data-k="b"]', delay=HELD)       # held, it closes the pad, and no count was said
+            held = (pg.evaluate("document.getElementById('cgPad').open"), self.kept(pg)[1]['cg'].get('chk'))
+            pg.evaluate(close_it)
+            pg.wait_for_timeout(350)
+            self.ok('the count pad of digital cards has the same corner key: Close while it is empty, and held it closes the pad without a count',
+                    empty == 'x Close' and shut and typed.startswith('b') and held == (False, None), f'empty {empty!r}, closes {shut}; typed {typed!r}; after a hold: open {held[0]}, said {held[1]}')
             tap(pg, '#seat1 [data-cg="pad:1"]')
             press = lambda *keys: [pg.click(f'#cgPad [data-k="{k}"]') for k in keys]
             live = lambda: pg.evaluate("[...document.querySelectorAll('#cgPadK button')].filter(b=>!b.disabled).map(b=>b.dataset.k).sort().join(' ')")
@@ -1682,14 +1880,14 @@ return [W[0]>=K[0]+K[2]&&W[2]<=80,N[1]+N[3]<=K[1]&&N[0]>=C[0]+C[2]-1&&l('cgPad')
                 pg.wait_for_timeout(100)
                 again = pg.locator('.wonBox').count(), pg.is_visible(key(1, 4))
                 pg.click(key(1, 4))
-                pg.click(forward)
+                go_next(pg, forward)
                 pg.click(key(0, 5))
                 if side_:
                     pg.click('#raceB')                         # the ending goes back to the board by itself
-                pg.click(forward)
+                go_next(pg, forward)
                 button = pg.inner_text(forward)
                 crib = pg.inner_text('#stepP') if side_ else pg.inner_text('#cgMid')
-                pg.click(forward)
+                go_next(pg, forward)
                 end_ = ending()
                 self.ok(f'{how}: Count on brings the score buttons back, and Final totals shows the bars past 121', first['won'] == 'Bob wins!' and first['scores'] == [100, 121] and again == (0, True) and button == 'Final totals' and 'deals' not in crib
                         and end_['won'] == 'Bob wins!' and end_['scores'] == [105, 125] and end_['buttons'] == ['Play again', 'Scorecard'] and not first['bad'] + end_['bad'] and not pg.errors, f'{first}; after Count on {again}; the button says {button!r}, the guide {crib!r}; {end_}; errors {pg.errors}')
@@ -1697,7 +1895,7 @@ return [W[0]>=K[0]+K[2]&&W[2]<=80,N[1]+N[3]<=K[1]&&N[0]>=C[0]+C[2]-1&&l('cgPad')
                 tap(pg, '[data-cg="undo"]')
                 raced = pg.is_visible('#race')
                 undone = pg.locator('.wonBox').count(), pg.inner_text(forward)
-                pg.click(forward)
+                go_next(pg, forward)
                 ending()
                 pg.locator('[data-cg="again"]').first.click()
                 pg.wait_for_timeout(100)

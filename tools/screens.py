@@ -60,6 +60,9 @@ OPENED = {
     # real cards around the table with the guide off: who leads must read from every seat
     'table-2-no-guide': game(2, rside=False, guide=False, log=PLAY), 'table-2-no-guide-classic': game(2, rside=False, guide=False, shape='classic', log=PLAY),
     'table-3-no-guide': game(3, rside=False, guide=False, log=PLAY), 'table-4-no-guide': game(4, rside=False, guide=False, log=PLAY),
+    # the guide on, and another player deals: the panel is at that player's side, turned to them
+    'table-2-bob-deals': game(2, rside=False, log=PLAY + [{'h': 1}]), 'table-3-bob-deals': game(3, rside=False, log=PLAY + [{'h': 1}]),
+    'table-4-dee-deals': game(4, rside=False, log=PLAY + [{'h': 1}] * 3),
     'cards-who-deals-2': game(2, cards=True), 'cards-who-deals-4': game(4, cards=True),
 }
 
@@ -77,8 +80,12 @@ TAPPED = {
     'pad-adding-up': ('play-3', ['#pl0 [data-more]', '#cgPad [data-k="fifteen"]', '#cgPad [data-k="run"]']),
     'pad-cards': ('play-2', ['#pl1 [data-more]', '#cgPad [data-k="cards"]'] + [f'#cgPad [data-k="{key}"]' for key in 'r:5 u:1 r:11 u:0 r:5 u:2 r:5 u:3 r:5 u:0'.split()]),
     'pad-turned-to-the-far-seat': (game(2, rside=False, guide=False, log=PLAY), ['#seat1 [data-more]', '#cgPad [data-k="cards"]']),
-    'hand-points-around-the-table': (game(2, rside=False, guide=False, log=PLAY), ['[data-cg="rnext"]']),
-    'hand-points-side-by-side': (game(3, guide=False, log=PLAY), ['#next']),
+    'pad-empty': ('play-2', ['#pl0 [data-more]']),
+    'hand-points-around-the-table': (game(2, rside=False, guide=False, log=PLAY), ['hold:[data-cg="rnext"]']),
+    'hand-points-side-by-side': (game(3, guide=False, log=PLAY), ['hold:#next']),
+    # a tap on the points, and the dealer's own place says who deals
+    'who-deals-around-the-table': (game(2, rside=False, guide=False, log=PLAY), ['hold:[data-cg="rnext"]', '.hpts']),
+    'who-deals-side-by-side': (game(3, guide=False, log=PLAY), ['hold:#next', '.hpts']),
     'undo-asked': ('play-2', ['#undo']),
     'locked-button': ('who-deals-2', ['#pick [data-deal="0"]', '#pl0 [data-n="2"]']),
     'race-view': ('late-game-2', ['#raceB']),
@@ -162,7 +169,12 @@ def screens(c, size, shot):
     def tapped(name, taps):
         def follow(pg):
             for tap in taps:
-                pg.evaluate(tap[3:]) if tap.startswith('js:') else pg.click(tap)
+                if tap.startswith('js:'):
+                    pg.evaluate(tap[3:])
+                elif tap.startswith('hold:'):          # with real cards Next hand asks to be held
+                    pg.click(tap[5:], delay=check.HELD)
+                else:
+                    pg.click(tap)
             shot(name, pg)
         return follow
 

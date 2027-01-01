@@ -88,9 +88,11 @@ const drawPlayerPanel = (side, now, pickingDealer, streak) => {
   $('h' + side).innerHTML = (S.n === 4 ? [side, side + 2] : [side])
     .map(seat => {
       const name = safeText(playerName(seat));
-      return !pickingDealer && seat === now.dealer
+      if (pickingDealer || seat !== now.dealer) return `<b>${shapeIcon(side)}${name}</b>`;
+      // with the guide off the panel has no Now band to say whose crib it is: the dealer's name stands in an amber pill
+      return guideOn()
         ? `<b class="d">${shapeIcon(side)}<span>${name}</span>${CARDS_ICON}</b>`
-        : `<b>${shapeIcon(side)}${name}</b>`;
+        : `<b class="d crb">${shapeIcon(side)}${CARDS_ICON}<span>${name}</span></b>`;
     })
     .join('');
 
@@ -203,6 +205,8 @@ const drawStepButtons = (now, pickingDealer) => {
   if (now.won >= 0) $('next').textContent = 'Play again';
   else if (now.out === 1 && !stepsLeft) $('next').textContent = 'Final totals';
   else $('next').textContent = guideOn() ? nextButtonWords(now) : 'Next hand';
+  $('next').classList.toggle('holds', nextNeedsHold());
+  $('next').classList.remove('nudge');
 };
 
 // the Menu's players, finished games, and the two buttons that ask for a second tap (armedButton says which is waiting)

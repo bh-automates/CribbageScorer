@@ -117,7 +117,7 @@ const buttonTaps = {
 
 document.addEventListener('click', event => {
   const target = event.target;
-  if (target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
+  if (target.closest('.hpts')) return tapHandShow(); // the hand's points, then who deals: a tap moves on
   if (target.tagName === 'DIALOG') {
     target.close(); // a tap beside a sheet closes it
     return;
@@ -168,12 +168,31 @@ $('nudgeB').onclick = event => {
   action();
 };
 
-$('next').onclick = () => {
+// what the Next button adds to the list of taps: the next step of the guide, the final totals, or the next hand
+const nextTap = now => {
+  if (guideOn() && now.step < now.end) return { s: 1 };
+  return now.out === 1 ? { o: 2 } : { h: 1 };
+};
+// With real cards the button sits where thumbs pass all hand long, and a slip ends the hand for everyone. So the tap
+// that ends a hand asks to be held for HOLD_FOR (7-shell/7-holds.js). A short tap only says so
+const nextNeedsHold = () => {
+  const now = gameNow();
+  return now.won < 0 && !cardsOn() && !!nextTap(now).h;
+};
+const askToHoldNext = () => {
+  document.querySelectorAll('#next, [data-cg="rnext"]').forEach(button => {
+    button.classList.remove('nudge');
+    void button.offsetWidth; // so the wobble starts again at a second tap
+    button.classList.add('nudge');
+  });
+  $('live').textContent = 'Hold the button to go to the next hand';
+};
+// held: the button was held long enough, or a keyboard pressed it, which is no slip of a thumb
+const goToNext = held => {
   const before = gameNow();
   if (before.won >= 0) return; // the ending has its own buttons
-  let next = { h: 1 };
-  if (guideOn() && before.step < before.end) next = { s: 1 };
-  else if (before.out === 1) next = { o: 2 };
+  if (!held && nextNeedsHold()) return askToHoldNext();
+  const next = nextTap(before);
   if (next.h && pacerOn()) next.z = pacerMove(before);
   const question = missedCount(before);
   const madeThisHand = next.h ? pointsThisHand() : null;
@@ -205,6 +224,7 @@ $('next').onclick = () => {
     warnOfSkunk();
   }
 };
+$('next').onclick = event => goToNext(event.isTrusted && event.detail === 0);
 
 // ---- the board ----
 const switchBoardAndRace = () => showRaceView($('race').hidden);

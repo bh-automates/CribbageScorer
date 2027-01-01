@@ -61,8 +61,12 @@ const drawRealCardsTable = () => {
         (asColumn ? ' col' : '') +
         (asBar ? ' hbar' : '') +
         (teamsAround ? ' n4' : '');
+      // with the guide off nothing else at the seat says whose crib it is: the dealer's name stands in an amber pill
+      const inPill = isDealer && !guideOn();
+      const seatName = safeText(teamsInRow ? sideName(seat) : playerName(seat));
       const header =
-        `<div class="sh"><b>${safeText(teamsInRow ? sideName(seat) : playerName(seat))}</b>${isDealer ? CARDS_ICON : ''}` +
+        `<div class="sh">${inPill ? `<b class="crb">${CARDS_ICON}<span>${seatName}</span></b>` : `<b>${seatName}</b>`}` +
+        (isDealer && !inPill ? CARDS_ICON : '') +
         `<small>${pickingDealer ? '' : safeText(toGo)}</small><strong id="ss${seat}">${now.score[side]}</strong></div>`;
       const buttons = pickingDealer ? dealerButtons(seat) : scoreButtons(side);
       return (
@@ -94,7 +98,7 @@ const drawRealCardsTable = () => {
       : `<button data-cg="rrules" aria-label="Rules for this step" class="q">?</button>`;
     buttons =
       `<div class="rtb"><button data-cg="rundo" aria-label="${undoLabel}">${UNDO_ICON}${words('undoT')}</button>${rules}` +
-      `<button class="rn" data-cg="rnext">${words('next')}</button></div>` +
+      `<button class="rn${nextNeedsHold() ? ' holds' : ''}" data-cg="rnext">${words('next')}</button></div>` +
       ($('then').hidden ? '' : `<p class="rthen">${words('then')}</p>`);
   }
   $('cgMid').classList.remove('faces');

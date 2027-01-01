@@ -272,3 +272,16 @@ body.easyread #cgMid:not(.faces){background:color-mix(in srgb,var(--bg) 95%,tran
 #cgMid .cm>[data-cg=take],#cgMid .cm>[data-cg=next]{align-self:stretch;min-height:50px;font-size:19px}
 /* real cards, a phone upright: a score of three figures beside a name with the crib icon */
 @media (max-aspect-ratio:5/4) and (max-width:440px){[data-k="2"] .who:has(.three){column-gap:4px}[data-k="2"] .three{font-size:44px}.who:has(.three) .nm b.d{gap:4px;padding:0 6px}#handN.long{font-size:17px}}
+
+.hpts.tall{flex-direction:column;gap:3px;text-align:center}.hpts.tall span{flex-direction:row;align-items:baseline;gap:6px;font-size:15px;white-space:nowrap}.hpts.tall small{font-size:13px}
+.hpts.dlr{background:#f5b915;color:#111;gap:12px;animation:hpts 6s both}.hpts.dlr.still{animation:none}.hpts.dlr>svg{width:44px;height:44px;flex:none}.hpts.dlr b{font-size:30px;line-height:1.05}.hpts.dlr small{font-size:15px;font-weight:600;opacity:1}
+.hpts.dlr.tall{gap:4px}.hpts.dlr.tall>svg{width:30px;height:30px}.hpts.dlr.tall b{font-size:21px}.hpts.dlr.tall span{flex-direction:column;align-items:center;gap:1px;white-space:normal}.hpts.dlr.tall small{font-size:12.5px}
+.sh>b.crb,.nm b.d.crb{background:#f5b915;color:#111;border-radius:999px;box-shadow:0 0 0 2px #111;display:inline-flex;align-items:center;gap:5px}
+.sh>b.crb{padding:3px 11px 3px 8px}.sh>b.crb svg{width:15px;height:15px;flex:none;margin:0}.sh>b.crb span{overflow:hidden;text-overflow:ellipsis}
+.nm b.d.crb{justify-content:flex-start;width:max-content;max-width:100%;box-sizing:border-box;padding:3px 12px 3px 9px;gap:6px}.nm b.d.crb .cr{background:none;padding:0;width:17px;height:17px;border-radius:0;color:#111}
+.holds{position:relative;overflow:hidden;isolation:isolate;touch-action:none;-webkit-touch-callout:none}.holds::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fill,#f5b915);transform:scaleX(0);transform-origin:0 50%}.holds.holding::before{transform:scaleX(1);transition:transform var(--hold,.8s) linear}
+#cgPadK .back{--fill:#fff5;flex-direction:column;gap:1px;font-size:19px}#cgPadK .back small{font-size:10.5px;font-weight:600;opacity:.8}#cgPadK .back.holding small{opacity:1}
+#cgPadK .shut{font-size:16px;font-weight:700;gap:6px}#cgPadK .shut .xi{width:15px;height:15px}
+#next.holds,.rn.holds{--fill:#fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}#next.holds::after,.rn.holds::after{content:'hold to go on';font-size:10.5px;font-weight:600;line-height:1;opacity:.85}
+.nudge{animation:nudge .5s}.nudge::after{opacity:1!important;font-weight:800!important}@keyframes nudge{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.holds.holding::before{transition:transform var(--hold,.8s) linear!important}}
