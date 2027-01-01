@@ -66,7 +66,9 @@ for(let i=0;i<=taps;i++){
   if(!done){let all=[...room.querySelectorAll('button')].filter(shows);if(!sheet)all=all.filter(e=>!e.closest('dialog'));
    const main=all.filter(e=>e.matches('.seat .big,#cgMid button,#next,.keys button,.rkeys button,.dealme,#pick button,[data-k]'));
    const calm=all.filter(e=>!e.matches('#open,[data-cg=menu]'));
-   const e=one(main.length&&chance()<.75?main:calm.length&&chance()<.9?calm:all);if(e){done='tap '+name(e);e.click()}else done='nothing to tap'}
+   const e=one(main.length&&chance()<.75?main:calm.length&&chance()<.9?calm:all);
+   if(e&&e.classList.contains('holds')&&chance()<.8){e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));tick(1000);dispatchEvent(new PointerEvent('pointerup'));done='hold '+name(e)}
+   else if(e){done='tap '+name(e);e.click()}else done='nothing to tap'}
   said.push(done);tick(one([60,400,400,1300,5000]));await settle()}
  const saved=JSON.parse(localStorage['cribbage-board-v1']||'{}');seen.add((saved.cg?'digital cards, '+saved.cg.ph:document.body.classList.contains('cards')?'real cards around the table':'main screen')+', '+saved.n+' players');
  document.querySelectorAll('dialog[open]').forEach(d=>seen.add('sheet '+d.id));if(document.body.classList.contains('over'))seen.add('a finished game');if((saved.log||[]).some(e=>e.o))seen.add('counting out');

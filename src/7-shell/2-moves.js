@@ -4,6 +4,7 @@
 // afterLanding: what to do once the pegs have arrived. If that ended the game, the ending comes then too
 const gameChanged = afterLanding => {
   hideMessage();
+  clearHandPoints(); // what the hand before left on the seats is out of date now
   const last = S.log[S.log.length - 1];
   winIsLanding = gameIsOver() && (last?.n > 0 || last?.z > 0); // z: the pacer moved
   save();

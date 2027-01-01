@@ -9,3 +9,10 @@ const WORDS_CONTRAST = 4.5;
 
 // how long the points of a hand stay on every seat when the hand is over, in thousandths of a second
 const HAND_POINTS_SHOWN = 3200;
+// and then, with real cards and the guide off, how long the dealer's own place says who deals
+const DEALER_SHOWN = 6000;
+// how long a key is held before it does its larger job: the pad's delete key closes the pad, and with real cards Next
+// hand ends the hand
+const HOLD_FOR = 800;
+// a player's place narrower than this has the words under the hand's points, not beside them
+const NARROW_PLACE = 250;

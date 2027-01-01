@@ -58,7 +58,7 @@ $('menu').addEventListener('click', event => {
 const tableTaps = {
   // real cards around the table: the same as the main screen's own buttons
   rundo: () => $('undo').click(),
-  rnext: () => $('next').click(),
+  rnext: (seat, event) => goToNext(event.isTrusted && event.detail === 0), // held, or from a keyboard: 6-taps.js
   rrules: () => $('rulesB').click(),
   race: () => $('raceB').click(),
   // the ⋯ menu, and the buttons after a game
@@ -101,7 +101,10 @@ const handTaps = {
 
 const tapOnTable = event => {
   if (event.target.closest('[data-real]')) return; // score buttons for real cards: 6-taps.js has those
-  if (event.target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
+  if (event.target.closest('.hpts')) {
+    event.stopPropagation(); // or the page's own listener would take the same tap for a second one
+    return tapHandShow(); // the points make way for who deals, and a tap on that puts it away
+  }
   event.stopPropagation();
   if (event.target.closest('.sh strong') && S.log.length) return openScorecard(null, true); // a seat's score
   const card = event.target.closest('[data-card]');
@@ -120,7 +123,7 @@ const tapOnTable = event => {
     toolsOpen = false;
     if (what !== 'undo' && what !== 'starter') redrawTable(); // these two draw the table themselves
   }
-  if (tableTaps[what]) tableTaps[what](+seat);
+  if (tableTaps[what]) tableTaps[what](+seat, event);
   else if (handTaps[what] && S.cg && !gameIsOver()) handTaps[what](+seat);
 };
 $('tbl').addEventListener('click', tapOnTable);

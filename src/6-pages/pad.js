@@ -200,7 +200,7 @@ function drawHandCounter() {
   const addWords = !isFull ? `${5 - toGo} of 5` : `Add ${total}`;
   $('cgPadK').innerHTML =
     ranks.join('') +
-    `<button data-k="b" aria-label="Delete"${toGo === 5 ? ' disabled' : ''}>⌫</button>` +
+    padBackKey(toGo === 5) +
     `<button data-k="ok" class="solid"${!isFull || !total ? ' disabled' : ''}>${addWords}</button>`;
   fitPadSum();
 }

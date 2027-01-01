@@ -12,7 +12,7 @@ Every file here is readable: full names and a comment for each step. After a cha
 | File | What it holds |
 | --- | --- |
 | `card-table.js` | The card table with digital cards: each seat, the play panel, and the ⋯ menu. |
-| `card-table-layout.js` | Where everything sits on the card table: the seats, the board and the play panel. |
+| `card-table-layout.js` | Where everything sits on the card table: the seats, the board and the play panel. With real cards around the table the guide's panel is on the dealer's side and turned to the dealer. |
 | `card-table-middle.js` | The middle of the digital table, turned to each player: shared cards, or a panel each. And the news. |
 | `card-table-real.js` | Real cards around the table: the same seats, with score buttons. With the guide off, who leads is mirrored inside the loop or on every seat's news line. |
 | `guide.js` | The guide's words for each step, and the small bar that asks or explains. |

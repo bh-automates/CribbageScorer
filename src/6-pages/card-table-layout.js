@@ -3,11 +3,52 @@
 // The seats go round the edge of the screen, each turned to face its player, or side by side along the bottom when
 // the phone is passed. What is left in the middle is shared by the board and the play panel.
 // seatLayout() works it out, puts the board in its place and hands back a style for each seat. It also leaves
-// boardPlace, panelPlace (null: the panel sits inside the loop) and seatRotation behind for the others to use.
+// boardPlace, panelPlace (null: the panel sits inside the loop), seatRotation and panelTurn behind for the others to use.
+//
+// With real cards around the table the guide's panel is the dealer's to read and to tap: it says what the dealer does
+// next. So it sits on the dealer's side of the board and is turned to the dealer. The board itself stays as it is.
 
 let boardPlace = [0, 0, 0, 0]; // the board's x, y, width and height
 let panelPlace = null; // the play panel's
 let seatRotation = [0, 0, 0]; // how far each seat is turned, in degrees
+let panelTurn = 0; // how far the play panel is turned: to the dealer, with the guide on and real cards around the table
+
+// The middle shared by the board and the play panel, the way the player at `turn` degrees sees it: the panel on their
+// right where the middle is wide for them, and at their own end where it is tall. Gives back [board, panel] as
+// [x, y, width, height] on the screen. sizeOfPanel(freeWidth, freeHeight, besideTheBoard) says how much the panel takes
+const shareMiddle = ([x, y, width, height], turn, sizeOfPanel) => {
+  const onItsSide = Math.abs(turn) === 90;
+  const [seenWidth, seenHeight] = onItsSide ? [height, width] : [width, height];
+  const beside = seenWidth > seenHeight * 1.15;
+  const size = sizeOfPanel(seenWidth, seenHeight, beside);
+  // as the player sees them, measured from the top left of the middle
+  const seen = beside
+    ? [
+        [0, 0, seenWidth - size, seenHeight],
+        [seenWidth - size, 0, size, seenHeight]
+      ]
+    : [
+        [0, 0, seenWidth, seenHeight - size],
+        [0, seenHeight - size, seenWidth, size]
+      ];
+  if (!turn)
+    return seen.map(([seenX, seenY, itsWidth, itsHeight]) => [x + seenX, y + seenY, itsWidth, itsHeight]);
+  const angle = (turn * Math.PI) / 180;
+  return seen.map(([seenX, seenY, itsWidth, itsHeight]) => {
+    // its middle, from the middle of the whole, turned with the player
+    const across = seenX + itsWidth / 2 - seenWidth / 2;
+    const down = seenY + itsHeight / 2 - seenHeight / 2;
+    const centreX = x + width / 2 + across * Math.cos(angle) - down * Math.sin(angle);
+    const centreY = y + height / 2 + across * Math.sin(angle) + down * Math.cos(angle);
+    const [onScreenWidth, onScreenHeight] = onItsSide ? [itsHeight, itsWidth] : [itsWidth, itsHeight];
+    return [
+      Math.round(centreX - onScreenWidth / 2),
+      Math.round(centreY - onScreenHeight / 2),
+      onScreenWidth,
+      onScreenHeight
+    ];
+  });
+};
 
 const seatLayout = () => {
   const app = $('app');
@@ -128,27 +169,26 @@ const seatLayout = () => {
   // the middle is shared by the board and the play panel: side by side when it is wide, stacked when it is tall.
   // Inside the loop the board keeps all of it, unless that is too small
   panelPlace = null;
+  // the guide's panel is turned to the dealer, once there is one: real cards around the table, with the guide on
+  const forTheDealer = realCards && guideOn() && !sideBySide() && S.log.length > 0;
+  const dealerSeat = players === 4 ? gameNow().dealer : sideOf(gameNow().dealer);
+  panelTurn = forTheDealer ? seats.find(place => place.seat === dealerSeat).rotation : 0;
   // Around the table there is no panel: the board has the middle to itself
   const trophyInLoop = ending && boardShape() === 'loop';
   if (!aroundTheTable() && !trophyInLoop && (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240)) {
-    const [x, y, freeWidth, freeHeight] = middle;
     // with the words on every player's news line the panel holds only Undo and Next, so it is slim and the board grows
     const onlyButtons = realCards && wordsOnNews();
-    if (freeWidth > freeHeight * 1.15) {
-      const panelWidth = onlyButtons
-        ? Math.round(Math.max(132, Math.min(190, freeWidth * 0.22)))
-        : Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
-      middle = [x, y, freeWidth - panelWidth, freeHeight];
-      panelPlace = [x + freeWidth - panelWidth, y, panelWidth, freeHeight];
-    } else {
-      const panelHeight = onlyButtons
-        ? 82
-        : realCards
-          ? Math.round(Math.max(196, Math.min(250, freeHeight * 0.45)))
-          : Math.round(Math.max(150, Math.min(210, freeHeight * 0.36)));
-      middle = [x, y, freeWidth, freeHeight - panelHeight];
-      panelPlace = [x, y + freeHeight - panelHeight, freeWidth, panelHeight];
-    }
+    const sizeOfPanel = (freeWidth, freeHeight, besideTheBoard) => {
+      if (besideTheBoard)
+        return onlyButtons
+          ? Math.round(Math.max(132, Math.min(190, freeWidth * 0.22)))
+          : Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
+      if (onlyButtons) return 82;
+      return realCards
+        ? Math.round(Math.max(196, Math.min(250, freeHeight * 0.45)))
+        : Math.round(Math.max(150, Math.min(210, freeHeight * 0.36)));
+    };
+    [middle, panelPlace] = shareMiddle(middle, panelTurn, sizeOfPanel);
   }
 
   boardPlace = middle;
@@ -224,9 +264,10 @@ const fitPlayPanel = () => {
     narrowing = 1.12;
   }
   panel.hidden = !panelPlace;
-  // The mirrored words have one copy turned to each of the two players, so the whole block is turned with the first
-  // seat: lying on its side when the players sit at the two ends of a wide screen. Then its width lies along the height
-  const turn = realCards && content.querySelector('.rmir') ? seatRotation[0] : 0;
+  // The guide's panel is turned to the dealer. The mirrored words have one copy turned to each of the two players, so
+  // that whole block is turned with the first seat: lying on its side when the players sit at the two ends of a wide
+  // screen. Turned on its side, its width lies along the height
+  const turn = panelTurn || (realCards && content.querySelector('.rmir') ? seatRotation[0] : 0);
   if (Math.abs(turn) === 90) [freeWidth, freeHeight] = [freeHeight, freeWidth];
   const onlyButtons = realCards && !!content.querySelector('.rt.only');
   const stacked = freeHeight > freeWidth * 0.8; // tall: what is in the panel goes one under the other

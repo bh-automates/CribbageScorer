@@ -29,6 +29,13 @@ const claimSum = () => {
   ]);
 };
 
+// The key at the bottom left. While nothing is entered it reads Close and closes the pad. After that it takes the last
+// entry back, and held for HOLD_FOR it closes the pad without taking everything back first (7-shell/7-holds.js)
+const padBackKey = nothingEntered =>
+  nothingEntered
+    ? `<button data-k="x" class="shut">${CLOSE_ICON}Close</button>`
+    : `<button data-k="b" class="back holds" aria-label="Delete. Hold to close">⌫<small>hold to close</small></button>`;
+
 // The nine keys and the row under them. While a button asks which one, each key is one of its choices and says so in
 // words. The keys keep their places, so the pad does not jump
 const drawPadKeys = fits => {
@@ -48,7 +55,7 @@ const drawPadKeys = fits => {
   while (keys.length < 9) keys.push('<i></i>');
   $('cgPadK').innerHTML =
     keys.join('') +
-    `<button data-k="b" aria-label="Delete">⌫</button>` +
+    padBackKey(!asking && !claimParts.length && !claimDigits) +
     (asking ? '<i></i>' : `<button data-k="0"${claimParts.length ? ' disabled' : ''}>0</button>`) +
     `<button data-k="ok" class="solid"${asking || (needsPoints && !claimTotal()) ? ' disabled' : ''}>${okWords}</button>`;
 };
@@ -96,6 +103,7 @@ const drawClaimCards = () => {
 };
 
 const pressClaimKey = key => {
+  if (key === 'x') return $('cgPad').close();
   if (realPadOn && pressRealPadKey(key)) return;
   if (key === 'ok') return mugginsCaller >= 0 ? nameMissedPoints() : enterClaim();
   if (key === 'order') {

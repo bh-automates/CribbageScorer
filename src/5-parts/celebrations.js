@@ -109,38 +109,85 @@ const shakeBoard = points => {
   drawing.classList.add(strength);
   setTimeout(() => drawing.classList.remove(strength), 700);
 };
-// ---- the hand's points ----
+// ---- the hand's points, then who deals ----
 // When a hand is over, every player sees what their side made in it, large, over their own seat or panel and turned to
-// them. It goes by itself after HAND_POINTS_SHOWN, and sooner at a tap. points: what each side made, by side
+// them. It goes by itself after HAND_POINTS_SHOWN, and sooner at a tap. points: what each side made, by side.
+//
+// With real cards and the guide off nothing else says who deals next. So the dealer's own place then turns amber and
+// says it, for DEALER_SHOWN or until a tap, and after that the dealer's name keeps an amber pill.
 let handPointsTimer = 0;
+let handShowStage = ''; // what is shown now: 'points', 'dealer' or nothing
+let handShowTaps = 0; // how long the list of taps was then. After another tap the game has moved on
 const clearHandPoints = () => {
   clearTimeout(handPointsTimer);
+  handShowStage = '';
   document.querySelectorAll('.hpts').forEach(shown => shown.remove());
 };
+// Every player's own place, as [place, side, players]. A seat of the table is a player's, and scores for that player's
+// side: only with real cards side by side does a seat belong to a whole side. A panel of the main screen is a side's
+const playerPlaces = () => {
+  const seats = [...document.querySelectorAll('#tbl .seat')].filter(seat => seat.offsetParent);
+  if (!seats.length) return sideNumbers().map(side => [$('pl' + side), side, playersOf(side)]);
+  const seatIsPlayer = cardsOn() || !sideBySide();
+  return seats.map(seat => {
+    const number = +seat.id.slice(4);
+    return seatIsPlayer ? [seat, sideOf(number), [number]] : [seat, number, playersOf(number)];
+  });
+};
+const playersOf = side => [...Array(S.n).keys()].filter(player => sideOf(player) === side);
+const dealerScreenOn = () => !cardsOn() && !guideOn();
+const overlayClasses = place =>
+  (effectsOff() ? ' still' : '') + (place.clientWidth < NARROW_PLACE ? ' tall' : '');
+
 const showHandPoints = points => {
   clearHandPoints();
   const now = gameNow();
-  // a seat of the table is a player's, and scores for that player's side. A panel of the main screen is a side's
-  const seats = [...document.querySelectorAll('#tbl .seat')].filter(seat => seat.offsetParent);
-  const places = seats.length
-    ? seats.map(seat => [seat, cardsOn() || !sideBySide() ? sideOf(+seat.id.slice(4)) : +seat.id.slice(4)])
-    : sideNumbers().map(side => [$('pl' + side), side]);
-  places.forEach(([place, side]) => {
+  playerPlaces().forEach(([place, side]) => {
     if (!place || points[side] === undefined) return;
-    const size = Math.round(Math.max(34, Math.min(74, place.clientHeight * 0.5)));
+    const narrow = place.clientWidth < NARROW_PLACE;
+    const size = Math.round(
+      Math.max(
+        34,
+        Math.min(74, place.clientHeight * (narrow ? 0.42 : 0.5), narrow ? place.clientWidth * 0.4 : 74)
+      )
+    );
     place.insertAdjacentHTML(
       'beforeend',
-      `<div class="hpts${effectsOff() ? ' still' : ''}" aria-hidden="true"><b style="font-size:${size}px">+${points[side]}</b>` +
-        `<span>this hand<small>now ${now.score[side]}</small></span></div>`
+      `<div class="hpts${overlayClasses(place)}" aria-hidden="true"><b style="font-size:${size}px">+${points[side]}</b>` +
+        `<span>this hand<small>total ${now.score[side]}</small></span></div>`
     );
   });
-  handPointsTimer = setTimeout(clearHandPoints, HAND_POINTS_SHOWN);
+  handShowStage = 'points';
+  handShowTaps = S.log.length;
+  handPointsTimer = setTimeout(afterHandPoints, HAND_POINTS_SHOWN);
   $('live').textContent =
     'This hand: ' +
     sideNumbers()
       .map(side => `${sideName(side)} ${points[side]}`)
-      .join(', '); // for a screen reader
+      .join(', ') +
+    (dealerScreenOn() ? `. ${playerName(now.dealer)} deals` : ''); // for a screen reader
 };
+// when the points have had their time, or were tapped away
+const afterHandPoints = () => {
+  const stillThisHand = S.log.length === handShowTaps && gameNow().won < 0;
+  if (handShowStage === 'points' && dealerScreenOn() && stillThisHand) showDealer();
+  else clearHandPoints();
+};
+const showDealer = () => {
+  clearHandPoints();
+  const { dealer } = gameNow();
+  const [place] = playerPlaces().find(([, , players]) => players.includes(dealer)) || [];
+  if (!place) return;
+  place.insertAdjacentHTML(
+    'beforeend',
+    `<div class="hpts dlr${overlayClasses(place)}" aria-hidden="true">${CARDS_ICON}` +
+      `<span><b>${safeText(playerName(dealer))} deals</b><small>${safeText(possessiveName(dealer))} crib this hand</small></span></div>`
+  );
+  handShowStage = 'dealer';
+  handPointsTimer = setTimeout(clearHandPoints, DEALER_SHOWN);
+};
+// a tap on what is shown: the points make way for who deals, and that is put away
+const tapHandShow = () => (handShowStage === 'points' ? afterHandPoints() : clearHandPoints());
 // what each side made in the hand that is being played now, from the list of taps
 const pointsThisHand = () => gameStory(S.log, S.n, S.first).rows.pop().pts;
 
