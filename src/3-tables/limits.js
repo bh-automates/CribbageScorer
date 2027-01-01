@@ -6,3 +6,6 @@ const GOAL = 121; // first to 121 wins
 const LIGHT_WORDS = '#ffffff';
 const DARK_WORDS = '#12161c';
 const WORDS_CONTRAST = 4.5;
+
+// how long the points of a hand stay on every seat when the hand is over, in thousandths of a second
+const HAND_POINTS_SHOWN = 3200;

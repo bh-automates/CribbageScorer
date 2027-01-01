@@ -35,7 +35,6 @@ h1{flex:1;font-size:20px;line-height:1.1;white-space:nowrap;display:flex;align-i
 #pick{flex:1;display:flex;gap:8px}
 #pick button{flex:1;font-size:18px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-n="4"] #pick{display:grid;grid-template-columns:1fr 1fr}[data-n="4"] #acts #pick button{min-height:44px}
-
 input:disabled+*,label:has(input:disabled){opacity:.5}
 #skunk{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
 #skArt{transform-origin:50% 100%;width:100%}#skunk.go #skArt{animation:skin var(--d,2.8s) both}#skunk.go #skSay{animation:skin var(--d,2.8s) both}
@@ -71,7 +70,20 @@ body.cards header,body.cards #guide,body.cards #pls{display:none}body.cards #app
 .cmf{display:flex;gap:6px;align-items:center;justify-content:center;text-align:center;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:6px}.cmf em{display:block;font-style:normal;font-weight:500;font-size:.9em;opacity:.85;margin-top:3px}.cmf span{flex:1;font-size:15.5px;line-height:1.2;font-weight:700;min-width:120px;max-width:250px}.cmf button{min-height:34px;padding:0 10px;font-size:14px;background:color-mix(in srgb,currentColor 13%,transparent);color:inherit;border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent);display:flex;align-items:center;justify-content:center;min-width:38px}.cmf button:disabled{opacity:.35}.cmf .ic{width:18px;height:18px}
 #cgMid .ic{width:18px;height:18px}
 .mg{display:flex;flex-direction:column;gap:5px}#cgMid .mg button{min-height:46px;font-size:17px;white-space:nowrap}
-.rkeys{display:grid;grid-template-columns:repeat(var(--q,6),1fr);gap:5px;flex:1;align-self:stretch;min-width:0}.rkeys button{min-height:0;height:100%;min-width:0;padding:0;font-size:18px;border-radius:9px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;gap:3px}.rkeys .pad{background:#12161c;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}.rkeys .pad svg{width:15px;height:15px}.rkeys button:disabled{opacity:.4}.seat.idle .rkeys button{background:#0000003d;color:var(--t);box-shadow:none}.rkeys.pk{display:flex;justify-content:center;gap:8px}.seat.rs.col .rkeys{grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}.seat.rs.hbar .sb{height:auto}.seat.rs .sh small{font-size:12.5px}#cgMid.real{padding:0}#cgMid.real:not(.dock){padding:9px 11px}.rt{display:flex;flex-direction:column;gap:7px;width:100%}.rsteps{display:flex;gap:3px}.rsteps span{flex:1;text-align:center;font-size:11px;font-weight:700;padding:3px 0;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);opacity:.8;white-space:nowrap}.rsteps .on{background:var(--go);color:#fff;opacity:1}.rsteps .cur{background:#f5b915;color:#1b1400;opacity:1}.rt h3{font-size:23px;line-height:1.1;margin:0}.rt p{font-size:15.5px;line-height:1.25;margin:0}.rnow{display:block;font-size:13px;font-weight:700;color:color-mix(in srgb,#f5b915 72%,var(--on))}.rnow[hidden]{display:none}.rtb{display:flex;gap:6px}.rtb button{min-height:46px;border-radius:10px;font-size:15px;padding:0 10px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 40%,transparent);display:flex;align-items:center;gap:6px;white-space:nowrap}.rtb .ic{width:18px;height:18px}.rtb .q{width:46px;justify-content:center;padding:0;font-size:19px}.rtb .rn{flex:1;justify-content:center;background:#f5b915;color:#1b1400;font-weight:700;font-size:18px;box-shadow:none}.rthen{font-size:13px!important;opacity:.85;text-align:right}#cgMid.nar .rsteps span{font-size:0;padding:0;height:8px;align-self:center}#cgMid.nar .rsteps .cur{font-size:11.5px;height:auto;padding:2px 8px;flex:none}#cgMid.nar .rtb{flex-wrap:wrap}#cgMid.nar .rtb .rn{flex:1 1 100%;order:-1}#cgMid.nar .rtb button:not(.rn){flex:1;justify-content:center}#cgMid.nar .rtb .q{flex:none}
+.rkeys{display:grid;grid-template-columns:repeat(var(--q,6),1fr);gap:5px;flex:1;align-self:stretch;min-width:0}.rkeys button{min-height:0;height:100%;min-width:0;padding:0;font-size:18px;border-radius:9px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;gap:3px}.rkeys .pad{background:#12161c;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}.rkeys .pad svg{width:15px;height:15px}.rkeys button:disabled{opacity:.4}.seat.idle .rkeys button{background:#0000003d;color:var(--t);box-shadow:none}.rkeys.pk{display:flex;justify-content:center;gap:8px}.seat.rs.col .rkeys{grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}.seat.rs.hbar .sb{height:auto}.seat.rs .sh small{font-size:12.5px}#cgMid.real{padding:0}#cgMid.real:not(.dock){padding:9px 11px}.rt{display:flex;flex-direction:column;gap:7px;width:100%}.rsteps{display:flex;gap:3px}.rsteps span{flex:1;text-align:center;font-size:11px;font-weight:700;padding:3px 0;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);opacity:.8;white-space:nowrap}.rsteps .on{background:var(--go);color:#fff;opacity:1}.rsteps .cur{background:#f5b915;color:#1b1400;opacity:1}.rt h3{font-size:23px;line-height:1.1;margin:0}.rt p{font-size:15.5px;line-height:1.25;margin:0}.rnow{display:block;font-size:13px;font-weight:700;color:color-mix(in srgb,#f5b915 72%,var(--on))}.rnow[hidden]{display:none}.rtb{display:flex;gap:6px}
+/* the hand's points, large over each seat or panel when a hand is over */
+.pl{position:relative}
+.hpts{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:14px;background:var(--c);color:var(--t);cursor:pointer;animation:hpts 3.2s both}
+.hpts.still{animation:none}
+.hpts b{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.hpts span{display:flex;flex-direction:column;font-size:17px;font-weight:700;line-height:1.2}
+.hpts small{font-size:14px;font-weight:500;opacity:.9}
+@keyframes hpts{0%{opacity:0;transform:scale(.92)}7%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0}}
+/* real cards with the guide off: the words once for each of two players, the first copy turned to the player across */
+.rmir{text-align:center}
+.rmir:first-child{transform:rotate(180deg)}
+.rt:has(.rmir){gap:12px}
+.rt.only .rtb button{min-height:52px}.rtb button{min-height:46px;border-radius:10px;font-size:15px;padding:0 10px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 40%,transparent);display:flex;align-items:center;gap:6px;white-space:nowrap}.rtb .ic{width:18px;height:18px}.rtb .q{width:46px;justify-content:center;padding:0;font-size:19px}.rtb .rn{flex:1;justify-content:center;background:#f5b915;color:#1b1400;font-weight:700;font-size:18px;box-shadow:none}.rthen{font-size:13px!important;opacity:.85;text-align:right}#cgMid.nar .rsteps span{font-size:0;padding:0;height:8px;align-self:center}#cgMid.nar .rsteps .cur{font-size:11.5px;height:auto;padding:2px 8px;flex:none}#cgMid.nar .rtb{flex-wrap:wrap}#cgMid.nar .rtb .rn{flex:1 1 100%;order:-1}#cgMid.nar .rtb button:not(.rn){flex:1;justify-content:center}#cgMid.nar .rtb .q{flex:none}
 #cgTools{position:absolute;z-index:4}#cgTools[hidden]{display:none}#cgTools .tg{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#0d1016cc;color:#fff;box-shadow:0 0 0 1.5px #fff8;display:flex;align-items:center;justify-content:center}#cgTools .ic{width:18px;height:18px;fill:currentColor}#cgTools .tp .ic{fill:none}#cgTools .tp{position:absolute;left:0;top:34px;background:#0d1016f2;border:1.5px solid #fff6;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;width:max-content}#cgTools .tp button{min-height:42px;padding:0 14px 0 10px;font-size:16px;background:#fff1;color:#fff;border-radius:8px;display:flex;align-items:center;gap:9px;justify-content:flex-start}#cgTools .tp button:disabled{opacity:.35}#cgTools .tp button[hidden]{display:none}
 #cgMid .go{min-height:44px;padding:0 14px;font-size:17px;border-radius:10px;background:#fff;color:#111}#cgMid .dl{min-height:44px;padding:0 12px;font-size:16px;border-radius:10px;background:var(--c);color:var(--t);box-shadow:inset 0 0 0 2px #fff}
 #cgMid button.cd{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 3px #f5b915}
@@ -105,8 +117,8 @@ body.cards header,body.cards #guide,body.cards #pls{display:none}body.cards #app
 .sub{font-size:14px;line-height:1.25;min-height:2.5em;white-space:pre;font-weight:500}
 .sc{grid-area:1/2/3/3;font-size:52px;line-height:1;font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.keys button,.grid button{background:var(--key);color:var(--kink);font-size:20px;min-height:45px;padding:0;box-shadow:0 2px 0 #0004}
-.keys button:active,.grid button:active{transform:translateY(2px);box-shadow:none}
+.keys button{background:var(--key);color:var(--kink);font-size:20px;min-height:45px;padding:0;box-shadow:0 2px 0 #0004}
+.keys button:active{transform:translateY(2px);box-shadow:none}
 /* 6+ opens the number pad, so it must not look like another +number */
 .keys .pad{background:#12161c;color:#fff;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:inset 0 0 0 2px #fff}
 .pad svg{width:15px;height:15px;fill:currentColor;flex:none}
@@ -155,7 +167,6 @@ body.cards header,body.cards #guide,body.cards #pls{display:none}body.cards #app
  @container (max-width:325px){#crib i{display:none}#tools #raceB{display:none}}
  @container (max-width:300px){#tools #rulesB{display:none}#tools button{width:36px}#top h1{font-size:15px;gap:5px}#crib{font-size:14px;padding:3px 8px 3px 5px;gap:4px}#crib i{display:none}}
 }
-
 /* ---- around the table: the cards in the middle (6-pages/card-table-middle.js) ---- */
 #cgMid.faces{display:block;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
 .fm{position:absolute}.fi{position:absolute;left:50%;top:50%;width:max-content;display:flex;flex-direction:column;align-items:center;gap:8px}.fi .deck{pointer-events:auto}
@@ -217,6 +228,23 @@ body.easyread #cgMid:not(.faces){background:color-mix(in srgb,var(--bg) 95%,tran
 .stl{writing-mode:vertical-rl;font-size:12px;font-weight:700;color:#fff;letter-spacing:.03em}.stl:first-child{transform:rotate(180deg)}.stw{font-size:11px!important;font-weight:700}.hi .stw{margin:0}
 /* the keys of the count pad while they are choices */
 #cgPadK .pick{flex-direction:column;gap:1px;background:#8fc7ff;color:#0d1420;line-height:1}#cgPadK .pick.long{font-size:15px;font-weight:700}#cgPadK small{font-size:10.5px;font-weight:700;line-height:1}#cgPadK .pick .ov+span+.un,#cgPadK .pick.long .un{font-weight:500;font-size:10px}#cgPadK>i{min-height:52px}#cgPadW[hidden]{display:none}#cgPad::backdrop{background:#0006}
+/* the pad with real cards: the button that offers to tap the cards in, their five places, the suits and the ranks */
+#cgPadH button[hidden]{display:none}
+#cgPadC .enter{flex:1;height:70px;margin:0;border-radius:10px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 55%,transparent);font-size:17px;font-weight:700;display:flex;gap:9px;align-items:center;justify-content:center}
+#cgPadC .enter .ic{width:22px;height:22px}
+#cgPadC .slot{flex:none;width:48px;height:70px;margin:0;padding:0;border-radius:7px;box-sizing:border-box;border:2px dashed color-mix(in srgb,currentColor 40%,transparent);background:none;color:inherit;font-size:11.5px;font-weight:700;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#cgPadC .slot.cur{border:2px solid #f5b915}
+#cgPadC .slot.full{border:0;background:#fff;color:#16181d;font-size:24px;line-height:1}
+#cgPadC .slot.full.red{color:#c81e1e}
+#cgPadC .slot.full.cur{box-shadow:0 0 0 3px #f5b915}
+#cgPadC .slot span{display:flex;height:18px}
+#cgPad svg.pip{width:18px;height:18px;fill:currentColor}
+#cgPadW .suit svg.pip{width:22px;height:22px}
+#cgPadW .suit.red{color:#c81e1e}
+#cgPadW .kind{font-size:14px;font-weight:700;background:#8883;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 40%,transparent)}
+#cgPadW .kind[aria-pressed=true]{background:#8fc7ff;color:#0d1420;box-shadow:none}
+#cgPadK.ranks{grid-template-columns:repeat(4,1fr)}
+#cgPadK.ranks .solid{grid-column:span 2}
 /* the Menu */
 #seatPic{display:block;width:200px;height:100px;margin:8px auto 0}#wayBox[hidden],#costBox[hidden]{display:none}.two.one{grid-template-columns:1fr}#anyTheme{width:100%;margin-bottom:10px}#themes details{margin-bottom:8px}
 .seat.pick .sb{overflow:visible}.sh>b{max-width:45%}.hw{min-width:88px}#cgMid.stack .cm .row.flat{flex-direction:row;gap:12px}#cgMid.stack .cm .flat .aside{margin:0;padding:0 0 0 12px;border-top:0;border-left:1.5px solid color-mix(in srgb,currentColor 35%,transparent)}#costSeg{grid-template-columns:repeat(4,1fr)}#costSeg :last-child{grid-column:1/-1}

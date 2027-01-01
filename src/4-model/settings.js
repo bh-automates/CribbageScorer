@@ -94,6 +94,7 @@ const screenKind = () =>
 const layoutNow = () => {
   const game = {
     cards: cardsOn() ? 'digital' : 'real',
+    guide: guideOn() ? 'on' : 'off',
     seating: sideBySide() ? 'side' : 'around',
     players: S.n,
     board: boardShape() === 'loop' ? 'loop' : 'other',
@@ -128,13 +129,16 @@ const mugginsCost = () => (Object.hasOwn(MUGGINS_COSTS, S.mugcost) ? String(S.mu
 const goesRight = () => S.way === 'right' && !sideBySide();
 const wayRound = () => (goesRight() ? 'right' : 'left');
 
-// which face of the pad opens: the 10 keys, every number, or the hand counter
-const padFace = () => (['all', 'cards'].includes(S.pad) ? S.pad : 'keys');
-
 // ---- easier to read ----
 
 // a line of news along each player's edge, around the table: what was just played and what it scored
-const newsOn = () => layoutNow().news && S.news !== false;
+// The news line along each player's edge. With two players and real cards the words are mirrored inside the loop
+// instead: when the players move the panel out of the loop, they go on the news line like everywhere else
+const wordsMirrored = () => layoutNow().words === 'mirrored' && playAreaInLoop();
+const newsOn = () =>
+  (layoutNow().news || (layoutNow().words === 'mirrored' && !wordsMirrored())) && S.news !== false;
+// real cards with the guide off: the words are on every player's news line, and the panel keeps only its buttons
+const wordsOnNews = () => !!layoutNow().words && !wordsMirrored() && newsOn();
 // the order of the cards when a hand is counted
 const cardOrder = () => (Object.hasOwn(CARD_ORDERS, S.order) ? S.order : 'last');
 // nothing shows through behind the words

@@ -352,7 +352,7 @@ const THEMES = {
     puff: '#e6fbff',
     pegs: ['#ff7f66', '#f3f8ff', '#b79af0'],
     pegNames: ['Coral', 'Pearl', 'Sea fan'],
-    pacer: 'tortoise'
+    pacer: 'shark'
   },
   arcade: {
     name: 'Arcade',

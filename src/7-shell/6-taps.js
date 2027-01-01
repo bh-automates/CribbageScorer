@@ -98,40 +98,26 @@ const buttonTaps = {
     lookChanged();
   },
 
-  // points, the pad and the hand counter
+  // points and the pad. Around the table the pad opens at the seat of the player who asked for it
   more: button => {
     const side = +button.dataset.p;
-    if (!askIfLocked(side, () => openPad(side))) openPad(side);
+    const seatElement = button.closest('.seat');
+    const seat = seatElement ? +seatElement.id.slice(4) : -1;
+    if (!askIfLocked(side, () => openRealPad(side, seat))) openRealPad(side, seat);
   },
   g: button => openScorecard(S.games[+button.dataset.g]),
-  f: button => {
-    S.pad = button.dataset.f;
-    save();
-    drawPad();
-  },
-  slot: button => chooseSlot(+button.dataset.slot),
-  r: button => enterRank(+button.dataset.r),
-  u: button => enterSuit(+button.dataset.u),
-  h: button => {
-    handOrCrib = button.dataset.h;
-    drawPad();
-  },
-  d: button => pressPadKey(button.dataset.d),
-  // a number: on a panel it says whose (data-p), in the pad's list it is for whoever the pad was opened for
+  // a number on a panel or a seat: data-p says whose
   n: button => {
     const points = +button.dataset.n;
-    if (button.dataset.p) {
-      const side = +button.dataset.p;
-      if (askIfLocked(side, () => addPoints(side, points, '', button))) return;
-      padSide = side;
-    }
-    $('more').close();
-    addPoints(padSide, points, '', button);
+    const side = +button.dataset.p;
+    if (askIfLocked(side, () => addPoints(side, points, '', button))) return;
+    addPoints(side, points, '', button);
   }
 };
 
 document.addEventListener('click', event => {
   const target = event.target;
+  if (target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
   if (target.tagName === 'DIALOG') {
     target.close(); // a tap beside a sheet closes it
     return;
@@ -157,26 +143,6 @@ document.addEventListener('click', event => {
   }
   const name = Object.keys(buttonTaps).find(key => key in button.dataset);
   if (name) buttonTaps[name](button, target);
-});
-
-// ---- the pad ----
-$('cadd').onclick = () => {
-  const isCrib = handOrCrib === 'crib';
-  const points = handPoints(fiveCards, isCrib).reduce((sum, [each]) => sum + each, 0);
-  $('more').close();
-  addPoints(padSide, points, isCrib ? 'crib' : 'hands');
-};
-// a real keyboard works the 10 keys too
-document.addEventListener('keydown', event => {
-  if (!$('more').open || padFace() !== 'keys' || event.ctrlKey || event.metaKey || event.altKey) return;
-  let key = '';
-  if (/^[0-9]$/.test(event.key)) key = event.key;
-  else if (event.key === 'Backspace') key = 'back';
-  // Enter adds the points, unless it is meant for the button it is on
-  else if (event.key === 'Enter' && typedDigits && !event.target.closest('#faces,[data-x]')) key = 'ok';
-  if (!key) return;
-  event.preventDefault();
-  pressPadKey(key);
 });
 
 // ---- Undo and Next ----
@@ -210,8 +176,10 @@ $('next').onclick = () => {
   else if (before.out === 1) next = { o: 2 };
   if (next.h && pacerOn()) next.z = pacerMove(before);
   const question = missedCount(before);
+  const madeThisHand = next.h ? pointsThisHand() : null;
   S.log.push(next);
   gameChanged();
+  if (madeThisHand && gameNow().won < 0) showHandPoints(madeThisHand);
 
   if (next.z) {
     const now = gameNow();

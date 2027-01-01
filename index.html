@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Cribbage board</title>
-<meta name="claude:search" content="A cribbage board and scorekeeper for two, three or four players (four play as two teams) to use with a real deck of cards. Tap the points and pegs leapfrog around a 121-hole track with skunk lines, undo, full screen and a dark look by default, with a race graph, color-blind friendly player colors, and a 10-key pad for bigger scores. A step-by-step guide says who deals, fills the crib, plays and counts, with the rules, plus a hand counter and a scorecard for every game. Also known as a crib board or peg board.">
+<meta name="claude:search" content="A cribbage board and scorekeeper for two, three or four players (four play as two teams) to use with a real deck of cards. Tap the points and pegs leapfrog around a 121-hole track with skunk lines, undo, full screen and a dark look by default, with a race graph, color-blind friendly player colors, and a pad for bigger scores that turns to the player who opens it. A step-by-step guide says who deals, fills the crib, plays and counts, with the rules, plus a hand counter and a scorecard for every game. Also known as a crib board or peg board.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#14171d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171d'/%3E%3Cpath d='M12 22H52M12 42H52' stroke='%234c5461' stroke-width='10' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='22' r='7' fill='%23d22c22' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='26' cy='42' r='7' fill='%231d5fc2' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
@@ -63,7 +63,6 @@ h1{flex:1;font-size:20px;line-height:1.1;white-space:nowrap;display:flex;align-i
 #pick{flex:1;display:flex;gap:8px}
 #pick button{flex:1;font-size:18px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-n="4"] #pick{display:grid;grid-template-columns:1fr 1fr}[data-n="4"] #acts #pick button{min-height:44px}
-
 input:disabled+*,label:has(input:disabled){opacity:.5}
 #skunk{position:absolute;z-index:3;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
 #skArt{transform-origin:50% 100%;width:100%}#skunk.go #skArt{animation:skin var(--d,2.8s) both}#skunk.go #skSay{animation:skin var(--d,2.8s) both}
@@ -99,7 +98,20 @@ body.cards header,body.cards #guide,body.cards #pls{display:none}body.cards #app
 .cmf{display:flex;gap:6px;align-items:center;justify-content:center;text-align:center;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding-top:6px}.cmf em{display:block;font-style:normal;font-weight:500;font-size:.9em;opacity:.85;margin-top:3px}.cmf span{flex:1;font-size:15.5px;line-height:1.2;font-weight:700;min-width:120px;max-width:250px}.cmf button{min-height:34px;padding:0 10px;font-size:14px;background:color-mix(in srgb,currentColor 13%,transparent);color:inherit;border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent);display:flex;align-items:center;justify-content:center;min-width:38px}.cmf button:disabled{opacity:.35}.cmf .ic{width:18px;height:18px}
 #cgMid .ic{width:18px;height:18px}
 .mg{display:flex;flex-direction:column;gap:5px}#cgMid .mg button{min-height:46px;font-size:17px;white-space:nowrap}
-.rkeys{display:grid;grid-template-columns:repeat(var(--q,6),1fr);gap:5px;flex:1;align-self:stretch;min-width:0}.rkeys button{min-height:0;height:100%;min-width:0;padding:0;font-size:18px;border-radius:9px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;gap:3px}.rkeys .pad{background:#12161c;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}.rkeys .pad svg{width:15px;height:15px}.rkeys button:disabled{opacity:.4}.seat.idle .rkeys button{background:#0000003d;color:var(--t);box-shadow:none}.rkeys.pk{display:flex;justify-content:center;gap:8px}.seat.rs.col .rkeys{grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}.seat.rs.hbar .sb{height:auto}.seat.rs .sh small{font-size:12.5px}#cgMid.real{padding:0}#cgMid.real:not(.dock){padding:9px 11px}.rt{display:flex;flex-direction:column;gap:7px;width:100%}.rsteps{display:flex;gap:3px}.rsteps span{flex:1;text-align:center;font-size:11px;font-weight:700;padding:3px 0;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);opacity:.8;white-space:nowrap}.rsteps .on{background:var(--go);color:#fff;opacity:1}.rsteps .cur{background:#f5b915;color:#1b1400;opacity:1}.rt h3{font-size:23px;line-height:1.1;margin:0}.rt p{font-size:15.5px;line-height:1.25;margin:0}.rnow{display:block;font-size:13px;font-weight:700;color:color-mix(in srgb,#f5b915 72%,var(--on))}.rnow[hidden]{display:none}.rtb{display:flex;gap:6px}.rtb button{min-height:46px;border-radius:10px;font-size:15px;padding:0 10px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 40%,transparent);display:flex;align-items:center;gap:6px;white-space:nowrap}.rtb .ic{width:18px;height:18px}.rtb .q{width:46px;justify-content:center;padding:0;font-size:19px}.rtb .rn{flex:1;justify-content:center;background:#f5b915;color:#1b1400;font-weight:700;font-size:18px;box-shadow:none}.rthen{font-size:13px!important;opacity:.85;text-align:right}#cgMid.nar .rsteps span{font-size:0;padding:0;height:8px;align-self:center}#cgMid.nar .rsteps .cur{font-size:11.5px;height:auto;padding:2px 8px;flex:none}#cgMid.nar .rtb{flex-wrap:wrap}#cgMid.nar .rtb .rn{flex:1 1 100%;order:-1}#cgMid.nar .rtb button:not(.rn){flex:1;justify-content:center}#cgMid.nar .rtb .q{flex:none}
+.rkeys{display:grid;grid-template-columns:repeat(var(--q,6),1fr);gap:5px;flex:1;align-self:stretch;min-width:0}.rkeys button{min-height:0;height:100%;min-width:0;padding:0;font-size:18px;border-radius:9px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;gap:3px}.rkeys .pad{background:#12161c;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}.rkeys .pad svg{width:15px;height:15px}.rkeys button:disabled{opacity:.4}.seat.idle .rkeys button{background:#0000003d;color:var(--t);box-shadow:none}.rkeys.pk{display:flex;justify-content:center;gap:8px}.seat.rs.col .rkeys{grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}.seat.rs.hbar .sb{height:auto}.seat.rs .sh small{font-size:12.5px}#cgMid.real{padding:0}#cgMid.real:not(.dock){padding:9px 11px}.rt{display:flex;flex-direction:column;gap:7px;width:100%}.rsteps{display:flex;gap:3px}.rsteps span{flex:1;text-align:center;font-size:11px;font-weight:700;padding:3px 0;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);opacity:.8;white-space:nowrap}.rsteps .on{background:var(--go);color:#fff;opacity:1}.rsteps .cur{background:#f5b915;color:#1b1400;opacity:1}.rt h3{font-size:23px;line-height:1.1;margin:0}.rt p{font-size:15.5px;line-height:1.25;margin:0}.rnow{display:block;font-size:13px;font-weight:700;color:color-mix(in srgb,#f5b915 72%,var(--on))}.rnow[hidden]{display:none}.rtb{display:flex;gap:6px}
+/* the hand's points, large over each seat or panel when a hand is over */
+.pl{position:relative}
+.hpts{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:14px;background:var(--c);color:var(--t);cursor:pointer;animation:hpts 3.2s both}
+.hpts.still{animation:none}
+.hpts b{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.hpts span{display:flex;flex-direction:column;font-size:17px;font-weight:700;line-height:1.2}
+.hpts small{font-size:14px;font-weight:500;opacity:.9}
+@keyframes hpts{0%{opacity:0;transform:scale(.92)}7%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0}}
+/* real cards with the guide off: the words once for each of two players, the first copy turned to the player across */
+.rmir{text-align:center}
+.rmir:first-child{transform:rotate(180deg)}
+.rt:has(.rmir){gap:12px}
+.rt.only .rtb button{min-height:52px}.rtb button{min-height:46px;border-radius:10px;font-size:15px;padding:0 10px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 40%,transparent);display:flex;align-items:center;gap:6px;white-space:nowrap}.rtb .ic{width:18px;height:18px}.rtb .q{width:46px;justify-content:center;padding:0;font-size:19px}.rtb .rn{flex:1;justify-content:center;background:#f5b915;color:#1b1400;font-weight:700;font-size:18px;box-shadow:none}.rthen{font-size:13px!important;opacity:.85;text-align:right}#cgMid.nar .rsteps span{font-size:0;padding:0;height:8px;align-self:center}#cgMid.nar .rsteps .cur{font-size:11.5px;height:auto;padding:2px 8px;flex:none}#cgMid.nar .rtb{flex-wrap:wrap}#cgMid.nar .rtb .rn{flex:1 1 100%;order:-1}#cgMid.nar .rtb button:not(.rn){flex:1;justify-content:center}#cgMid.nar .rtb .q{flex:none}
 #cgTools{position:absolute;z-index:4}#cgTools[hidden]{display:none}#cgTools .tg{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#0d1016cc;color:#fff;box-shadow:0 0 0 1.5px #fff8;display:flex;align-items:center;justify-content:center}#cgTools .ic{width:18px;height:18px;fill:currentColor}#cgTools .tp .ic{fill:none}#cgTools .tp{position:absolute;left:0;top:34px;background:#0d1016f2;border:1.5px solid #fff6;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;width:max-content}#cgTools .tp button{min-height:42px;padding:0 14px 0 10px;font-size:16px;background:#fff1;color:#fff;border-radius:8px;display:flex;align-items:center;gap:9px;justify-content:flex-start}#cgTools .tp button:disabled{opacity:.35}#cgTools .tp button[hidden]{display:none}
 #cgMid .go{min-height:44px;padding:0 14px;font-size:17px;border-radius:10px;background:#fff;color:#111}#cgMid .dl{min-height:44px;padding:0 12px;font-size:16px;border-radius:10px;background:var(--c);color:var(--t);box-shadow:inset 0 0 0 2px #fff}
 #cgMid button.cd{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 3px #f5b915}
@@ -133,8 +145,8 @@ body.cards header,body.cards #guide,body.cards #pls{display:none}body.cards #app
 .sub{font-size:14px;line-height:1.25;min-height:2.5em;white-space:pre;font-weight:500}
 .sc{grid-area:1/2/3/3;font-size:52px;line-height:1;font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.keys button,.grid button{background:var(--key);color:var(--kink);font-size:20px;min-height:45px;padding:0;box-shadow:0 2px 0 #0004}
-.keys button:active,.grid button:active{transform:translateY(2px);box-shadow:none}
+.keys button{background:var(--key);color:var(--kink);font-size:20px;min-height:45px;padding:0;box-shadow:0 2px 0 #0004}
+.keys button:active{transform:translateY(2px);box-shadow:none}
 /* 6+ opens the number pad, so it must not look like another +number */
 .keys .pad{background:#12161c;color:#fff;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:inset 0 0 0 2px #fff}
 .pad svg{width:15px;height:15px;fill:currentColor;flex:none}
@@ -183,7 +195,6 @@ body.cards header,body.cards #guide,body.cards #pls{display:none}body.cards #app
  @container (max-width:325px){#crib i{display:none}#tools #raceB{display:none}}
  @container (max-width:300px){#tools #rulesB{display:none}#tools button{width:36px}#top h1{font-size:15px;gap:5px}#crib{font-size:14px;padding:3px 8px 3px 5px;gap:4px}#crib i{display:none}}
 }
-
 /* ---- around the table: the cards in the middle (6-pages/card-table-middle.js) ---- */
 #cgMid.faces{display:block;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
 .fm{position:absolute}.fi{position:absolute;left:50%;top:50%;width:max-content;display:flex;flex-direction:column;align-items:center;gap:8px}.fi .deck{pointer-events:auto}
@@ -245,6 +256,23 @@ body.easyread #cgMid:not(.faces){background:color-mix(in srgb,var(--bg) 95%,tran
 .stl{writing-mode:vertical-rl;font-size:12px;font-weight:700;color:#fff;letter-spacing:.03em}.stl:first-child{transform:rotate(180deg)}.stw{font-size:11px!important;font-weight:700}.hi .stw{margin:0}
 /* the keys of the count pad while they are choices */
 #cgPadK .pick{flex-direction:column;gap:1px;background:#8fc7ff;color:#0d1420;line-height:1}#cgPadK .pick.long{font-size:15px;font-weight:700}#cgPadK small{font-size:10.5px;font-weight:700;line-height:1}#cgPadK .pick .ov+span+.un,#cgPadK .pick.long .un{font-weight:500;font-size:10px}#cgPadK>i{min-height:52px}#cgPadW[hidden]{display:none}#cgPad::backdrop{background:#0006}
+/* the pad with real cards: the button that offers to tap the cards in, their five places, the suits and the ranks */
+#cgPadH button[hidden]{display:none}
+#cgPadC .enter{flex:1;height:70px;margin:0;border-radius:10px;background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 55%,transparent);font-size:17px;font-weight:700;display:flex;gap:9px;align-items:center;justify-content:center}
+#cgPadC .enter .ic{width:22px;height:22px}
+#cgPadC .slot{flex:none;width:48px;height:70px;margin:0;padding:0;border-radius:7px;box-sizing:border-box;border:2px dashed color-mix(in srgb,currentColor 40%,transparent);background:none;color:inherit;font-size:11.5px;font-weight:700;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#cgPadC .slot.cur{border:2px solid #f5b915}
+#cgPadC .slot.full{border:0;background:#fff;color:#16181d;font-size:24px;line-height:1}
+#cgPadC .slot.full.red{color:#c81e1e}
+#cgPadC .slot.full.cur{box-shadow:0 0 0 3px #f5b915}
+#cgPadC .slot span{display:flex;height:18px}
+#cgPad svg.pip{width:18px;height:18px;fill:currentColor}
+#cgPadW .suit svg.pip{width:22px;height:22px}
+#cgPadW .suit.red{color:#c81e1e}
+#cgPadW .kind{font-size:14px;font-weight:700;background:#8883;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 40%,transparent)}
+#cgPadW .kind[aria-pressed=true]{background:#8fc7ff;color:#0d1420;box-shadow:none}
+#cgPadK.ranks{grid-template-columns:repeat(4,1fr)}
+#cgPadK.ranks .solid{grid-column:span 2}
 /* the Menu */
 #seatPic{display:block;width:200px;height:100px;margin:8px auto 0}#wayBox[hidden],#costBox[hidden]{display:none}.two.one{grid-template-columns:1fr}#anyTheme{width:100%;margin-bottom:10px}#themes details{margin-bottom:8px}
 .seat.pick .sb{overflow:visible}.sh>b{max-width:45%}.hw{min-width:88px}#cgMid.stack .cm .row.flat{flex-direction:row;gap:12px}#cgMid.stack .cm .flat .aside{margin:0;padding:0 0 0 12px;border-top:0;border-left:1.5px solid color-mix(in srgb,currentColor 35%,transparent)}#costSeg{grid-template-columns:repeat(4,1fr)}#costSeg :last-child{grid-column:1/-1}
@@ -296,37 +324,13 @@ dialog::backdrop{background:#000a}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .plain{background:none;border:2px solid var(--line);padding:0 16px}
 .solid{background:var(--go);color:#fff;padding:0 16px}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .mtop{display:flex;align-items:center;gap:8px}.mtop h2{flex:1;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtop .plain{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;flex:none}.mtop .sq{width:44px;padding:0}
-.seg.faces{flex:none;border-color:currentColor;padding:2px}.faces button,#kind button{min-height:38px;padding:0 8px;font-size:16px;color:var(--t)}#more .seg button[aria-pressed=true]{background:#12161c;color:#fff}
-#cards{display:grid;gap:9px}#cl,#cr{display:grid;gap:9px;align-content:start}
-#slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-#slots button{background:#0003;color:inherit;height:60px;padding:0;border:2px dashed #fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.1;border-radius:9px}
-#slots .full{background:#f7f5ef;border:2px solid #0000;color:#12161c;font-size:23px}#slots .red{color:#c0241b}#slots .cur{outline:3px solid #fff;outline-offset:1px}#slots .st:not(.full){border-style:solid}
-#more svg.pip{width:20px;height:20px;fill:currentColor}
-#ranks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}#suits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#ranks button,#suits button{background:var(--key);color:var(--kink);min-height:44px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #0004}#suits .red{color:#c0241b}#suits .on{box-shadow:inset 0 0 0 3px #12161c}
-#ranks button:active,#suits button:active{transform:translateY(2px)}
-#kind{grid-template-columns:1fr 1fr;border-color:currentColor;padding:2px}
-#why{min-height:62px;max-height:92px;overflow:auto;background:#0003;border-radius:10px;padding:7px 10px;font-size:15px;line-height:1.3;display:flex;flex-wrap:wrap;gap:4px 12px;align-content:flex-start}#why b{font-variant-numeric:tabular-nums}
-#cadd{background:#13763b;box-shadow:inset 0 0 0 2px #fff;font-size:19px;min-height:48px}
-#tenkey{display:grid;gap:10px}
-#typed{display:flex;align-items:baseline;gap:12px;min-height:56px;background:#0003;border-radius:12px;padding:4px 16px}
-#typed b{font-size:44px;line-height:1.1;min-width:1.1em;font-variant-numeric:tabular-nums}#typed span{font-size:18px;font-weight:600}
-#keys10{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#keys10 button{min-height:52px;font-size:24px;padding:0;background:var(--key);color:var(--kink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #0004}
-#keys10 button:active{transform:translateY(2px);box-shadow:none}#keys10 svg{width:26px;height:26px}
-#keys10 [data-d="back"]{background:#12161c;color:#fff}#keys10 [data-d="ok"]{background:#13763b;color:#fff;box-shadow:inset 0 0 0 2px #fff}
-#more :is(#keys10,.grid) button:disabled{opacity:.4}
 @media (min-aspect-ratio:5/4) and (max-height:520px){
- #more{width:min(660px,97%);max-height:98%;margin:auto;border-radius:16px}#more .in{padding:10px 12px 12px;gap:8px}.mtop h2{font-size:21px}
- .grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
- #cards{grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:12px}#slots{gap:5px}#slots button:not(.full){font-size:12px}#ranks,#suits{gap:5px}#cl,#cr{gap:6px}#slots button{height:50px}#slots .full{font-size:19px}#why{min-height:72px;max-height:84px;font-size:14px}#cadd{min-height:44px}#ranks button,#suits button{min-height:42px}#kind button{min-height:36px}
- #tenkey{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}#typed{flex-direction:column;justify-content:center;align-items:center;gap:2px}#typed b{font-size:60px;text-align:center}
- #keys10{gap:6px}#keys10 button{min-height:42px}
+ .mtop h2{font-size:21px}
+ 
+ 
 }
-#more{background:var(--c);color:var(--t)}#more .plain{border-color:currentColor}
 .c0{--c:var(--w0);--t:var(--t0)}.c1{--c:var(--w1);--t:var(--t1)}.c2{--c:var(--w2);--t:var(--t2)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{background:none;border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg.two2{grid-template-columns:1fr 1fr}.seg.two2 button{min-height:46px;line-height:1.15;padding:4px 6px}.seg button:disabled{opacity:.4}#realBox[hidden],#digBox[hidden]{display:none}#digBox{border-left:3px solid var(--line);padding-left:10px;margin:6px 0}
@@ -374,7 +378,6 @@ td:last-child,th:last-child{padding-right:0}
 #party i{position:absolute;top:-24px;width:9px;height:15px;border-radius:2px;animation:fall var(--s) var(--d) cubic-bezier(.3,.2,.7,1) both}
 @keyframes fall{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-
 /* the Menu: tabs along the top, one page for each, side by side so that a swipe turns them */
 #menu{overflow:hidden;height:min(92%,720px)}#menu[open]{display:flex;flex-direction:column}
 .mtop{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px;padding:12px 14px 8px;flex:none}.mtabs{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
@@ -385,11 +388,6 @@ td:last-child,th:last-child{padding-right:0}
 @media (max-height:520px){#menu{height:96%;max-height:96%;width:min(760px,100%)}.mtop{grid-template-columns:auto 1fr auto;padding:8px 14px 6px}.mtabs{grid-column:2;grid-row:1}.mtabs button{flex-direction:row;min-height:40px;gap:6px}}
 </style>
 <dialog id="cgPad" aria-labelledby="cgPadT"><div class="in"><div id="cgPadH"><h2 id="cgPadT"></h2><button data-k="order">Reorder</button></div><div id="cgPadL"><div id="cgPadC"></div><div id="cgPadS" aria-live="polite"></div><p id="cgPadN">0</p><div id="cgPadW"></div></div><div id="cgPadK"></div></div></dialog>
-<dialog id="more" aria-labelledby="moreT"><div class="in"><div class="mtop"><h2 id="moreT"></h2><div class="seg faces" id="faces"><button data-f="keys">10-key</button><button data-f="all">All</button><button data-f="cards">Cards</button></div><button class="plain sq" data-x aria-label="Cancel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-<div id="tenkey"><p id="typed" aria-live="polite"><b id="typedN"></b><span id="typedT"></span></p><div id="keys10"></div></div>
-<div class="grid" id="grid"></div>
-<div id="cards"><div id="cl"><div id="slots"></div><div id="why" aria-live="polite"></div><button class="solid" id="cadd"></button></div>
-<div id="cr"><div id="ranks"></div><div id="suits"></div><div class="seg" id="kind"><button data-h="hand">Hand</button><button data-h="crib">Crib</button></div></div></div></div></dialog>
 
 <dialog id="menu" aria-labelledby="menuT">
 <div class="mtop"><h2 id="menuT">Menu</h2><div class="mtabs" role="tablist" id="mtabs"><button role="tab" data-tab="players" aria-controls="page-players"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3.5 3.5 0 0 1 0 6M18 14c2.5.6 4 2.5 4 6"/></svg>Players</button><button role="tab" data-tab="play" aria-controls="page-play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9v13H4zM13 8l6 1.5-3 11-3-1"/></svg>Play</button><button role="tab" data-tab="theme" aria-controls="page-theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 9 8l4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg>Theme</button><button role="tab" data-tab="pegs" aria-controls="page-pegs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M14 14h7v7h-7zM5 21l3-6 3 6z"/></svg>Pegs</button><button role="tab" data-tab="reading" aria-controls="page-reading"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reading</button></div><button class="plain" data-x>Done</button></div>
@@ -611,17 +609,23 @@ const SCORECARD_ICON =
 const ERASE_ICON =
 '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 5H9l-6.5 7L9 19h11.5A1.5 1.5 0 0 0 22 17.5v-11A1.5 1.5 0 0 0 20.5 5z"/><path d="m17 9.5-5 5M12 9.5l5 5"/></svg>';
 const LAYOUTS = [
-{ cards: 'digital', seating: 'around', players: 4, board: 'any', screen: 'upright', playArea: ['none'], middle: 'none', news: false },
-{ cards: 'digital', seating: 'around', players: 4, board: 'any', screen: 'sideways', playArea: ['none'], middle: 'none', news: false },
-{ cards: 'digital', seating: 'around', players: 3, board: 'loop', screen: 'upright', playArea: ['none'], middle: 'played', news: true },
-{ cards: 'digital', seating: 'around', players: 3, board: 'loop', screen: 'sideways', playArea: ['none'], middle: 'played', news: true },
-{ cards: 'digital', seating: 'around', players: 'any', board: 'loop', screen: 'any', playArea: ['none'], middle: 'all', news: true },
-{ cards: 'digital', seating: 'around', players: 'any', board: 'other', screen: 'any', playArea: ['none'], middle: 'none', news: true },
-{ cards: 'digital', seating: 'side', players: 'any', board: 'loop', screen: 'sideways', playArea: ['beside'], middle: 'none', news: false },
-{ cards: 'digital', seating: 'side', players: 'any', board: 'loop', screen: 'any', playArea: ['loop', 'beside'], middle: 'none', news: false },
-{ cards: 'digital', seating: 'side', players: 'any', board: 'other', screen: 'any', playArea: ['beside'], middle: 'none', news: false },
-{ cards: 'real', seating: 'any', players: 'any', board: 'loop', screen: 'any', playArea: ['beside', 'loop'], middle: 'none', news: false },
-{ cards: 'real', seating: 'any', players: 'any', board: 'other', screen: 'any', playArea: ['beside'], middle: 'none', news: false }
+{ cards: 'digital', guide: 'any', seating: 'around', players: 4, board: 'any', screen: 'upright', playArea: ['none'], middle: 'none', news: false },
+{ cards: 'digital', guide: 'any', seating: 'around', players: 4, board: 'any', screen: 'sideways', playArea: ['none'], middle: 'none', news: false },
+{ cards: 'digital', guide: 'any', seating: 'around', players: 3, board: 'loop', screen: 'upright', playArea: ['none'], middle: 'played', news: true },
+{ cards: 'digital', guide: 'any', seating: 'around', players: 3, board: 'loop', screen: 'sideways', playArea: ['none'], middle: 'played', news: true },
+{ cards: 'digital', guide: 'any', seating: 'around', players: 'any', board: 'loop', screen: 'any', playArea: ['none'], middle: 'all', news: true },
+{ cards: 'digital', guide: 'any', seating: 'around', players: 'any', board: 'other', screen: 'any', playArea: ['none'], middle: 'none', news: true },
+{ cards: 'digital', guide: 'any', seating: 'side', players: 'any', board: 'loop', screen: 'sideways', playArea: ['beside'], middle: 'none', news: false },
+{ cards: 'digital', guide: 'any', seating: 'side', players: 'any', board: 'loop', screen: 'any', playArea: ['loop', 'beside'], middle: 'none', news: false },
+{ cards: 'digital', guide: 'any', seating: 'side', players: 'any', board: 'other', screen: 'any', playArea: ['beside'], middle: 'none', news: false },
+{ cards: 'real', guide: 'off', seating: 'around', players: 2, board: 'loop', screen: 'any', playArea: ['loop', 'beside'], middle: 'none', news: false, words: 'mirrored' },
+{ cards: 'real', guide: 'off', seating: 'around', players: 2, board: 'other', screen: 'any', playArea: ['beside'], middle: 'none', news: true, words: 'news' },
+{ cards: 'real', guide: 'off', seating: 'around', players: 3, board: 'loop', screen: 'any', playArea: ['beside', 'loop'], middle: 'none', news: true, words: 'news' },
+{ cards: 'real', guide: 'off', seating: 'around', players: 3, board: 'other', screen: 'any', playArea: ['beside'], middle: 'none', news: true, words: 'news' },
+{ cards: 'real', guide: 'off', seating: 'around', players: 4, board: 'loop', screen: 'large', playArea: ['beside', 'loop'], middle: 'none', news: true, words: 'news' },
+{ cards: 'real', guide: 'off', seating: 'around', players: 4, board: 'other', screen: 'large', playArea: ['beside'], middle: 'none', news: true, words: 'news' },
+{ cards: 'real', guide: 'any', seating: 'any', players: 'any', board: 'loop', screen: 'any', playArea: ['beside', 'loop'], middle: 'none', news: false },
+{ cards: 'real', guide: 'any', seating: 'any', players: 'any', board: 'other', screen: 'any', playArea: ['beside'], middle: 'none', news: false }
 ];
 const LAYOUT_SIZES = {
 phone: 520, // a screen whose short side is less than this is a phone
@@ -633,6 +637,7 @@ const GOAL = 121; // first to 121 wins
 const LIGHT_WORDS = '#ffffff';
 const DARK_WORDS = '#12161c';
 const WORDS_CONTRAST = 4.5;
+const HAND_POINTS_SHOWN = 3200;
 const PACERS = {
 cracker: {
 name: 'firecracker',
@@ -669,6 +674,12 @@ name: 'joker',
 background: '#0a3520',
 picture:
 '<path d="M-30-4C-46-30-30-46-22-40-16-50 0-46 0-28 0-46 16-50 22-40 30-46 46-30 30-4Z" fill="#7a3fc0"/><path d="M0-28C-6-40-16-44-22-40M0-28C6-40 16-44 22-40" stroke="#f5c542" stroke-width="3" fill="none"/><circle cx="-36" cy="-4" r="5.5" fill="#f5c542"/><circle cx="36" cy="-4" r="5.5" fill="#f5c542"/><circle cy="-46" r="5.5" fill="#f5c542"/><circle cy="12" r="24" fill="#f3f4f6"/><circle cx="-8" cy="8" r="3.2" fill="#111"/><circle cx="8" cy="8" r="3.2" fill="#111"/><path d="M-8 2v-9M8 2v-9" stroke="#111" stroke-width="2"/><path d="M-12 18q12 12 24 0" stroke="#d22c22" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-17" cy="16" r="3.5" fill="#f08aa8" opacity=".7"/><circle cx="17" cy="16" r="3.5" fill="#f08aa8" opacity=".7"/>'
+},
+shark: {
+name: 'shark',
+background: '#0b6fa0',
+picture:
+'<path d="M-34 44C-38 6-22-38 0-52C22-38 38 6 34 44Z" fill="#7f9bb0"/><path d="M-27 44C-28 28-16 20 0 20C16 20 28 28 27 44Z" fill="#eef4f8"/><path d="M-24 6C-24-19 24-19 24 6C24 36-24 36-24 6Z" fill="#7a1424"/><ellipse cx="0" cy="13" rx="12" ry="9" fill="#4a0a15"/><path d="M-23 0L-18 10-14-4-9 9-5-8 0 9 5-8 9 9 14-4 18 10 23 0C20-15-20-15-23 0Z" fill="#fff"/><path d="M-20 20L-15 11-11 22-6 12-2 23 2 12 6 23 11 12 15 22 20 20C14 33-14 33-20 20Z" fill="#fff"/><circle cx="-17" cy="-23" r="3.8" fill="#10202c"/><circle cx="17" cy="-23" r="3.8" fill="#10202c"/><circle cx="-18" cy="-24" r="1.2" fill="#fff"/><circle cx="16" cy="-24" r="1.2" fill="#fff"/><path d="M-6-39l3 3M6-39l-3 3" stroke="#4f6a7e" stroke-width="2.2" stroke-linecap="round"/><path d="M-57 38q9.5-9 19 0t19 0 19 0 19 0 19 0 19 0A68.5 68.5 0 0 1-57 38Z" fill="#bfe9f7"/><path d="M-57 38q9.5-9 19 0t19 0 19 0 19 0 19 0 19 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-42" cy="12" r="3" fill="#fff"/><circle cx="44" cy="6" r="3" fill="#fff"/><circle cx="-49" cy="24" r="2.2" fill="#fff"/><circle cx="50" cy="22" r="2.2" fill="#fff"/>'
 },
 tortoise: {
 name: 'tortoise',
@@ -1152,7 +1163,7 @@ rim: true,
 puff: '#e6fbff',
 pegs: ['#ff7f66', '#f3f8ff', '#b79af0'],
 pegNames: ['Coral', 'Pearl', 'Sea fan'],
-pacer: 'tortoise'
+pacer: 'shark'
 },
 arcade: {
 name: 'Arcade',
@@ -1654,6 +1665,7 @@ phoneSideways() ? 'sideways' : Math.min(innerWidth, innerHeight) < LAYOUT_SIZES.
 const layoutNow = () => {
 const game = {
 cards: cardsOn() ? 'digital' : 'real',
+guide: guideOn() ? 'on' : 'off',
 seating: sideBySide() ? 'side' : 'around',
 players: S.n,
 board: boardShape() === 'loop' ? 'loop' : 'other',
@@ -1675,8 +1687,10 @@ const mugginsCanWin = () => S.mugwin !== false;
 const mugginsCost = () => (Object.hasOwn(MUGGINS_COSTS, S.mugcost) ? String(S.mugcost) : MUGGINS_COST);
 const goesRight = () => S.way === 'right' && !sideBySide();
 const wayRound = () => (goesRight() ? 'right' : 'left');
-const padFace = () => (['all', 'cards'].includes(S.pad) ? S.pad : 'keys');
-const newsOn = () => layoutNow().news && S.news !== false;
+const wordsMirrored = () => layoutNow().words === 'mirrored' && playAreaInLoop();
+const newsOn = () =>
+(layoutNow().news || (layoutNow().words === 'mirrored' && !wordsMirrored())) && S.news !== false;
+const wordsOnNews = () => !!layoutNow().words && !wordsMirrored() && newsOn();
 const cardOrder = () => (Object.hasOwn(CARD_ORDERS, S.order) ? S.order : 'last');
 const solidPanels = () => !!S.solid;
 const pacerOn = () => !!S.pacer && S.n === 2;
@@ -2515,6 +2529,35 @@ void drawing.getBoundingClientRect();
 drawing.classList.add(strength);
 setTimeout(() => drawing.classList.remove(strength), 700);
 };
+let handPointsTimer = 0;
+const clearHandPoints = () => {
+clearTimeout(handPointsTimer);
+document.querySelectorAll('.hpts').forEach(shown => shown.remove());
+};
+const showHandPoints = points => {
+clearHandPoints();
+const now = gameNow();
+const seats = [...document.querySelectorAll('#tbl .seat')].filter(seat => seat.offsetParent);
+const places = seats.length
+? seats.map(seat => [seat, cardsOn() || !sideBySide() ? sideOf(+seat.id.slice(4)) : +seat.id.slice(4)])
+: sideNumbers().map(side => [$('pl' + side), side]);
+places.forEach(([place, side]) => {
+if (!place || points[side] === undefined) return;
+const size = Math.round(Math.max(34, Math.min(74, place.clientHeight * 0.5)));
+place.insertAdjacentHTML(
+'beforeend',
+`<div class="hpts${effectsOff() ? ' still' : ''}" aria-hidden="true"><b style="font-size:${size}px">+${points[side]}</b>` +
+`<span>this hand<small>now ${now.score[side]}</small></span></div>`
+);
+});
+handPointsTimer = setTimeout(clearHandPoints, HAND_POINTS_SHOWN);
+$('live').textContent =
+'This hand: ' +
+sideNumbers()
+.map(side => `${sideName(side)} ${points[side]}`)
+.join(', '); // for a screen reader
+};
+const pointsThisHand = () => gameStory(S.log, S.n, S.first).rows.pop().pts;
 let flashTimer = 0;
 const flashWords = (side, text) => {
 const flashBox = $('flash');
@@ -5513,12 +5556,17 @@ panelPlace = null;
 const trophyInLoop = ending && boardShape() === 'loop';
 if (!aroundTheTable() && !trophyInLoop && (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240)) {
 const [x, y, freeWidth, freeHeight] = middle;
+const onlyButtons = realCards && wordsOnNews();
 if (freeWidth > freeHeight * 1.15) {
-const panelWidth = Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
+const panelWidth = onlyButtons
+? Math.round(Math.max(132, Math.min(190, freeWidth * 0.22)))
+: Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
 middle = [x, y, freeWidth - panelWidth, freeHeight];
 panelPlace = [x + freeWidth - panelWidth, y, panelWidth, freeHeight];
 } else {
-const panelHeight = realCards
+const panelHeight = onlyButtons
+? 82
+: realCards
 ? Math.round(Math.max(196, Math.min(250, freeHeight * 0.45)))
 : Math.round(Math.max(150, Math.min(210, freeHeight * 0.36)));
 middle = [x, y, freeWidth, freeHeight - panelHeight];
@@ -5590,18 +5638,22 @@ widestReal = 340;
 narrowing = 1.12;
 }
 panel.hidden = !panelPlace;
+const turn = realCards && content.querySelector('.rmir') ? seatRotation[0] : 0;
+if (Math.abs(turn) === 90) [freeWidth, freeHeight] = [freeHeight, freeWidth];
+const onlyButtons = realCards && !!content.querySelector('.rt.only');
 const stacked = freeHeight > freeWidth * 0.8; // tall: what is in the panel goes one under the other
 const realWidth = Math.min(widestReal, freeWidth);
 content.classList.toggle('dock', !!panelPlace);
 content.style.maxWidth = stacked ? Math.max(212, Math.round(freeWidth / narrowing)) + 'px' : 'none';
-content.style.width = realCards ? Math.max(236, realWidth) + 'px' : '';
-content.classList.toggle('nar', realCards && realWidth < 300);
+if (onlyButtons) content.style.width = (stacked ? 150 : 270) + 'px';
+else content.style.width = realCards ? Math.max(236, realWidth) + 'px' : '';
+content.classList.toggle('nar', realCards && (onlyButtons ? stacked : realWidth < 300));
 content.classList.toggle('stack', stacked);
 content.style.left = centreX + 'px';
 content.style.top = centreY + 'px';
 content.style.transform = 'translate(-50%,-50%)'; // measured at its own size first
 const scale = Math.min(largestScale, freeWidth / content.offsetWidth, freeHeight / content.offsetHeight);
-content.style.transform = `translate(-50%,-50%) scale(${scale.toFixed(3)})`;
+content.style.transform = `translate(-50%,-50%) rotate(${turn}deg) scale(${scale.toFixed(3)})`;
 };
 let starterCalledBack = false;
 const showsStarter = table =>
@@ -5887,6 +5939,12 @@ const three = S.n === 3;
 const quickPoints = three ? [1, 2, 3] : [1, 2, 3, 4, 5];
 const teamsAround = S.n === 4 && !sideBySide(); // four seats, each scoring for its team
 const teamsInRow = S.n === 4 && sideBySide(); // two seats, one per team
+const leadWords = safeText($('stepT').textContent);
+const cribWords = `${safeText(possessiveName(now.dealer))} crib · ${safeText(playerName((now.dealer + 1) % S.n))} plays first`;
+const onNews = !guideOn() && !isDone && wordsOnNews();
+const mirrored = !guideOn() && !isDone && wordsMirrored();
+const secondLine = pickingDealer ? 'Cut a card each. Lowest deals, ace is low.' : cribWords;
+const newsLine = onNews ? `<div class="nws"><span>${leadWords}</span><span>${secondLine}</span></div>` : '';
 const onlyOneMayScore =
 !isDone &&
 !pickingDealer &&
@@ -5926,7 +5984,7 @@ const header =
 `<small>${pickingDealer ? '' : safeText(toGo)}</small><strong id="ss${seat}">${now.score[side]}</strong></div>`;
 const buttons = pickingDealer ? dealerButtons(seat) : scoreButtons(side);
 return (
-`<div class="${classes}" id="seat${seat}" style="${css}">${header}<div class="sb">` +
+`<div class="${classes}" id="seat${seat}" style="${css}">${newsLine}${header}<div class="sb">` +
 `<div class="rkeys${pickingDealer ? ' pk' : ''}" style="--q:${quickPoints.length + 1}">${buttons}</div></div></div>`
 );
 })
@@ -5956,7 +6014,11 @@ buttons =
 ($('then').hidden ? '' : `<p class="rthen">${words('then')}</p>`);
 }
 $('cgMid').classList.remove('faces');
-$('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
+const forEachPlayer = `<div class="rmir"><h3>${leadWords}</h3><p>${pickingDealer ? words('stepP') : cribWords}</p></div>`;
+if (mirrored) $('cgMid').innerHTML = `<div class="rt">${forEachPlayer}${buttons}${forEachPlayer}</div>`;
+else if (onNews)
+$('cgMid').innerHTML = `<div class="rt only">${pickingDealer ? `<h3>${leadWords}</h3>` : buttons}</div>`;
+else $('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
 const raceButton = `<button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button>`;
 drawToolsMenu([fullScreenChoice(), raceButton]);
 fitPlayPanel();
@@ -6929,54 +6991,54 @@ $('orderSeg').innerHTML = Object.entries(CARD_ORDERS)
 drawPegChoices();
 };
 let padSide = 0; // who gets the points
-let typedDigits = '';
-const openPad = side => {
+let realPadOn = false; // the pad is open for real cards
+let realPadFace = 'sum';
+const openRealPad = (side, seat) => {
 if (gameIsOver()) return;
 padSide = side;
-$('more').className = 'c' + side;
-typedDigits = '';
+realPadOn = true;
+realPadFace = 'sum';
+mugginsCaller = -1;
 startHandCounter(side);
-$('moreT').textContent = S.n === 4 ? shortName(side) + ' team' : playerName(side);
-drawPad();
-$('more').showModal();
-fitWords();
-const face = { keys: 'keys10', all: 'grid', cards: 'ranks' }[padFace()];
-$(face).querySelector('button').focus();
+openPadFor(seat, '');
 };
-const drawPad = () => {
-const face = padFace();
-$('tenkey').hidden = face !== 'keys';
-$('grid').hidden = face !== 'all';
-$('cards').hidden = face !== 'cards';
-$('faces')
-.querySelectorAll('button')
-.forEach(button => pressed(button, button.dataset.f === face));
-if (face === 'cards') return drawHandCounter();
-const now = gameNow();
-const score = now.score[padSide] || 0;
-const points = +typedDigits;
-$('typedN').textContent = typedDigits || '0';
-if (!typedDigits) $('typedT').textContent = `added to ${score}`;
-else if (points + score >= GOAL && !now.out) $('typedT').textContent = 'makes 121, and wins!';
-else $('typedT').textContent = `makes ${score + points}`;
-$('keys10')
-.querySelectorAll('button')
-.forEach(button => {
-const key = button.dataset.d;
-const wouldBe = +(typedDigits + key);
-button.disabled = key === 'back' || key === 'ok' ? !typedDigits : wouldBe < 1 || wouldBe > 29;
-});
+const setPadHeaderButton = (key, words) => {
+const button = $('cgPadH').querySelector('button');
+button.hidden = !key;
+button.dataset.k = key;
+button.textContent = words;
 };
-const pressPadKey = key => {
-const button = $('keys10').querySelector(`[data-d="${key}"]`);
-if (!button || button.disabled) return;
+const realPadOwner = () => ($('seat' + padSeat) ? playerName(padSeat) : sideName(padSide));
+const drawRealPad = () => {
+$('cgPadK').classList.toggle('ranks', realPadFace === 'cards');
+if (realPadFace === 'cards') return drawHandCounter();
+$('cgPadT').textContent = `${realPadOwner()}: add points`;
+setPadHeaderButton('', '');
+$('cgPadC').innerHTML = `<button class="enter" data-k="cards">${CARDS_ICON}Enter your cards</button>`;
+drawClaimPad();
+};
+const addFromRealPad = () => {
+const fromCards = realPadFace === 'cards';
+const isCrib = handOrCrib === 'crib';
+const points = fromCards ? handTotal() : claimTotal();
+if (!points || (fromCards && firstEmptySlot() >= 0)) return;
+$('cgPad').close();
+addPoints(padSide, points, fromCards ? (isCrib ? 'crib' : 'hands') : '');
+};
+const pressRealPadKey = key => {
 if (key === 'ok') {
-const points = +typedDigits;
-$('more').close();
-return addPoints(padSide, points);
+addFromRealPad();
+return true;
 }
-typedDigits = key === 'back' ? typedDigits.slice(0, -1) : typedDigits + key;
-drawPad();
+if (key === 'cards' || key === 'calc') realPadFace = key === 'cards' ? 'cards' : 'sum';
+else if (realPadFace === 'sum') return false;
+else if (key === 'b') removeLastCard();
+else if (key === 'kind') handOrCrib = handOrCrib === 'crib' ? 'hand' : 'crib';
+else if (key.startsWith('slot:')) chooseSlot(+key.slice(5));
+else if (key.startsWith('r:')) enterRank(+key.slice(2));
+else if (key.startsWith('u:')) enterSuit(+key.slice(2));
+drawRealPad();
+return true;
 };
 let fiveCards = [];
 let slotInUse = 0;
@@ -6984,9 +7046,11 @@ let waitingForSuit = false; // a rank was just tapped: the next rank goes to the
 let handOrCrib = 'hand';
 let keptStarter = { h: '', c: null }; // h: the deal it belongs to, c: the card
 const firstEmptySlot = () => fiveCards.findIndex(card => !card);
+const handTotal = () =>
+handPoints(fiveCards, handOrCrib === 'crib').reduce((sum, [points]) => sum + points, 0);
 const dealKey = () => S.games.length + ':' + gameNow().hand;
 const keepStarter = () => {
-if (fiveCards[4]) keptStarter = { h: dealKey(), c: fiveCards[4] };
+keptStarter = { h: dealKey(), c: fiveCards[4] };
 };
 function startHandCounter(side) {
 const now = gameNow();
@@ -6999,7 +7063,6 @@ handOrCrib = countingCrib ? 'crib' : 'hand';
 const chooseSlot = slot => {
 slotInUse = slot;
 waitingForSuit = false;
-drawPad();
 };
 const goToEmptySlot = () => {
 const empty = firstEmptySlot();
@@ -7011,7 +7074,6 @@ if (slotInUse < 0) return;
 fiveCards[slotInUse] = { r: rank, u: -1 };
 waitingForSuit = true;
 keepStarter();
-drawPad();
 };
 const enterSuit = suit => {
 const card = fiveCards[slotInUse];
@@ -7020,65 +7082,80 @@ card.u = suit;
 keepStarter();
 goToEmptySlot();
 waitingForSuit = false;
-drawPad();
+};
+const removeLastCard = () => {
+if (!fiveCards[slotInUse]) {
+const filled = fiveCards.map((card, slot) => (card ? slot : -1)).filter(slot => slot >= 0);
+if (!filled.length) return;
+slotInUse = filled.pop();
+}
+fiveCards[slotInUse] = null;
+waitingForSuit = false;
+keepStarter();
+};
+const handWays = () => {
+const ways = handPoints(fiveCards, handOrCrib === 'crib');
+const fifteens = ways.filter(([, what]) => what.endsWith('= 15'));
+const others = ways.filter(([, what]) => !what.endsWith('= 15'));
+const together = fifteens.length > 1 ? [[2 * fifteens.length, `15 ×${fifteens.length}`]] : fifteens;
+return [...together, ...others];
 };
 function drawHandCounter() {
 const toGo = fiveCards.filter(card => !card).length;
 const isFull = !toGo;
-const ways = handPoints(fiveCards, handOrCrib === 'crib');
-const total = ways.reduce((sum, [points]) => sum + points, 0);
+const isCrib = handOrCrib === 'crib';
+const ways = handWays();
+const total = handTotal();
 const current = fiveCards[slotInUse];
-$('slots').innerHTML = fiveCards
+$('cgPadT').textContent = `${realPadOwner()}: enter your ${isCrib ? 'crib' : 'hand'}`;
+setPadHeaderButton('calc', 'Calculator');
+$('cgPadC').innerHTML = fiveCards
 .map((card, slot) => {
 const isStarter = slot === 4;
 const place = isStarter ? 'Starter' : 'Card ' + (slot + 1);
 const hasSuit = card && card.u >= 0;
 const classes = [
+'slot',
 card ? 'full' : '',
 card && card.u % 2 === 1 ? 'red' : '',
 slot === slotInUse ? 'cur' : '',
 isStarter ? 'st' : ''
 ].join(' ');
 const spoken = card ? RANKS[card.r] + (hasSuit ? ' of ' + SUIT_NAMES[card.u] : '') : 'empty';
-const shown = card ? RANKS[card.r] + (hasSuit ? SUIT_MARKS[card.u] : '') : place;
-return `<button data-slot="${slot}" class="${classes}" aria-label="${place}, ${spoken}">${shown}</button>`;
+const shown = card ? `${RANKS[card.r]}<span>${hasSuit ? SUIT_MARKS[card.u] : ''}</span>` : place;
+return `<button data-k="slot:${slot}" class="${classes}" aria-label="${place}, ${spoken}">${shown}</button>`;
 })
 .join('');
-$('ranks')
-.querySelectorAll('button')
-.forEach(button => {
-const beingReplaced = waitingForSuit ? -1 : slotInUse;
-const used = fiveCards.filter(
-(card, slot) => card && card.r === +button.dataset.r && slot !== beingReplaced
-).length;
-button.disabled = used > 3 || (waitingForSuit && isFull);
-});
-$('suits')
-.querySelectorAll('button')
-.forEach(button => {
-const suit = +button.dataset.u;
-button.disabled =
+const lines = ways.map(([points, what]) => `<span>${what} <b>+${points}</b></span>`);
+if (isFull && !ways.length) lines.push('<em>No points in this one</em>');
+else if (toGo === 5) lines.push('<em>Tap a card’s number, then its suit</em>');
+else if (!isFull) lines.push(`<em>${ways.length ? 'so far, ' : ''}${toGo} to go</em>`);
+else if (fiveCards.some(card => card.u < 0)) lines.push('<em>Add suits for a flush or the Jack</em>');
+$('cgPadS').innerHTML = lines.join('');
+$('cgPadN').textContent = total;
+const suits = SUIT_MARKS.map((mark, suit) => {
+const taken =
 !current ||
 fiveCards.some((card, slot) => slot !== slotInUse && card && card.r === current.r && card.u === suit);
-button.className = (suit % 2 ? 'red' : '') + (current && current.u === suit ? ' on' : '');
+const isOn = !!current && current.u === suit;
+return `<button data-k="u:${suit}" class="suit${suit % 2 ? ' red' : ''}" aria-label="${SUIT_NAMES[suit]}" aria-pressed="${isOn}"${taken ? ' disabled' : ''}>${mark}</button>`;
 });
-$('kind')
-.querySelectorAll('button')
-.forEach(button => pressed(button, button.dataset.h === handOrCrib));
-const lines = ways.map(([points, what]) => `<span>${what} <b>(${points})</b></span>`);
-if (isFull && !ways.length) lines.push('<span>No points in this one.</span>');
-if (!isFull) {
-const hint =
-toGo === 5
-? 'Tap a card’s number. Add its suit to check for a flush and the matching Jack.'
-: toGo + ' to go';
-lines.push(`<span>${ways.length ? 'So far. ' : ''}${hint}</span>`);
-} else if (fiveCards.some(card => card.u < 0))
-lines.push('<span>Add suits to check for a flush or matching Jack.</span>');
-$('why').innerHTML = lines.join('');
-$('cadd').disabled = !isFull || !total;
-if (!isFull) $('cadd').textContent = `${5 - toGo} of 5 cards`;
-else $('cadd').textContent = total ? `Add ${total}` : 'Nothing to add';
+$('cgPadW').hidden = false;
+$('cgPadW').innerHTML =
+suits.join('') + `<button data-k="kind" class="kind" aria-pressed="${isCrib}">Crib</button>`;
+const beingReplaced = waitingForSuit ? -1 : slotInUse;
+const ranks = RANKS.slice(1).map((name, index) => {
+const rank = index + 1;
+const used = fiveCards.filter((card, slot) => card && card.r === rank && slot !== beingReplaced).length;
+const cannot = used > 3 || (waitingForSuit && isFull);
+return `<button data-k="r:${rank}"${cannot ? ' disabled' : ''}>${name}</button>`;
+});
+const addWords = !isFull ? `${5 - toGo} of 5` : `Add ${total}`;
+$('cgPadK').innerHTML =
+ranks.join('') +
+`<button data-k="b" aria-label="Delete"${toGo === 5 ? ' disabled' : ''}>⌫</button>` +
+`<button data-k="ok" class="solid"${!isFull || !total ? ' disabled' : ''}>${addWords}</button>`;
+fitPadSum();
 }
 const seatNumbers = () => [...Array(S.n).keys()];
 let frameDrawnFor = '';
@@ -7090,9 +7167,6 @@ if (frameDrawnFor === settings) return;
 frameDrawnFor = settings;
 const quickPoints = S.n === 3 ? [1, 2, 3] : [1, 2, 3, 4, 5];
 const padStartsAt = quickPoints.length + 1;
-$('grid').innerHTML = Array.from({ length: 30 - padStartsAt }, (_, index) => index + padStartsAt)
-.map(points => `<button data-n="${points}">${points}</button>`)
-.join('');
 $('pls').innerHTML = sideNumbers()
 .map(side => {
 const buttons = quickPoints.map(
@@ -7934,6 +8008,7 @@ return gameChanged();
 }
 const nextHand = { h: 1 };
 if (pacerOn()) nextHand.z = pacerMove(now);
+const madeThisHand = pointsThisHand();
 S.log.push(nextHand);
 if (gameIsOver()) {
 table.msg = `${pacerName()} got there first.`;
@@ -7943,6 +8018,7 @@ return;
 S.log.push({ s: 1 });
 dealHand();
 gameChanged();
+showHandPoints(madeThisHand);
 if (nextHand.z) showBanner(2, `${pacerName()} moves ${nextHand.z}`, `Now on ${gameNow().pace}`);
 warnOfSkunk();
 };
@@ -8005,20 +8081,6 @@ const tickColour = isDark(colour) ? '#fff' : '#12161c';
 return `<button data-bg="${colour}"><i style="background:${colour};color:${tickColour}">${TICK_ICON}</i>${name}</button>`;
 }).join('') +
 `<button id="mine"><i>${TICK_ICON}</i>Custom</button>`;
-$('ranks').innerHTML = RANKS.slice(1)
-.map((rank, index) => `<button data-r="${index + 1}">${rank}</button>`)
-.join('');
-$('suits').innerHTML = SUIT_MARKS.map(
-(mark, suit) =>
-`<button data-u="${suit}" class="${suit % 2 ? 'red' : ''}" aria-label="${SUIT_NAMES[suit]}">${mark}</button>`
-).join('');
-$('keys10').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'back', 0, 'ok']
-.map(key => {
-if (key === 'back') return `<button data-d="back" aria-label="Erase">${ERASE_ICON}</button>`;
-if (key === 'ok') return `<button data-d="ok" aria-label="Add points">${TICK_ICON}</button>`;
-return `<button data-d="${key}">${key}</button>`;
-})
-.join('');
 const lookChanged = () => {
 save();
 applyLook();
@@ -8104,35 +8166,21 @@ lookChanged();
 },
 more: button => {
 const side = +button.dataset.p;
-if (!askIfLocked(side, () => openPad(side))) openPad(side);
+const seatElement = button.closest('.seat');
+const seat = seatElement ? +seatElement.id.slice(4) : -1;
+if (!askIfLocked(side, () => openRealPad(side, seat))) openRealPad(side, seat);
 },
 g: button => openScorecard(S.games[+button.dataset.g]),
-f: button => {
-S.pad = button.dataset.f;
-save();
-drawPad();
-},
-slot: button => chooseSlot(+button.dataset.slot),
-r: button => enterRank(+button.dataset.r),
-u: button => enterSuit(+button.dataset.u),
-h: button => {
-handOrCrib = button.dataset.h;
-drawPad();
-},
-d: button => pressPadKey(button.dataset.d),
 n: button => {
 const points = +button.dataset.n;
-if (button.dataset.p) {
 const side = +button.dataset.p;
 if (askIfLocked(side, () => addPoints(side, points, '', button))) return;
-padSide = side;
-}
-$('more').close();
-addPoints(padSide, points, '', button);
+addPoints(side, points, '', button);
 }
 };
 document.addEventListener('click', event => {
 const target = event.target;
+if (target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
 if (target.tagName === 'DIALOG') {
 target.close(); // a tap beside a sheet closes it
 return;
@@ -8157,22 +8205,6 @@ return;
 }
 const name = Object.keys(buttonTaps).find(key => key in button.dataset);
 if (name) buttonTaps[name](button, target);
-});
-$('cadd').onclick = () => {
-const isCrib = handOrCrib === 'crib';
-const points = handPoints(fiveCards, isCrib).reduce((sum, [each]) => sum + each, 0);
-$('more').close();
-addPoints(padSide, points, isCrib ? 'crib' : 'hands');
-};
-document.addEventListener('keydown', event => {
-if (!$('more').open || padFace() !== 'keys' || event.ctrlKey || event.metaKey || event.altKey) return;
-let key = '';
-if (/^[0-9]$/.test(event.key)) key = event.key;
-else if (event.key === 'Backspace') key = 'back';
-else if (event.key === 'Enter' && typedDigits && !event.target.closest('#faces,[data-x]')) key = 'ok';
-if (!key) return;
-event.preventDefault();
-pressPadKey(key);
 });
 $('undo').onclick = () => {
 if ($('undo').classList.contains('arm')) return takeBackLastTap();
@@ -8202,8 +8234,10 @@ if (guideOn() && before.step < before.end) next = { s: 1 };
 else if (before.out === 1) next = { o: 2 };
 if (next.h && pacerOn()) next.z = pacerMove(before);
 const question = missedCount(before);
+const madeThisHand = next.h ? pointsThisHand() : null;
 S.log.push(next);
 gameChanged();
+if (madeThisHand && gameNow().won < 0) showHandPoints(madeThisHand);
 if (next.z) {
 const now = gameNow();
 const places = sideNumbers().map(side => {
@@ -8504,6 +8538,7 @@ pad: seat => openClaimPad(seat)
 };
 const tapOnTable = event => {
 if (event.target.closest('[data-real]')) return; // score buttons for real cards: 6-taps.js has those
+if (event.target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
 event.stopPropagation();
 if (event.target.closest('.sh strong') && S.log.length) return openScorecard(null, true); // a seat's score
 const card = event.target.closest('[data-card]');
@@ -8660,6 +8695,8 @@ points
 };
 const drawPadKeys = fits => {
 const asking = COUNT_BUTTONS[claimAsking];
+const needsPoints = mugginsCaller >= 0 || realPadOn;
+const okWords = realPadOn ? `Add ${claimTotal() || ''}`.trim() : mugginsCaller >= 0 ? 'Muggins' : 'Check';
 const small = (words, className) => (words ? `<small class="${className}">${words}</small>` : '');
 const keys = asking
 ? Object.entries(asking.choices).map(
@@ -8674,14 +8711,15 @@ $('cgPadK').innerHTML =
 keys.join('') +
 `<button data-k="b" aria-label="Delete">⌫</button>` +
 (asking ? '<i></i>' : `<button data-k="0"${claimParts.length ? ' disabled' : ''}>0</button>`) +
-`<button data-k="ok" class="solid"${asking || (mugginsCaller >= 0 && !claimTotal()) ? ' disabled' : ''}>${mugginsCaller >= 0 ? 'Muggins' : 'Check'}</button>`;
+`<button data-k="ok" class="solid"${asking || (needsPoints && !claimTotal()) ? ' disabled' : ''}>${okWords}</button>`;
 };
 const fitPadSum = () => {
 const line = $('cgPadS');
-line.querySelectorAll('span').forEach(part => (part.style.fontSize = ''));
-if (!$('cgPad').classList.contains('wide')) return;
-for (let size = 14; size > 8 && line.scrollWidth > line.clientWidth; size -= 0.5)
-line.querySelectorAll('span').forEach(part => (part.style.fontSize = size + 'px'));
+const parts = line.querySelectorAll('span, em');
+parts.forEach(part => (part.style.fontSize = ''));
+const spills = () => line.scrollWidth > line.clientWidth || line.scrollHeight > line.clientHeight;
+for (let size = 14; size > 8 && spills(); size -= 0.5)
+parts.forEach(part => (part.style.fontSize = size + 'px'));
 };
 const drawClaimPad = () => {
 const asking = COUNT_BUTTONS[claimAsking];
@@ -8698,7 +8736,7 @@ $('cgPadS').innerHTML = asking
 ? `<em>${asking.question}</em>`
 : claimSum()
 .map(([words, points]) => `<span>${words} <b>+${points}</b></span>`)
-.join('') || '<em>Add it up, or type the count</em>';
+.join('') || `<em>Add it up, or type the ${realPadOn ? 'points' : 'count'}</em>`;
 fitPadSum();
 $('cgPadW').innerHTML = Object.entries(COUNT_BUTTONS)
 .map(([id, { button, points, choices }]) => {
@@ -8713,6 +8751,7 @@ const { cs: cards } = handBeingCounted();
 $('cgPadC').innerHTML = aroundTheTable() ? sharedHand(cards) : countingCards(cards);
 };
 const pressClaimKey = key => {
+if (realPadOn && pressRealPadKey(key)) return;
 if (key === 'ok') return mugginsCaller >= 0 ? nameMissedPoints() : enterClaim();
 if (key === 'order') {
 const orders = Object.keys(CARD_ORDERS);
@@ -8741,28 +8780,33 @@ drawClaimPad();
 const openPadFor = (seat, title) => {
 claimDigits = claimAsking = '';
 claimParts = [];
+padSeat = seat;
+if (realPadOn) drawRealPad();
+else {
 $('cgPadT').textContent = title;
+setPadHeaderButton('order', 'Reorder');
+$('cgPadK').classList.remove('ranks');
 drawClaimCards();
 drawClaimPad();
-const pad = $('cgPad');
-pad.showModal();
-padSeat = seat;
-drawCardTable(); // the pad covers the middle, so every header now has the cards
+}
+$('cgPad').showModal();
+if (!realPadOn) drawCardTable(); // the pad covers the middle, so every header now has the cards
 placePad();
 };
 const placePad = () => {
 const pad = $('cgPad');
 const seat = padSeat;
-if (!pad.open || !$('seat' + seat)) return;
-pad.style.cssText = `--c:var(--p${sideOf(seat)})`;
+const atASeat = !!$('seat' + seat);
+if (!pad.open || (!atASeat && !realPadOn)) return;
+pad.style.cssText = `--c:var(--p${realPadOn ? padSide : sideOf(seat)})`;
 const { clientWidth: pageWidth, clientHeight: pageHeight } = $('app');
-const turn = seatRotation[seat];
+const turn = atASeat ? seatRotation[seat] : 0;
 const onItsSide = Math.abs(turn) === 90;
 const [across, inwards] = onItsSide ? [pageHeight, pageWidth] : [pageWidth, pageHeight];
 pad.classList.toggle('wide', across > inwards * 1.15);
 const largest = Math.min(1.35, (across - 12) / pad.offsetWidth, (inwards - 12) / pad.offsetHeight);
 const someoneAcross = seatRotation.slice(0, S.n).some(other => Math.abs(other - turn) === 180);
-const nameAndCards = $('seat' + seat).offsetHeight - (newsOn() ? 37 : 0);
+const nameAndCards = atASeat ? $('seat' + seat).offsetHeight - (newsOn() ? 37 : 0) : 0;
 const shorter = (inwards - 12 - nameAndCards) / pad.offsetHeight;
 const scale = aroundTheTable() && someoneAcross && shorter >= 0.9 ? Math.min(largest, shorter) : largest;
 const depth = (pad.offsetHeight * scale) / 2 + 6; // from the player's edge to the pad's middle
@@ -8775,10 +8819,12 @@ const [x, y] = {
 pad.style.cssText += `;left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${turn}deg) scale(${scale.toFixed(3)})`;
 };
 const openClaimPad = seat => {
+realPadOn = false;
 mugginsCaller = -1;
 openPadFor(seat, `${playerName(seat)}: count your ${handBeingCounted().cr ? 'crib' : 'hand'}`);
 };
 const openMugginsPad = seat => {
+realPadOn = false;
 mugginsCaller = seat;
 openPadFor(seat, `${playerName(seat)}: how many did ${seatName(whoCounts())} miss?`);
 };
@@ -8788,6 +8834,7 @@ $('cgPad').close();
 checkClaim(mugginsCaller, named);
 };
 $('cgPad').addEventListener('close', () => {
+realPadOn = false;
 if (cardsOn() && S.cg) drawCardTable();
 });
 const enterClaim = () => {
@@ -8812,16 +8859,24 @@ if (event.target === $('cgPad')) return $('cgPad').close(); // a tap beside it
 const button = event.target.closest('button[data-k]');
 if (button) return button.disabled || pressClaimKey(button.dataset.k);
 claimAsking = '';
-drawClaimPad();
+if (realPadOn) drawRealPad();
+else drawClaimPad();
 });
 $('cgPad').addEventListener('keydown', event => {
-const key = { Enter: 'ok', Backspace: 'b' }[event.key] || event.key;
-if (!/^(\d|ok|b)$/.test(key)) return;
+if (event.ctrlKey || event.metaKey || event.altKey) return;
+let key = { Enter: 'ok', Backspace: 'b' }[event.key] || event.key.toLowerCase();
+if (realPadOn && realPadFace === 'cards') {
+const rank = { a: 1, 1: 1, 0: 10, t: 10, j: 11, q: 12, k: 13 }[key] || (/^[2-9]$/.test(key) ? +key : 0);
+const suit = 'shcd'.indexOf(key);
+if (rank) key = 'r:' + rank;
+else if (key.length === 1 && suit >= 0) key = 'u:' + suit;
+}
+if (!/^(\d|ok|b|r:\d+|u:\d)$/.test(key)) return;
 event.preventDefault();
-const button = $('cgPadK').querySelector(`[data-k="${key}"]`);
+const button = $('cgPad').querySelector(`[data-k="${key}"]`);
 if (button && !button.disabled) pressClaimKey(key);
 });
-const BUILD='2026-12-31 c';
+const BUILD='2026-12-31 d';
 const setUpInstalling = () => {
 const host = location.hostname;
 const isHosted = host.endsWith('github.io') || host === 'localhost' || host === '127.0.0.1';

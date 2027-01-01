@@ -1,5 +1,8 @@
 // The pad for a player's own count. They type the whole count, or add it up the way it is said out loud: 15, 15 again, a
 // run of three. COUNT_BUTTONS in 3-tables/counting.js says what each button is worth. The app does not say if it is right.
+//
+// With real cards the same pad adds points to a score: 6-pages/pad.js says what it shows then, and realPadOn there says
+// it is open that way. This file keeps the keys, the taps and the pad's place for both.
 let claimDigits = ''; // the whole count, typed
 let claimParts = []; // or what it is made of, in the order it was tapped: [button, how many]
 let claimAsking = ''; // the button that still needs a choice, or ''
@@ -30,6 +33,9 @@ const claimSum = () => {
 // words. The keys keep their places, so the pad does not jump
 const drawPadKeys = fits => {
   const asking = COUNT_BUTTONS[claimAsking];
+  // with real cards the app takes the player's word and adds the points: there is nothing to check them against
+  const needsPoints = mugginsCaller >= 0 || realPadOn;
+  const okWords = realPadOn ? `Add ${claimTotal() || ''}`.trim() : mugginsCaller >= 0 ? 'Muggins' : 'Check';
   const small = (words, className) => (words ? `<small class="${className}">${words}</small>` : '');
   const keys = asking
     ? Object.entries(asking.choices).map(
@@ -44,16 +50,18 @@ const drawPadKeys = fits => {
     keys.join('') +
     `<button data-k="b" aria-label="Delete">⌫</button>` +
     (asking ? '<i></i>' : `<button data-k="0"${claimParts.length ? ' disabled' : ''}>0</button>`) +
-    `<button data-k="ok" class="solid"${asking || (mugginsCaller >= 0 && !claimTotal()) ? ' disabled' : ''}>${mugginsCaller >= 0 ? 'Muggins' : 'Check'}</button>`;
+    `<button data-k="ok" class="solid"${asking || (needsPoints && !claimTotal()) ? ' disabled' : ''}>${okWords}</button>`;
 };
 
-// on the wide pad the sum has one line: a long one is set smaller
+// The sum has a fixed place, one line on the wide pad and two on the tall one, so the keys never move. A long sum is
+// set smaller until it fits
 const fitPadSum = () => {
   const line = $('cgPadS');
-  line.querySelectorAll('span').forEach(part => (part.style.fontSize = ''));
-  if (!$('cgPad').classList.contains('wide')) return;
-  for (let size = 14; size > 8 && line.scrollWidth > line.clientWidth; size -= 0.5)
-    line.querySelectorAll('span').forEach(part => (part.style.fontSize = size + 'px'));
+  const parts = line.querySelectorAll('span, em');
+  parts.forEach(part => (part.style.fontSize = ''));
+  const spills = () => line.scrollWidth > line.clientWidth || line.scrollHeight > line.clientHeight;
+  for (let size = 14; size > 8 && spills(); size -= 0.5)
+    parts.forEach(part => (part.style.fontSize = size + 'px'));
 };
 
 const drawClaimPad = () => {
@@ -71,7 +79,7 @@ const drawClaimPad = () => {
     ? `<em>${asking.question}</em>`
     : claimSum()
         .map(([words, points]) => `<span>${words} <b>+${points}</b></span>`)
-        .join('') || '<em>Add it up, or type the count</em>';
+        .join('') || `<em>Add it up, or type the ${realPadOn ? 'points' : 'count'}</em>`;
   fitPadSum();
   $('cgPadW').innerHTML = Object.entries(COUNT_BUTTONS)
     .map(([id, { button, points, choices }]) => {
@@ -88,6 +96,7 @@ const drawClaimCards = () => {
 };
 
 const pressClaimKey = key => {
+  if (realPadOn && pressRealPadKey(key)) return;
   if (key === 'ok') return mugginsCaller >= 0 ? nameMissedPoints() : enterClaim();
   if (key === 'order') {
     const orders = Object.keys(CARD_ORDERS);
@@ -119,23 +128,29 @@ const pressClaimKey = key => {
 const openPadFor = (seat, title) => {
   claimDigits = claimAsking = '';
   claimParts = [];
-  $('cgPadT').textContent = title;
-  drawClaimCards();
-  drawClaimPad();
-  const pad = $('cgPad');
-  pad.showModal();
   padSeat = seat;
-  drawCardTable(); // the pad covers the middle, so every header now has the cards
+  if (realPadOn) drawRealPad();
+  else {
+    $('cgPadT').textContent = title;
+    setPadHeaderButton('order', 'Reorder');
+    $('cgPadK').classList.remove('ranks');
+    drawClaimCards();
+    drawClaimPad();
+  }
+  $('cgPad').showModal();
+  if (!realPadOn) drawCardTable(); // the pad covers the middle, so every header now has the cards
   placePad();
 };
 const placePad = () => {
   const pad = $('cgPad');
   const seat = padSeat;
-  if (!pad.open || !$('seat' + seat)) return;
-  pad.style.cssText = `--c:var(--p${sideOf(seat)})`;
+  // with real cards side by side there are no seats: the pad opens upright, at the bottom of the screen
+  const atASeat = !!$('seat' + seat);
+  if (!pad.open || (!atASeat && !realPadOn)) return;
+  pad.style.cssText = `--c:var(--p${realPadOn ? padSide : sideOf(seat)})`;
   // the page itself is measured: a phone's browser can say its window is larger than what is on the screen
   const { clientWidth: pageWidth, clientHeight: pageHeight } = $('app');
-  const turn = seatRotation[seat];
+  const turn = atASeat ? seatRotation[seat] : 0;
   const onItsSide = Math.abs(turn) === 90;
   const [across, inwards] = onItsSide ? [pageHeight, pageWidth] : [pageWidth, pageHeight];
   // along a long edge there is room beside the keys: 15 to Jack go down the right, under the total
@@ -143,7 +158,7 @@ const placePad = () => {
   const largest = Math.min(1.35, (across - 12) / pad.offsetWidth, (inwards - 12) / pad.offsetHeight);
   // the player across has the hand beside their name, so the pad stops short of it where it can stay large enough
   const someoneAcross = seatRotation.slice(0, S.n).some(other => Math.abs(other - turn) === 180);
-  const nameAndCards = $('seat' + seat).offsetHeight - (newsOn() ? 37 : 0);
+  const nameAndCards = atASeat ? $('seat' + seat).offsetHeight - (newsOn() ? 37 : 0) : 0;
   const shorter = (inwards - 12 - nameAndCards) / pad.offsetHeight;
   const scale = aroundTheTable() && someoneAcross && shorter >= 0.9 ? Math.min(largest, shorter) : largest;
   const depth = (pad.offsetHeight * scale) / 2 + 6; // from the player's edge to the pad's middle
@@ -156,11 +171,13 @@ const placePad = () => {
   pad.style.cssText += `;left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${turn}deg) scale(${scale.toFixed(3)})`;
 };
 const openClaimPad = seat => {
+  realPadOn = false;
   mugginsCaller = -1;
   openPadFor(seat, `${playerName(seat)}: count your ${handBeingCounted().cr ? 'crib' : 'hand'}`);
 };
 // The same pad for the player who calls muggins: how many points did the count miss?
 const openMugginsPad = seat => {
+  realPadOn = false;
   mugginsCaller = seat;
   openPadFor(seat, `${playerName(seat)}: how many did ${seatName(whoCounts())} miss?`);
 };
@@ -170,6 +187,7 @@ const nameMissedPoints = () => {
   checkClaim(mugginsCaller, named);
 };
 $('cgPad').addEventListener('close', () => {
+  realPadOn = false;
   if (cardsOn() && S.cg) drawCardTable();
 });
 
@@ -198,13 +216,22 @@ $('cgPad').addEventListener('click', event => {
   if (button) return button.disabled || pressClaimKey(button.dataset.k);
   // between the buttons: only a Run, Pair or Flush that waits for its number is put back
   claimAsking = '';
-  drawClaimPad();
+  if (realPadOn) drawRealPad();
+  else drawClaimPad();
 });
 // and on a computer, the keyboard
 $('cgPad').addEventListener('keydown', event => {
-  const key = { Enter: 'ok', Backspace: 'b' }[event.key] || event.key;
-  if (!/^(\d|ok|b)$/.test(key)) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  let key = { Enter: 'ok', Backspace: 'b' }[event.key] || event.key.toLowerCase();
+  // entering cards: a for the ace, 2 to 9, 0 or t for the ten, j q k, and the suit by its first letter
+  if (realPadOn && realPadFace === 'cards') {
+    const rank = { a: 1, 1: 1, 0: 10, t: 10, j: 11, q: 12, k: 13 }[key] || (/^[2-9]$/.test(key) ? +key : 0);
+    const suit = 'shcd'.indexOf(key);
+    if (rank) key = 'r:' + rank;
+    else if (key.length === 1 && suit >= 0) key = 'u:' + suit;
+  }
+  if (!/^(\d|ok|b|r:\d+|u:\d)$/.test(key)) return;
   event.preventDefault();
-  const button = $('cgPadK').querySelector(`[data-k="${key}"]`);
+  const button = $('cgPad').querySelector(`[data-k="${key}"]`);
   if (button && !button.disabled) pressClaimKey(key);
 });

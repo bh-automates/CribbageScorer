@@ -359,6 +359,7 @@ const nextCardHand = () => {
   }
   const nextHand = { h: 1 };
   if (pacerOn()) nextHand.z = pacerMove(now);
+  const madeThisHand = pointsThisHand();
   S.log.push(nextHand);
   if (gameIsOver()) {
     table.msg = `${pacerName()} got there first.`;
@@ -368,6 +369,7 @@ const nextCardHand = () => {
   S.log.push({ s: 1 });
   dealHand();
   gameChanged();
+  showHandPoints(madeThisHand);
   if (nextHand.z) showBanner(2, `${pacerName()} moves ${nextHand.z}`, `Now on ${gameNow().pace}`);
   warnOfSkunk();
 };

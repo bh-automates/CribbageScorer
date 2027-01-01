@@ -81,6 +81,18 @@ WORDS_ON_COLOURS = r"""(() => {
 })()"""
 WORDS_CONTRAST = 4.5                       # the same floor as in src/3-tables/limits.js
 
+# Real cards around the table: where the words about the game are. The mirrored copies inside the loop, the news line
+# in each seat, what the panel says, its buttons, and how far the panel and the first seat are turned
+TABLE_WORDS = r"""(() => {
+  const turnOf = e => +(e.style.transform.match(/rotate\((-?\d+)deg\)/) || [0, 0])[1];
+  const said = e => e.innerText.replace(/\s*\n\s*/g, ' | ');
+  return { mirrored: [...document.querySelectorAll('#cgMid .rmir')].map(said), news: [...document.querySelectorAll('#tbl .seat .nws')].map(said),
+           panel: said(document.querySelector('#cgMid .rt')), buttons: [...document.querySelectorAll('#cgMid .rt button')].map(b => b.innerText.trim()),
+           turned: turnOf(document.getElementById('cgMid')), seat0: turnOf(document.getElementById('seat0')) };
+})()"""
+# the points of the hand that every seat or panel shows when a hand is over: where, how many, and the score now
+HAND_POINTS = "[...document.querySelectorAll('.hpts')].map(e => e.parentElement.id + ' ' + e.querySelector('b').textContent + ' ' + e.querySelector('small').textContent)"
+
 
 def game(n=2, **more):
     """What the app saves for a new game with `n` players, the way the current version writes it."""
@@ -272,20 +284,21 @@ class Checks:
 
     @staticmethod
     def points(pg, to, n, players=2):
-        """Tap `n` points for the side `to`: a quick button when there is one, otherwise the pad's 10 keys."""
+        """Tap `n` points for the side `to`: a quick button when there is one, otherwise typed on the pad."""
         if n <= (3 if players == 3 else 5):
             return pg.click(f'#pl{to} [data-n="{n}"]')
         pg.click(f'#pl{to} [data-more]')
         for digit in str(n):
-            pg.click(f'#keys10 [data-d="{digit}"]')
-        pg.click('#keys10 [data-d="ok"]')
+            pg.click(f'#cgPad [data-k="{digit}"]')
+        pg.click('#cgPad [data-k="ok"]')
 
     # ---- opens ----
     def opens(self):
         """Every number of players, every screen size, every way of sitting: the page draws, and nothing is off the screen."""
         want = {2: (2, 2), 3: (3, 3), 4: (2, 2)}        # players: (score panels, tracks). Four play as two teams
         started = [{'s': 1}, {'s': 1}, {'s': 1}, {'s': 1}, {'p': 0, 'n': 12}, {'p': 1, 'n': 7}]
-        ways = {'side by side': {}, 'around the table': {'rside': False}, 'digital cards': {'cards': True}}
+        ways = {'side by side': {}, 'around the table': {'rside': False}, 'around the table with the guide off': {'rside': False, 'guide': False},
+                'digital cards': {'cards': True}}
         for n in (2, 3, 4):
             wrong, off = [], []
             with self.part(f'the page opens for {n} players'):
@@ -304,6 +317,39 @@ class Checks:
                         pg.context.close()
                 self.ok(f'the page opens for {n} players', not wrong, wrong)
                 self.ok(f'nothing is off the screen for {n} players', not off, off)
+        with self.part('with real cards around the table and the guide off, who leads reads from every seat'):
+            # Ann has 12 and Bob 7. With the guide off the panel would face one player only, so the words go where
+            # 3-tables/layouts.js says: mirrored inside the loop for two players, or on every player's news line
+            wrong = []
+            phone, sideways, desktop = SIZES['a phone held upright'], SIZES['a phone held sideways'], SIZES['a desktop']
+            cases = [   # players, more settings, screen, mirrored copies, news lines, the panel still says who leads
+                (2, {}, phone, 2, 0, True), (2, {}, sideways, 2, 0, True), (2, {}, desktop, 2, 0, True),
+                (2, {'shape': 'classic'}, phone, 0, 2, False), (2, {'rin': False}, phone, 0, 2, False), (2, {'shape': 'hill'}, sideways, 0, 2, False),
+                (3, {}, phone, 0, 3, False), (3, {'shape': 'classic'}, desktop, 0, 3, False),
+                (4, {}, phone, 0, 0, True), (4, {}, sideways, 0, 0, True), (4, {}, desktop, 0, 4, False),      # four on a phone: no room for news lines
+                (2, {'shape': 'classic', 'news': False}, phone, 0, 0, True),                                        # the news line switched off in the Menu
+                (2, {'guide': True}, phone, 0, 0, False), (3, {'guide': True}, phone, 0, 0, False),                 # with the guide on nothing changes
+            ]
+            for n, more, size, mirrored, news, in_panel in cases:
+                pg = self.page(game(n, log=list(started), **{'rside': False, 'guide': False, **more}), size)
+                got = pg.evaluate(TABLE_WORDS)
+                leads = 'leads by 5'
+                bad = []
+                if len(got['mirrored']) != mirrored or any(leads not in words or 'crib' not in words for words in got['mirrored']):
+                    bad.append(f"mirrored copies {got['mirrored']}")
+                if len(got['news']) != news or any(leads not in words or 'crib' not in words for words in got['news']):
+                    bad.append(f"news lines {got['news']}")
+                if (leads in got['panel']) != in_panel:
+                    bad.append(f"the panel says {got['panel']!r}")
+                if mirrored and got['turned'] != got['seat0']:
+                    bad.append(f"the mirrored words are turned {got['turned']}, the first seat {got['seat0']}")
+                if more.get('guide') is not True and 'Next hand' not in got['buttons']:
+                    bad.append(f"the buttons are {got['buttons']}")
+                if bad or pg.errors:
+                    wrong.append(f'{n} players, {more or "the loop"}, {size[0]}x{size[1]}: {"; ".join(bad)} errors {pg.errors}')
+                pg.context.close()
+            self.ok(f'with real cards around the table and the guide off, who leads reads from every seat: mirrored in the loop for two, on the news lines otherwise ({len(cases)} tables)',
+                    not wrong, wrong[:4])
         with self.part('each front peg carries its mark'):
             marks = "[...document.querySelectorAll('#svg text[id^=x]')].map(t => t.textContent).filter(Boolean).sort().join('')"
             seen = {}
@@ -330,7 +376,7 @@ class Checks:
 
     # ---- buttons ----
     def buttons(self):
-        """A tap on a score button, the 10 keys or the list of numbers moves that side's peg, and nobody else's."""
+        """A tap on a score button, or points typed or added up on the pad, move that side's peg, and nobody else's."""
         for n in (2, 3, 4):
             k = 3 if n == 3 else 2
             with self.part(f'{n} players: the score buttons move the right peg'):
@@ -345,26 +391,59 @@ class Checks:
                         went.append(f"+{q} for side {p}: pegs {b['pegs']}, scores {self.shown(pg, n)}, expected {at}")
                 self.ok(f'{n} players: the score buttons move the right peg', not went and not pg.errors, f'{went[:3]} errors {pg.errors}')
 
-                # the pad: its label, the 10 keys, the list of every number
+                # the pad: its label, a number typed, and points added up with 15 and Run
                 label = pg.inner_text('#pl0 [data-more]').strip()
                 pg.click(f'#pl{k - 1} [data-more]')
+                title = pg.inner_text('#cgPadT')
                 for digit in '12':
-                    pg.click(f'#keys10 [data-d="{digit}"]')
-                says = pg.inner_text('#typed')
-                pg.click('#keys10 [data-d="ok"]')
+                    pg.click(f'#cgPad [data-k="{digit}"]')
+                says = pg.inner_text('#cgPad [data-k="ok"]').strip()
+                pg.click('#cgPad [data-k="ok"]')
                 at[k - 1] = [at[k - 1][0] + 12, at[k - 1][0]]
-                keyed = pg.evaluate(BOARD)['pegs'] == at
+                typed = pg.evaluate(BOARD)['pegs'] == at and not pg.evaluate("document.getElementById('cgPad').open")
                 pg.click('#pl0 [data-more]')
-                pg.click('#faces [data-f="all"]')
-                lowest = pg.evaluate("document.querySelector('#grid button').dataset.n")
-                pg.click('#grid [data-n="17"]')
-                at[0] = [at[0][0] + 17, at[0][0]]
-                listed = pg.evaluate(BOARD)['pegs'] == at
+                for key in ('fifteen', 'fifteen', 'run', '3'):             # 15 for 2, 15 for 4, and a run of three: 7
+                    pg.click(f'#cgPad [data-k="{key}"]')
+                summed = pg.inner_text('#cgPadN').strip() + ' / ' + pg.inner_text('#cgPad [data-k="ok"]').strip()
+                pg.click('#cgPad [data-k="ok"]')
+                at[0] = [at[0][0] + 7, at[0][0]]
+                added = pg.evaluate(BOARD)['pegs'] == at
+                old_pad = pg.evaluate("!!document.getElementById('more') || !!document.querySelector('[data-f], #grid')")
                 low = '4' if n == 3 else '6'
-                self.ok(f'{n} players: the {low}+ pad adds the number keyed or picked to the right peg',
-                        keyed and listed and label == low + '+' and lowest == low and f'makes {at[k - 1][0]}' in says and self.shown(pg, n) == [x[0] for x in at] and not pg.errors,
-                        f"keyed {keyed}, listed {listed}, label {label!r}, list starts at {lowest}, pad said {says!r}, pegs {pg.evaluate(BOARD)['pegs']}, expected {at}, errors {pg.errors}")
+                self.ok(f'{n} players: the {low}+ pad adds the points typed or added up to the right peg, and its old faces are gone',
+                        typed and added and label == low + '+' and says == 'Add 12' and summed == '7 / Add 7' and 'add points' in title and not old_pad
+                        and self.shown(pg, n) == [x[0] for x in at] and not pg.errors,
+                        f"typed {typed}, added up {added}, label {label!r}, title {title!r}, the button said {says!r} then {summed!r}, old pad still there {old_pad}, "
+                        f"pegs {pg.evaluate(BOARD)['pegs']}, expected {at}, errors {pg.errors}")
                 pg.context.close()
+        with self.part('around the table the pad opens at the seat of the player who asked, turned to them'):
+            turn = "(id => +(document.getElementById(id).style.transform.match(/rotate\\((-?\\d+)deg\\)/) || [0, 0])[1])"
+            inside = """(() => { const r = document.getElementById('cgPad').getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })()"""
+            wrong, pads = [], 0
+            for where, size in SIZES.items():
+                for n in (2, 3, 4):
+                    pg = self.page(game(n, guide=False, rside=False, log=[{'s': 1}]), size)
+                    tot = [0] * (3 if n == 3 else 2)
+                    for seat in range(n):
+                        pg.click(f'#seat{seat} [data-more]')
+                        seat_turn, pad_turn = pg.evaluate(f"{turn}('seat{seat}')"), pg.evaluate(f"{turn}('cgPad')")
+                        fits, title = pg.evaluate(inside), pg.inner_text('#cgPadT')
+                        pg.click('#cgPad [data-k="8"]')
+                        pg.click('#cgPad [data-k="ok"]')
+                        tot[side(seat, n)] += 8
+                        front = [x[0] for x in pg.evaluate(BOARD)['pegs']]
+                        pads += 1
+                        if seat_turn != pad_turn or not fits or front != tot or not title.startswith(NAMES[seat] + ':') or pg.errors:
+                            wrong.append(f'{n} players on {where}, seat {seat}: the seat is turned {seat_turn}, its pad {pad_turn}, on the screen {fits}, '
+                                         f'title {title!r}, pegs {front}, expected {tot}, errors {pg.errors}')
+                    pg.context.close()
+            # side by side nobody sits across: the pad stays upright
+            pg = self.page(game(2, guide=False, log=[{'s': 1}]))
+            pg.click('#pl1 [data-more]')
+            upright = pg.evaluate(f"{turn}('cgPad')") == 0 and pg.evaluate(inside)
+            pg.context.close()
+            self.ok(f'around the table the pad opens at the seat of the player who asked, turned to them, and its points go to that seat ({pads} pads). Side by side it is upright',
+                    not wrong and upright and pads == 27, f'side by side upright {upright}; {wrong[:3]}')
         with self.part('around the table, each seat has its own buttons and they score for that seat'):
             went = []
             for n in (2, 3, 4):
@@ -379,6 +458,37 @@ class Checks:
                         went.append(f'{n} players, seat {seat}: pegs {front}, seats show {on_seats}, expected {tot}, errors {pg.errors}')
                 pg.context.close()
             self.ok('around the table, each seat has its own buttons and they score for that seat', not went, went[:3])
+        with self.part('when a hand is over, every player sees what their side made in it'):
+            # hand 1: Ann 12, Bob 7. Hand 2: Ann 6 and 2, Bob 9
+            played = [{'s': 1}, {'p': 0, 'n': 12}, {'p': 1, 'n': 7}, {'h': 1}, {'p': 0, 'n': 6}, {'p': 1, 'n': 9}, {'p': 0, 'n': 2}]
+            cases = {
+                'around the table': (game(2, guide=False, rside=False, log=played), '[data-cg="rnext"]', ['seat0 +8 now 20', 'seat1 +9 now 16']),
+                'side by side': (game(2, guide=False, log=played), '#next', ['pl0 +8 now 20', 'pl1 +9 now 16']),
+                'four players around the table': (game(4, guide=False, rside=False, log=played), '[data-cg="rnext"]',
+                                                  ['seat0 +8 now 20', 'seat1 +9 now 16', 'seat2 +8 now 20', 'seat3 +9 now 16']),
+                'three players side by side': (game(3, guide=False, log=played + [{'p': 2, 'n': 4}]), '#next', ['pl0 +8 now 20', 'pl1 +9 now 16', 'pl2 +4 now 4']),
+            }
+            wrong = []
+            for way, (saved, next_hand, due) in cases.items():
+                pg = self.page(saved)
+                pg.click(next_hand)
+                seen = pg.evaluate(HAND_POINTS)
+                pg.click('.hpts')                                       # a tap puts them away, and scores nothing
+                after_tap, log_after = pg.evaluate(HAND_POINTS), self.kept(pg)[1]['log']
+                if seen != due or after_tap or log_after[-1] != {'h': 1} or pg.errors:
+                    wrong.append(f'{way}: shown {seen}, expected {due}; after a tap {after_tap}, last in the list {log_after[-1]}; errors {pg.errors}')
+                pg.context.close()
+            pg = self.page(game(2, guide=False, rside=False, log=played))
+            pg.click('[data-cg="rnext"]')
+            pg.wait_for_timeout(3500)
+            stayed = pg.evaluate(HAND_POINTS)                           # they go by themselves
+            pg.context.close()
+            pg = self.page(game(2, log=[{'s': 1}, {'s': 1}]))          # the guide on, in the middle of a hand: a step is not a hand
+            pg.click('#next')
+            at_a_step = pg.evaluate(HAND_POINTS)
+            pg.context.close()
+            self.ok('when a hand is over, every player sees what their side made in it, large, at their own seat or panel. A tap puts it away, and it goes by itself',
+                    not wrong and not stayed and not at_a_step, f'{wrong[:3]}; still there after 3.5 seconds {stayed}; shown after a step {at_a_step}')
         with self.part('with the guide on, a button that cannot score in this step says why and adds nothing'):
             pg = self.page(game(2, log=[{'s': 1}]))            # step 1, Deal: nobody can score yet
             pg.click('#pl0 [data-n="2"]')
@@ -389,29 +499,33 @@ class Checks:
 
     # ---- counter ----
     def counter(self):
-        """The hand counter in the pad: tap four cards and the starter, and it adds the points up."""
+        """The hand counter, behind "Enter your cards" on the pad: tap four cards and the starter, and it adds the points up."""
+        def enter(pg, hand, starter):
+            for slot, c in [(4, starter)] + list(enumerate(hand.split())):     # the starter first: it is kept from the hand before
+                pg.click(f'#cgPad [data-k="slot:{slot}"]')
+                pg.click(f'#cgPad [data-k="r:{RANKS.index(c[:-1]) + 1}"]')
+                pg.click(f'#cgPad [data-k="u:{"SHCD".index(c[-1])}"]')
+
         with self.part('the hand counter'):
-            pg = self.page(game(2, guide=False, pad='cards', log=[{'s': 1}]))
+            pg = self.page(game(2, guide=False, log=[{'s': 1}]))
             pg.click('#pl0 [data-more]')
+            pg.click('#cgPad [data-k="cards"]')
             for hand, starter, kind, points, why in HANDS:
-                pg.click(f'#kind [data-h="{kind}"]')
-                for slot, c in [(4, starter)] + list(enumerate(hand.split())):     # the starter first: it is kept from the hand before
-                    pg.click(f'#slots [data-slot="{slot}"]')
-                    pg.click(f'#ranks [data-r="{RANKS.index(c[:-1]) + 1}"]')
-                    pg.click(f'#suits [data-u="{"SHCD".index(c[-1])}"]')
-                button, lines = pg.inner_text('#cadd').strip(), pg.inner_text('#why').replace('\n', '; ')
-                good = button == (f'Add {points}' if points else 'Nothing to add') and pg.evaluate("document.getElementById('cadd').disabled") == (points == 0)
-                self.ok(f'the hand counter finds {points} in {hand} with {starter} as a {kind}', good and not pg.errors, f'the button says {button!r}; the app found: {lines}; it should be {points}: {why}')
+                if (kind == 'crib') != (pg.get_attribute('#cgPad [data-k="kind"]', 'aria-pressed') == 'true'):
+                    pg.click('#cgPad [data-k="kind"]')
+                enter(pg, hand, starter)
+                button, total, lines = pg.inner_text('#cgPad [data-k="ok"]').strip(), pg.inner_text('#cgPadN').strip(), pg.inner_text('#cgPadS').replace('\n', '; ')
+                good = button == f'Add {points}' and total == str(points) and pg.is_disabled('#cgPad [data-k="ok"]') == (points == 0)
+                self.ok(f'the hand counter finds {points} in {hand} with {starter} as a {kind}', good and not pg.errors,
+                        f'the button says {button!r} and the total {total}; the app found: {lines}; it should be {points}: {why}')
             # "Add": the 1-point hand goes to Ann, then the 29 to Bob
             seen = []
             for to, (hand, starter) in ((0, ('2S 4H 6C JD', 'QD')), (1, HANDS[0][:2])):
                 if to:
                     pg.click(f'#pl{to} [data-more]')
-                for slot, c in [(4, starter)] + list(enumerate(hand.split())):
-                    pg.click(f'#slots [data-slot="{slot}"]')
-                    pg.click(f'#ranks [data-r="{RANKS.index(c[:-1]) + 1}"]')
-                    pg.click(f'#suits [data-u="{"SHCD".index(c[-1])}"]')
-                pg.click('#cadd')
+                    pg.click('#cgPad [data-k="cards"]')
+                enter(pg, hand, starter)
+                pg.click('#cgPad [data-k="ok"]')
                 seen.append(self.shown(pg, 2))
             one = seen[0]
             b = pg.evaluate(BOARD)
@@ -1168,6 +1282,10 @@ return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),ca
             tap(pg, '#seat1 [data-cg="take"]')
             cg = self.kept(pg)[1]['cg']
             self.ok('a crib is counted, and one tap deals the next hand', cg['ph'] == 'crib' and [len(h) for h in cg['hands']] == [6, 6] and not pg.errors, f"now in {cg['ph']!r}; errors {pg.errors}")
+            # it was the first hand, so what each seat made in it is its whole score
+            made, scores = pg.evaluate(HAND_POINTS), ss(pg, 2)
+            self.ok('with digital cards too, when a hand is over every seat shows what it made in the hand',
+                    made == [f'seat{seat} +{scores[seat]} now {scores[seat]}' for seat in (0, 1)] and sum(scores) > 0 and not pg.errors, f'shown {made}, scores {scores}, errors {pg.errors}')
             pg.context.close()
         with self.part('with three players, muggins'):
             start = {**self.counting(3), 'log': [{'s': 1}] * 5}

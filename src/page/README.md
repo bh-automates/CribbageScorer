@@ -4,6 +4,6 @@
 | --- | --- |
 | `1-head.html` | The title, the install card links |
 | `2-board-and-panels.html` | The top line, the board, the guide and the empty panels the script fills |
-| `3-sheets.html` | The sheets: the pad, the Menu, the rules and the scorecard |
+| `3-sheets.html` | The sheets: the count pad, the Menu, the rules and the scorecard |
 
 The words of the rules are in `3-sheets.html`.
