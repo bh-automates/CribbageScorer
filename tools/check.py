@@ -95,6 +95,35 @@ HAND_POINTS = "[...document.querySelectorAll('.hpts:not(.dlr)')].map(e => e.pare
 # who deals, in amber on the dealer's own place, and the names that stand in an amber pill
 WHO_DEALS = "[...document.querySelectorAll('.hpts.dlr')].map(e => e.parentElement.id + ' ' + e.querySelector('b').textContent)"
 IN_A_PILL = "[...document.querySelectorAll('.crb')].filter(e => e.offsetParent).map(e => (e.closest('.seat, .pl') || {}).id + ' ' + e.textContent.trim())"
+# the ... in the corner and its list: where they are, and what the list offers
+TOOLS = r"""(() => {
+  const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+  const inside = b => b[0] >= -0.5 && b[1] >= -0.5 && b[2] <= innerWidth + 0.5 && b[3] <= innerHeight + 0.5;
+  const over = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+  const dots = document.querySelector('#cgTools .tg'), list = document.querySelector('#cgTools .tp'), title = document.getElementById('status');
+  return { dots: !!dots && !!dots.offsetParent && inside(box(dots)), overTitle: !!dots && !!title.offsetParent && over(box(dots), box(title)),
+           list: list ? [...list.querySelectorAll('button')].filter(b => !b.hidden).map(b => b.textContent.trim()) : null, listFits: !list || inside(box(list)),
+           old: ['full', 'raceB', 'open'].filter(id => document.getElementById(id).offsetParent) };
+})()"""
+# the quick set-up bar: what its chips say, where it lies, and whether its buttons are big enough to tap and hold their words
+QUICK = r"""(() => {
+  const bar = document.getElementById('quick');
+  if (bar.hidden) return null;
+  const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, own = box(bar);
+  const over = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+  const seats = [...document.querySelectorAll('#tbl .seat')].filter(e => e.offsetParent);
+  return { chips: [...bar.querySelectorAll('.chip')].map(chip => chip.querySelector('b').textContent + (chip.disabled ? ' (off)' : '')),
+           inside: own[0] >= -0.5 && own[1] >= -0.5 && own[2] <= innerWidth + 0.5 && own[3] <= innerHeight + 0.5,
+           onSeats: seats.filter(seat => over(own, box(seat))).map(seat => seat.id),
+           poor: [...bar.querySelectorAll('button')].filter(b => b.getBoundingClientRect().height < 40 || b.scrollWidth > b.clientWidth + 1).map(b => b.textContent),
+           restart: !bar.querySelector('[data-q="restart"]').disabled };
+})()"""
+# what the Menu has pressed for the seating, the board's shape and the play area
+MENU_LAYOUT = r"""(() => { const on = row => (document.querySelector('#' + row + ' [aria-pressed="true"]') || { dataset: {} }).dataset;
+  return [on('seatSeg').seat, on('shapeSeg').shape, document.getElementById('areaBox').hidden ? 'no choice' : on('areaSeg').area]; })()"""
+# one seat of the card table: its buttons, whether its lock is on, and whether its cards are turned over
+SEAT = r"""seat => { const own = document.getElementById('seat' + seat), lock = own.querySelector('.lk');
+  return { shows: own.querySelector('[data-hold]').textContent.trim(), lock: lock ? lock.getAttribute('aria-pressed') : 'none', open: own.classList.contains('all') }; }"""
 # the key at the bottom left of the pad: Close, or delete
 CORNER_KEY = """(() => { const key = document.querySelector('#cgPadK [data-k="x"], #cgPadK [data-k="b"]'); return key.dataset.k + ' ' + key.textContent.trim(); })()"""
 # what is shown over a seat must stay inside it, and its words must not lie over its number
@@ -127,6 +156,44 @@ PLAY_PANEL = r"""(() => {
 })()"""
 
 HELD = 1200                                # a little longer than HOLD_FOR in src/3-tables/limits.js
+
+
+def tool(pg, what):
+    """Taps one line of the ... list in the corner, the way a player does: 'menu', 'card', 'quick', 'race', 'full' or 'undo'.
+    Says whether it could: a list or a line that is missing must fail the check that looks for it, not stop the taps."""
+    if not pg.locator('#cgTools [data-cg="tools"]').count():
+        return False
+    pg.click('#cgTools [data-cg="tools"]')
+    line = pg.locator(f'#cgTools [data-cg="{what}"]')
+    if not line.count():
+        pg.click('#cgTools [data-cg="tools"]')                     # shut the list again
+        return False
+    line.click()
+    return True
+
+
+def open_quick(pg):
+    """Opens the quick set-up bar from the ... list, whatever the step before left open."""
+    pg.evaluate("document.querySelector('dialog[open]')?.close()")
+    pg.evaluate("document.querySelector('#quick:not([hidden]) [data-q=\"x\"]')?.click()")
+    return tool(pg, 'quick')
+
+
+def quick_tap(pg, what, **how):
+    """Taps one button of the quick set-up bar, if the bar is open and the button can be tapped."""
+    button = pg.locator(f'#quick:not([hidden]) [data-q="{what}"]:not(:disabled)')
+    if button.count():
+        button.click(**how)
+
+
+def tap_at(pg, selector):
+    """A tap at the middle of a button, whatever lies over it: the way a finger lands."""
+    box = pg.locator(selector).first.bounding_box()
+    pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+
+
+def open_menu(pg):
+    tool(pg, 'menu')
 
 
 def tap_shown(pg):
@@ -366,6 +433,38 @@ class Checks:
                         pg.context.close()
                 self.ok(f'the page opens for {n} players', not wrong, wrong)
                 self.ok(f'nothing is off the screen for {n} players', not off, off)
+        with self.part('the ... list is the same on every screen'):
+            wrong, seen = [], 0
+            ways = {'real cards side by side': (game(2, log=[{'s': 1}]), 'Race view'), 'real cards around the table': (game(2, rside=False, log=[{'s': 1}]), 'Race view'),
+                    'real cards with the play area inside the loop': (game(2, rin=True, log=[{'s': 1}]), 'Race view'), 'real cards, 3 players': (game(3, log=[{'s': 1}]), 'Race view'),
+                    'digital cards around the table': (self.counting(2), 'Undo'), 'digital cards side by side': ({**self.counting(2), 'cside': True}, 'Undo')}
+            for way, (saved, own_line) in ways.items():
+                for where, size in SIZES.items():
+                    pg = self.page(saved, size)
+                    shut = pg.evaluate(TOOLS)
+                    if shut['dots']:
+                        pg.click('#cgTools [data-cg="tools"]')
+                    got = pg.evaluate(TOOLS)
+                    seen += 1
+                    lines = got['list'] or []
+                    if not shut['dots'] or shut['overTitle'] or shut['old'] or lines[-3:] != ['Scorecard', 'Quick set-up', 'Menu'] or own_line not in lines or not got['listFits'] or pg.errors:
+                        wrong.append(f"{way}, {where}: the ... is there {shut['dots']}, over the title {shut['overTitle']}, old buttons {shut['old']}, the list {lines}, fits {got['listFits']}; errors {pg.errors}")
+                    pg.context.close()
+            # from the main screen each line does its work
+            pg = self.page(game(2, log=[{'s': 1}]))
+            opened = []
+            for line in ('menu', 'card'):
+                tool(pg, line)
+                opened.append(pg.evaluate("(() => { const d = document.querySelector('dialog[open]'); const id = d ? d.id : 'nothing'; d && d.close(); return id; })()"))
+            tool(pg, 'race')
+            race = not pg.evaluate("document.getElementById('race').hidden")
+            open_quick(pg)
+            quick = pg.evaluate(QUICK) is not None
+            self.ok(f'the ... in the corner opens the same list for real and for digital cards, and the header\'s own buttons are gone ({seen} screens)',
+                    not wrong, f'{len(wrong)} wrong: {wrong[:3]}')
+            self.ok('from the main screen the list opens the Menu, the scorecard, the race view and the quick set-up bar',
+                    opened == ['menu', 'win'] and race and quick and not pg.errors, f'opened {opened}, race view {race}, quick set-up {quick}; errors {pg.errors}')
+            pg.context.close()
         with self.part('with real cards around the table, the guide\'s panel is at the dealer\'s side and turned to the dealer'):
             wrong, boards, seen = [], {}, 0
             hand = lambda dealer: [{'s': 1}, {'p': 0, 'n': 3}] + [{'h': 1}] * dealer     # Ann deals first, then each player in turn
@@ -442,7 +541,7 @@ class Checks:
             pg = self.page()
             first = pg.evaluate(BOARD)
             seen = []
-            pg.click('#open')
+            open_menu(pg)
             for n in (3, 4, 2):
                 pg.click(f'#seg [data-c="{n}"]')
                 seen.append((n, pg.evaluate("document.querySelectorAll('#pls .pl').length"), pg.evaluate(BOARD)['tracks'], pg.evaluate("document.querySelectorAll('#names input').length"),
@@ -663,6 +762,108 @@ class Checks:
                     f'empty {empty!r} with {others} other close buttons, closes {closed}; typed {typed!r}; after a tap {after_tap}; after a hold {after_hold}; next tap {goes_on}; '
                     f'cards: {cards_empty!r}, {cards_one!r}, open after a hold {cards_hold}; errors {pg.errors}')
             pg.context.close()
+        with self.part('the quick set-up bar'):
+            words = {'table': 'Around', 'side': 'Side by side', 'loop': 'Loop', 'classic': 'Classic', 'hill': 'Hill', 'in': 'In the loop'}
+            taps = [{'s': 1}, {'p': 0, 'n': 3}]
+            ways = {'real cards side by side': (game(2, guide=False, log=taps), 'rside', 'rin', '#pl1 [data-n="2"]'),
+                    'real cards around the table': (game(2, guide=False, rside=False, log=taps), 'rside', 'rin', '#seat1 [data-n="2"]'),
+                    'digital cards around the table': (self.counting(2), 'cside', 'cin', '#seat1 [data-cg="pad:1"]'),
+                    'digital cards side by side': ({**self.counting(2), 'cside': True}, 'cside', 'cin', '#seat1 [data-cg="pad:1"]')}
+            kept = lambda pg: self.kept(pg)[1]
+            wrong, unlike, stays, closes, restarts = [], [], [], [], []
+            for way, (saved, seat_key, area_key, beside) in ways.items():
+                for where, size in SIZES.items():
+                    pg = self.page(saved, size)
+                    open_quick(pg)
+                    first = pg.evaluate(QUICK)
+                    at = f'{way}, {where}'
+                    if not first or not first['inside'] or first['onSeats'] or first['poor'] or len(first['chips']) != 3 or pg.errors:
+                        wrong.append(f'{at}: {first}; errors {pg.errors}')
+                        pg.context.close()
+                        continue
+                    # Seating: there and back. The bar stays open, and what is saved changes with the chip
+                    seatings = []
+                    for _ in range(2):
+                        quick_tap(pg, 'seat')
+                        now = pg.evaluate(QUICK)
+                        seatings.append((now and now['chips'][0], kept(pg).get(seat_key), bool(now) and now['inside'] and not now['onSeats']))
+                    there, back = seatings
+                    if {there[0], back[0]} != {'Around', 'Side by side'} or back[0] != first['chips'][0] or there[1] != (there[0] == 'Side by side') or back[1] != (back[0] == 'Side by side') or not (there[2] and back[2]):
+                        stays.append(f'{at}: Seating went {first["chips"][0]} -> {there} -> {back}')
+                    # Board: three taps go round the three shapes
+                    shapes = []
+                    for _ in range(3):
+                        quick_tap(pg, 'shape')
+                        now = pg.evaluate(QUICK)
+                        shapes.append((now and now['chips'][1], kept(pg)['shape']))
+                    if shapes != [('Classic', 'classic'), ('Hill', 'hill'), ('Loop', 'loop')]:
+                        stays.append(f'{at}: Board went {shapes}')
+                    # Play area: a choice only where both places work, and then it goes there and back
+                    state = pg.evaluate(QUICK)
+                    if not state:                                       # it must still be open after five taps on its chips
+                        stays.append(f'{at}: the bar closed by itself')
+                        pg.context.close()
+                        continue
+                    area = state['chips'][2]
+                    if not area.endswith('(off)'):
+                        quick_tap(pg, 'area')
+                        other, saved_area = (pg.evaluate(QUICK) or {'chips': ['', '', 'closed']})['chips'][2], kept(pg).get(area_key)
+                        if {area, other} != {'In the loop', 'Beside'} or saved_area != (other == 'In the loop'):
+                            stays.append(f'{at}: Play area went {area} -> {other}, saved {saved_area}')
+                        quick_tap(pg, 'area')
+                    chips = (pg.evaluate(QUICK) or {'chips': 'closed'})['chips']
+                    quick_tap(pg, 'all')                   # All settings: the Menu opens, and says the same
+                    menu, bar = pg.evaluate("document.getElementById('menu').open") and pg.evaluate(MENU_LAYOUT), pg.evaluate(QUICK)
+                    said = [words.get(menu[0]), words.get(menu[1]), 'no choice (off)' if menu[2] == 'no choice' else {'in': 'In the loop', 'side': 'Beside'}.get(menu[2])] if menu else None
+                    if said != chips or bar:
+                        unlike.append(f'{at}: the bar said {chips}, the Menu says {said}; the bar is still open {bool(bar)}')
+                    pg.context.close()
+                # a tap beside the bar closes it and does nothing else. The next tap counts again
+                pg = self.page(saved)
+                before = json.dumps(kept(pg), sort_keys=True)
+                open_quick(pg)
+                tap_at(pg, beside)
+                shut, same = pg.evaluate(QUICK) is None, json.dumps(kept(pg), sort_keys=True) == before and not pg.evaluate("!!document.querySelector('dialog[open]')")
+                pg.evaluate("document.querySelector('dialog[open]')?.close()")
+                pg.wait_for_timeout(350)
+                tap_at(pg, beside)
+                counts = json.dumps(kept(pg), sort_keys=True) != before or pg.evaluate("!!document.querySelector('dialog[open]')")
+                pg.evaluate("document.querySelector('dialog[open]')?.close()")
+                open_quick(pg)
+                quick_tap(pg, 'x')
+                by_cross = pg.evaluate(QUICK) is None
+                open_quick(pg)
+                pg.keyboard.press('Escape')
+                by_key = pg.evaluate(QUICK) is None
+                if not (shut and same and counts and by_cross and by_key):
+                    closes.append(f'{way}: a tap beside it closes it {shut} and changes nothing {same}, the next tap counts {counts}; the cross closes it {by_cross}, Esc {by_key}')
+                # Restart asks to be held, and the bar stays for the new game
+                open_quick(pg)
+                so_far = len(kept(pg)['log'])
+                quick_tap(pg, 'restart')
+                tapped, said = len(kept(pg)['log']), pg.evaluate("document.getElementById('live').textContent")
+                quick_tap(pg, 'restart', delay=HELD)
+                after = pg.evaluate(QUICK)
+                if not so_far or tapped != so_far or 'Hold' not in said or kept(pg)['log'] or not after or after['restart'] or pg.errors:
+                    restarts.append(f'{way}: after a tap {tapped} taps are kept ({said!r}), after a hold {len(kept(pg)["log"])}; the bar then {after}; errors {pg.errors}')
+                pg.context.close()
+            # three and four players: the bar keeps off the seats where the board is wide enough for it
+            crowded = []
+            for players in (3, 4):
+                for way, saved in (('real cards', game(players, guide=False, rside=False, log=taps)), ('digital cards', self.counting(players))):
+                    for where, size in SIZES.items():
+                        pg = self.page(saved, size)
+                        open_quick(pg)
+                        got = pg.evaluate(QUICK)
+                        narrow = pg.evaluate("document.getElementById('board').getBoundingClientRect().width") < 258   # the bar is never narrower than 250
+                        if not got or not got['inside'] or got['poor'] or (got['onSeats'] and not narrow) or pg.errors:
+                            crowded.append(f'{players} players, {way}, {where}: {got}; errors {pg.errors}')
+                        pg.context.close()
+            self.ok('the quick set-up bar opens from the ... list on the board, inside the screen and off every seat, with buttons big enough to tap', not wrong and not crowded, (wrong + crowded)[:3])
+            self.ok('a tap on a chip moves the seating, the board or the play area on to its next choice, and the bar stays open', not stays, stays[:3])
+            self.ok('the bar and the Menu say the same, and All settings opens the Menu', not unlike, unlike[:3])
+            self.ok('the bar closes at its cross, at Esc and at a tap anywhere else, and that tap does nothing more', not closes, closes[:3])
+            self.ok('Restart on the bar asks to be held, and then starts the game again', not restarts, restarts[:3])
         with self.part('with the guide on, a button that cannot score in this step says why and adds nothing'):
             pg = self.page(game(2, log=[{'s': 1}]))            # step 1, Deal: nobody can score yet
             pg.click('#pl0 [data-n="2"]')
@@ -750,7 +951,7 @@ class Checks:
         with self.part('starting over, clearing the wins and changing the players in the middle of a game each take two taps'):
             done = {'w': 0, 'n': 2, 's': 80, 'first': 0, 'log': [{'s': 1}, {'p': 0, 'n': 121}]}
             pg = self.page(game(2, games=[done], log=[{'s': 1}, {'s': 1}, {'s': 1}, {'s': 1}, {'p': 0, 'n': 4}]))
-            pg.click('#open')
+            open_menu(pg)
             once = []
             for button, word in (('#fresh', 'Tap to restart'), ('#wipe', 'Tap to clear'), ('#seg [data-c="3"]', '')):
                 pg.click(button)
@@ -896,7 +1097,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
         """Close the page in the middle of a hand and open it again: the same game, the same step, the same look."""
         with self.part('a reopened game carries on where it was'):
             pg = self.page()                                   # a first visit, so everything saved comes from taps
-            pg.click('#open')
+            open_menu(pg)
             pg.click('#seg [data-c="3"]')
             pg.fill('#n1', 'Zed')
             pg.click('#themes summary >> nth=0')            # Nature, where Campfire is
@@ -938,7 +1139,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
                 pg = self.page(old)
                 said, look, first = banner(pg), None, self.shown(pg, 2)
                 seen = []
-                pg.click('#open')
+                open_menu(pg)
                 look = pg.inner_text('#themeS')
                 for n in (3, 4, 2):
                     pg.click(f'#seg [data-c="{n}"]')
@@ -946,7 +1147,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
                         pg.click(f'#seg [data-c="{n}"]')       # in the middle of a game it asks first
                     seen.append((n, pg.evaluate("document.querySelectorAll('#pls .pl').length"), drawn(pg), pg.evaluate("document.querySelectorAll('#names input').length")))
                     pg.click('#menu .mtop [data-x]')
-                    pg.click('#open')                          # the Menu must open again
+                    open_menu(pg)                          # the Menu must open again
                 _, s = self.kept(pg)
                 self.ok(f'a game saved by {which} opens with its scores and its classic look, and can change its number of players',
                         seen == [(3, 3, 3, 3), (4, 2, 2, 4), (2, 2, 2, 2)] and first == ([7, 0] if old['log'] else [0, 0]) and look.startswith('Classic, on the classic board')
@@ -1027,7 +1228,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
         for where, size in SIZES.items():
             with self.part(f"the Menu's tabs on {where}"):
                 pg = self.page(game(2), size, touch=True)
-                pg.click('#open')
+                open_menu(pg)
                 seen, wide = [], []
                 for tab in ('play', 'theme', 'pegs', 'reading', 'players'):
                     pg.click(f'#mtabs [data-tab="{tab}"]')
@@ -1049,7 +1250,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
                 pg.context.close()
         with self.part('the choices under Pegs and Reading'):
             pg = self.page(game(2, theme='xmas', log=[{'s': 1}, {'p': 0, 'n': 7}]))
-            pg.click('#open')
+            open_menu(pg)
             peg = lambda: pg.evaluate("(()=>{const g=document.getElementById('g00').innerHTML;return g.includes('#f2c14e')?'theme':document.getElementById('g10').innerHTML.includes('<rect')?'shapes':'round'})()")
             kinds = []
             for kind in ('theme', 'shapes', 'round'):
@@ -1113,7 +1314,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
         measure = """(()=>{const b=document.getElementById('board');let worst=0,at=0;for(let n=-1;n<=120;n++){const d=Math.max(...b.geo(n));if(d>worst){worst=d;at=n}}return [worst,at]})()"""
         with self.part('every theme draws on every board'):
             pg = self.page(game(2))
-            pg.click('#open')
+            open_menu(pg)
             themes = pg.evaluate("[...document.querySelectorAll('#menu [data-theme]')].map(b=>[b.dataset.theme,b.textContent])")
             shapes = pg.evaluate("[...document.querySelectorAll('#shapeSeg [data-shape]')].map(b=>b.dataset.shape)")
             pg.context.close()
@@ -1121,7 +1322,7 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
             bad, far, count = [], [], 0
             for where in ('a phone held upright', 'a phone held sideways'):
                 pg = self.page(game(2), SIZES[where])
-                pg.click('#open')
+                open_menu(pg)
                 for n in (2, 3):
                     pg.click(f'#seg [data-c="{n}"]')
                     for theme, title in themes:
@@ -1227,7 +1428,7 @@ return Math.abs(Math.round(Math.acos(Math.min(1,(front[0]*to[0]+front[1]*to[1])/
             self.ok(f'on long and tall boards the scenery does not repeat itself: no piece more than twice, none beside its double, none over another ({seen} pieces)', not wrong and seen > 400, f'{len(wrong)} wrong: {wrong[:5]}')
         with self.part('the finish mark'):
             pg = self.page(game(2))
-            pg.click('#open')
+            open_menu(pg)
             marks = {}
             for theme, _ in themes[:-1]:
                 pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click()")
@@ -1506,6 +1707,63 @@ if(pad.querySelectorAll('.cd,.shc').length!==5)out.push('its five cards are not 
                             wrong.append(f"{size}, {n} players, {'side by side' if side else 'around the table'}, seat {seat}: {got} {pg.errors[:1]}")
                         pg.context.close()
             self.ok('the count pad stands on the side of the player who counts, in the middle when everyone sits side by side, with their cards, and "Check" in the middle of its key', not wrong, wrong[:4])
+        with self.part('the lock beside Hide'):
+            wrong = []
+            for side_by_side in (False, True):
+                g = self.counting(2)
+                hands = [list(hand) for hand in g['cg']['keep']]
+                pg = self.page({**g, 'cside': side_by_side, 'log': [{'s': 1}] * 4, 'cg': {**g['cg'], 'ph': 'play', 'hands': hands, 'turn': 1, 'rs': False}})   # Bob is to play
+                seat = lambda number: pg.evaluate(SEAT, number)
+                lock = lambda number: pg.locator(f'[data-cg="keep:{number}"]').count() and pg.click(f'[data-cg="keep:{number}"]')   # if it is there
+                show = lambda number, **how: pg.click(f'[data-hold="{number}"]', **how)
+                play = lambda number, name: pg.dblclick(f'[data-card="{number}:{card(name)}"]')
+                steps = {}
+                steps['at first'] = seat(1)
+                show(1)
+                steps['a tap on Show'] = seat(1)
+                show(1, delay=1150)
+                steps['Show held'] = seat(1)
+                lock(1)
+                steps['the lock tapped'] = seat(1)
+                show(1)
+                steps['Hide'] = seat(1)
+                show(1)
+                steps['one tap on Open'] = seat(1)
+                play(1, '7S')
+                steps['after a card'] = seat(1)
+                show(0)
+                steps['the other player, a tap'] = seat(0)
+                play(0, '8S')
+                steps['the turn comes back'] = seat(1)
+                show(1)
+                steps['one tap again'] = seat(1)
+                lock(1)
+                show(1)
+                steps['the lock off, Hide'] = seat(1)
+                show(1)
+                steps['the lock off, a tap'] = seat(1)
+                show(1, delay=1150)
+                lock(1)
+                open_quick(pg)
+                quick_tap(pg, 'restart', delay=HELD)       # a new game starts with nobody's lock on
+                quick_tap(pg, 'x')
+                if side_by_side:
+                    pg.click('[data-cg="choose"]')
+                pg.click('[data-cg="deal:0"]')
+                steps['a new game'] = [seat(0)['lock'], seat(1)['lock']]
+                due = {'at first': {'shows': 'Show', 'lock': 'none', 'open': False}, 'a tap on Show': {'shows': 'Show', 'lock': 'none', 'open': False},
+                       'Show held': {'shows': 'Hide', 'lock': 'false', 'open': True}, 'the lock tapped': {'shows': 'Hide', 'lock': 'true', 'open': True},
+                       'Hide': {'shows': 'Open', 'lock': 'true', 'open': False}, 'one tap on Open': {'shows': 'Hide', 'lock': 'true', 'open': True},
+                       'after a card': {'shows': 'Open', 'lock': 'true', 'open': False}, 'the other player, a tap': {'shows': 'Show', 'lock': 'none', 'open': False},
+                       'the turn comes back': {'shows': 'Open', 'lock': 'true', 'open': False}, 'one tap again': {'shows': 'Hide', 'lock': 'true', 'open': True},
+                       'the lock off, Hide': {'shows': 'Show', 'lock': 'none', 'open': False}, 'the lock off, a tap': {'shows': 'Show', 'lock': 'none', 'open': False},
+                       'a new game': ['none', 'none']}
+                off = {step: got for step, got in steps.items() if got != due[step]}
+                if off or pg.errors:
+                    wrong.append(f"{'side by side' if side_by_side else 'around the table'}: {off}; errors {pg.errors}")
+                pg.context.close()
+            self.ok('a lock stands beside Hide once the cards are open. With it on, that player\'s cards open on one tap for the rest of the game, and still turn down after each move',
+                    not wrong, wrong[:2])
         with self.part('the count buttons'):
             start = {**self.counting(2), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4}
             pg = self.page(start)
@@ -1883,7 +2141,7 @@ return [W[0]>=K[0]+K[2]&&W[2]<=80,N[1]+N[3]<=K[1]&&N[0]>=C[0]+C[2]-1&&l('cgPad')
                 go_next(pg, forward)
                 pg.click(key(0, 5))
                 if side_:
-                    pg.click('#raceB')                         # the ending goes back to the board by itself
+                    tool(pg, 'race')                         # the ending goes back to the board by itself
                 go_next(pg, forward)
                 button = pg.inner_text(forward)
                 crib = pg.inner_text('#stepP') if side_ else pg.inner_text('#cgMid')
@@ -1989,7 +2247,7 @@ return [W[0]>=K[0]+K[2]&&W[2]<=80,N[1]+N[3]<=K[1]&&N[0]>=C[0]+C[2]-1&&l('cgPad')
             self.ok('with scenery the cards in the middle lie on a pane, and "Solid panels" makes it solid', 0.4 < seen[0] < 0.95 and seen[1] == 1.0, f'how solid it is: {seen}')
         with self.part('a colour of your own while the scenery is on'):
             pg = self.page({**game(2), 'theme': 'harbor', 'scene': True})
-            pg.click('#open')
+            open_menu(pg)
             pg.click('[data-tab="theme"]')
             base_ = re.search(r"\n  harbor: \{.*?background: '(#\w+)'", open(os.path.join(ROOT, 'src/3-tables/themes.js')).read(), re.S)[1]
             tap(pg, '#mine')
@@ -2452,7 +2710,7 @@ for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i][1],b=t[j][
             pg.context.close()
         with self.part('turning digital cards on in the Menu picks "you count, app checks"'):
             pg = self.page(game(2, cself=False))
-            pg.click('#open')
+            open_menu(pg)
             pg.click('#modeSeg [data-mode="dig"]')
             _, s = self.kept(pg)
             pressed = pg.evaluate("document.querySelector('#cntSeg [data-cnt=self]').getAttribute('aria-pressed')")
@@ -2494,7 +2752,7 @@ for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const a=t[i][1],b=t[j][
             pg = self.page()
             pg.route('**/*?u=*', lambda route: route.abort() if served is None else route.fulfill(body=served, content_type='text/html; charset=utf-8'))
             pg.evaluate('window.notReloaded=true')
-            pg.click('#open')
+            open_menu(pg)
             pg.click('#upd')
             pg.wait_for_timeout(300)
             said[what] = pg.inner_text('#instP')

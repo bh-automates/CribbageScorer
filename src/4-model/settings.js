@@ -111,6 +111,16 @@ const playAreaInLoop = () => {
   return typeof chosen === 'boolean' ? chosen : playArea[0] === 'loop';
 };
 
+// The three choices of how the screen is laid out, as the Menu's buttons and the quick set-up bar name them.
+// What is chosen now: the seating ('table' or 'side'), the board's shape, and the play area ('in' the loop or at its 'side')
+const layoutChoice = id => {
+  if (id === 'seat') return sideBySide() ? 'side' : 'table';
+  if (id === 'shape') return boardShape();
+  return playAreaInLoop() ? 'in' : 'side';
+};
+// The play area has a choice only where both places work. The other two always have one
+const layoutHasChoice = id => id !== 'area' || layoutNow().playArea.length > 1;
+
 // the table is drawn, with a seat for each player
 const tableOn = () => cardsOn() || !sideBySide() || playAreaInLoop() || endingIsShown();
 

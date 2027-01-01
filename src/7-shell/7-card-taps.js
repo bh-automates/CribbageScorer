@@ -3,6 +3,7 @@
 const redrawTable = () => {
   if (cardsOn()) drawCardTable();
   else if (tableOn()) drawRealCardsTable();
+  else drawMainScreenTools(); // the main screen has only the ⋯ of the table
 };
 
 // ---- the Menu's buttons for how you play ----
@@ -20,10 +21,8 @@ $('menu').addEventListener('click', event => {
     box.checked = isOn;
     box.onchange({ target: box });
   };
-  if (area) {
-    S[S.cards ? 'cin' : 'rin'] = area === 'in'; // digital and real cards each remember their own
-    lookChanged();
-  } else if (face) {
+  if (area) chooseLayout('area', area);
+  else if (face) {
     S.cnight = face === 'night';
     lookChanged();
   } else if (cost) {
@@ -38,10 +37,7 @@ $('menu').addEventListener('click', event => {
   } else if (mode) flip('dc', mode === 'dig');
   else if (seat) {
     if (S.cards) flip('dcv', seat === 'side');
-    else {
-      S.rside = seat === 'side';
-      lookChanged();
-    }
+    else chooseLayout('seat', seat);
   } else flip('dcs', cnt === 'self');
   drawMenuChoices();
 });
@@ -63,6 +59,12 @@ const tableTaps = {
   race: () => $('raceB').click(),
   // the ⋯ menu, and the buttons after a game
   menu: () => openMenu(),
+  quick: () => openQuickBar(),
+  // the lock beside Hide: from now on this player's cards open on one tap
+  keep: seat => {
+    seatKeepsOpen[seat] = !seatKeepsOpen[seat];
+    drawCardTable();
+  },
   full: () => $('full').click(),
   undo: () => (cardsOn() ? undoCardMove() : takeBackLastTap()),
   starter: () => {
@@ -172,6 +174,10 @@ $('tbl').addEventListener('pointerdown', event => {
   const seat = +button.dataset.hold;
   if (seatShowsCards[seat]) {
     seatShowsCards[seat] = 0;
+    return drawCardTable();
+  }
+  if (seatKeepsOpen[seat]) {
+    seatShowsCards[seat] = 1; // the lock is on: one tap, no hold
     return drawCardTable();
   }
   const { pointerId } = event;

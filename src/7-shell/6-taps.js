@@ -10,6 +10,20 @@ const lookChanged = () => {
   if (tableOn()) redrawTable(); // the table sits around the new board, or inside it
   drawMenuChoices();
 };
+// The seating, the board's shape or the play area is changed, from the Menu or from the quick set-up bar. Digital and
+// real cards each remember their own seating and play area
+const chooseLayout = (id, choice) => {
+  if (id === 'seat') S[S.cards ? 'cside' : 'rside'] = choice === 'side';
+  else if (id === 'shape') S.shape = choice;
+  else S[S.cards ? 'cin' : 'rin'] = choice === 'in';
+  $('dcv').checked = !!S.cside; // the Menu's hidden switch for passing the phone says the same
+  lookChanged();
+};
+const restartGame = () => {
+  S.log = [];
+  $('menu').close();
+  gameChanged();
+};
 
 const chooseTheme = id => {
   S.theme = id;
@@ -93,10 +107,7 @@ const buttonTaps = {
     chooseTheme(chosen);
     $('themes').querySelector(`[data-theme="${chosen}"]`).closest('details').open = true;
   },
-  shape: button => {
-    S.shape = button.dataset.shape;
-    lookChanged();
-  },
+  shape: button => chooseLayout('shape', button.dataset.shape),
 
   // points and the pad. Around the table the pad opens at the seat of the player who asked for it
   more: button => {
@@ -306,10 +317,7 @@ $('dcs').onchange = event => {
   save();
   drawScreen();
 };
-$('dcv').onchange = event => {
-  S.cside = event.target.checked;
-  lookChanged();
-};
+$('dcv').onchange = event => chooseLayout('seat', event.target.checked ? 'side' : 'table');
 $('dcw').onchange = event => {
   S.mugwin = event.target.checked;
   save();
@@ -349,11 +357,7 @@ const needsTwoTaps = (id, action) => {
     drawScreen();
   };
 };
-needsTwoTaps('fresh', () => {
-  S.log = [];
-  $('menu').close();
-  gameChanged();
-});
+needsTwoTaps('fresh', restartGame);
 needsTwoTaps('wipe', () => {
   S.games = S.games.filter(game => (game.n || 2) !== S.n);
   save();

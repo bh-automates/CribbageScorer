@@ -8,6 +8,7 @@ let peekingUntil = {}; // 'seat:card' -> the time until which a tapped card show
 let lastCardTap = {}; // seat -> [when, which card]: a second tap on it soon after makes a double tap
 const waitingTap = {}; // seat -> the timer that waits to see if a tap becomes a double tap
 let seatShowsCards = {}; // seat -> 1 while its cards are turned over
+let seatKeepsOpen = {}; // seat -> true while its lock is on: one tap opens the cards. For this game, and not saved
 const seatShowsNumbers = {}; // seat -> 1 while Show is pressed
 
 // a fair shuffle: from the last card down, each swaps with one at or below it

@@ -61,10 +61,20 @@ const seatButtons = (seat, mustWait, short, view) => {
   }
   if (stage !== 'crib' && stage !== 'play' && stage !== 'cut') return own.join('');
   const showing = seatShowsCards[seat];
-  const label = showing
-    ? 'Hide my cards'
-    : 'Show my cards: press for small numbers, keep holding to turn them over';
-  return `<button class="o" data-hold="${seat}"${mustWait ? ' disabled' : ''} aria-label="${label}">${showing ? 'Hide' : 'Show'}</button>${own.join('')}`;
+  // With the lock on, this player's cards open on one tap, without the hold. They still turn down when the move is made
+  const kept = !!seatKeepsOpen[seat];
+  let words = 'Show';
+  let label = 'Show my cards: press for small numbers, keep holding to turn them over';
+  if (showing) words = label = 'Hide';
+  else if (kept) words = label = 'Open';
+  const waits = mustWait ? ' disabled' : '';
+  const showButton = `<button class="o${kept && !showing ? ' open1' : ''}" data-hold="${seat}"${waits} aria-label="${label === 'Show' ? label : label + ' my cards'}">${words}</button>`;
+  // the lock stands beside Hide once the cards are open, and stays there while it is on
+  const lock =
+    showing || kept
+      ? `<button class="o lk" data-cg="keep:${seat}" aria-pressed="${kept}"${waits} aria-label="Open my cards on one tap, for this game">${kept ? LOCK_ICONS.shut : LOCK_ICONS.open}</button>`
+      : '';
+  return (lock ? `<span class="hk">${showButton}${lock}</span>` : showButton) + own.join('');
 };
 
 // What this seat has just scored, beside its score: the points, and under them what they are for. It goes away by itself
@@ -292,18 +302,32 @@ const fullScreenChoice = () => {
     `${isFull ? FULL_SCREEN_ICONS.exit : FULL_SCREEN_ICONS.full}${isFull ? 'Leave full screen' : 'Full screen'}</button>`
   );
 };
+const raceViewChoice = () =>
+  `<button data-cg="race">${$('raceB').querySelector('svg').outerHTML}${$('race').hidden ? 'Race view' : 'Board view'}</button>`;
 let toolsOpen = false;
-// firstChoices: the buttons above Scorecard and Menu, which are always there
-const drawToolsMenu = firstChoices => {
+// The same list on every screen, for digital and for real cards. firstChoices: the buttons above Scorecard, Quick set-up
+// and Menu, which are always there. corner: where the ⋯ stands, [left, top]: the corner of the board on the card table
+const drawToolsMenu = (firstChoices, corner = [boardPlace[0] + 3, boardPlace[1] + 3]) => {
   const choices = [
     ...firstChoices,
     `<button data-cg="card">${SCORECARD_ICON}Scorecard</button>`,
+    `<button data-cg="quick">${QUICK_ICON}Quick set-up</button>`,
     `<button data-cg="menu">${$('open').querySelector('svg').outerHTML}Menu</button>`
   ];
   $('cgTools').innerHTML =
     `<button class="tg" data-cg="tools" aria-label="Game tools" aria-expanded="${toolsOpen}">${MORE_ICON}</button>` +
     (toolsOpen ? `<div class="tp">${choices.join('')}</div>` : '');
-  $('cgTools').style.cssText = `left:${boardPlace[0] + 3}px;top:${boardPlace[1] + 3}px`;
+  $('cgTools').style.cssText = `left:${corner[0]}px;top:${corner[1]}px`;
+};
+// On the main screen, with real cards side by side, the ⋯ stands at the start of the header. A phone held sideways has
+// no header: there it is on the corner of the board, as on the card table
+const drawMainScreenTools = () => {
+  const header = $('hd');
+  const box = (header.offsetParent ? header : $('board')).getBoundingClientRect();
+  const corner = header.offsetParent
+    ? [Math.round(box.left) + 10, Math.round(box.top + (box.height - 30) / 2) + 1]
+    : [Math.round(box.left) + 3, Math.round(box.top) + 3];
+  drawToolsMenu([fullScreenChoice(), raceViewChoice()], corner);
 };
 
 // ---- the whole table ----
@@ -382,7 +406,8 @@ const showCardTable = () => {
   const digital = cardsOn();
   document.body.classList.toggle('cards', isOn);
   document.body.classList.toggle('ncards', digital && !!S.cnight);
-  $('tbl').hidden = $('cgMid').hidden = $('cgTools').hidden = !isOn;
+  $('tbl').hidden = $('cgMid').hidden = !isOn;
+  $('cgTools').hidden = false; // the ⋯ is on every screen
   if (!isOn) $('cgPan').hidden = true;
   $('cgMid').classList.toggle('real', isOn && !digital);
   if (!isOn) {
@@ -398,6 +423,7 @@ const showCardTable = () => {
   // a table left from another number of players, or from a game that was started again, is cleared away
   if (S.cg && (S.cg.n !== S.n || !S.log.length)) {
     S.cg = null;
+    seatKeepsOpen = {}; // a new game starts with nobody's lock on
     cardUndoList = [];
     save();
   }
