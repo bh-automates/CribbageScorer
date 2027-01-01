@@ -101,6 +101,7 @@ const handTaps = {
 
 const tapOnTable = event => {
   if (event.target.closest('[data-real]')) return; // score buttons for real cards: 6-taps.js has those
+  if (event.target.closest('.hpts')) return clearHandPoints(); // the hand's points: a tap puts them away
   event.stopPropagation();
   if (event.target.closest('.sh strong') && S.log.length) return openScorecard(null, true); // a seat's score
   const card = event.target.closest('[data-card]');

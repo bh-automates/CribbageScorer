@@ -12,12 +12,9 @@ const drawFrame = () => {
   if (frameDrawnFor === settings) return;
   frameDrawnFor = settings;
 
-  // the quick buttons, and the pad's list with every number above them
+  // the quick buttons. The pad takes every score above them
   const quickPoints = S.n === 3 ? [1, 2, 3] : [1, 2, 3, 4, 5];
   const padStartsAt = quickPoints.length + 1;
-  $('grid').innerHTML = Array.from({ length: 30 - padStartsAt }, (_, index) => index + padStartsAt)
-    .map(points => `<button data-n="${points}">${points}</button>`)
-    .join('');
   $('pls').innerHTML = sideNumbers()
     .map(side => {
       const buttons = quickPoints.map(

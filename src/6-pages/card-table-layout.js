@@ -132,14 +132,20 @@ const seatLayout = () => {
   const trophyInLoop = ending && boardShape() === 'loop';
   if (!aroundTheTable() && !trophyInLoop && (!playAreaInLoop() || Math.min(middle[2], middle[3]) < 240)) {
     const [x, y, freeWidth, freeHeight] = middle;
+    // with the words on every player's news line the panel holds only Undo and Next, so it is slim and the board grows
+    const onlyButtons = realCards && wordsOnNews();
     if (freeWidth > freeHeight * 1.15) {
-      const panelWidth = Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
+      const panelWidth = onlyButtons
+        ? Math.round(Math.max(132, Math.min(190, freeWidth * 0.22)))
+        : Math.round(Math.max(206, Math.min(340, freeWidth * 0.36)));
       middle = [x, y, freeWidth - panelWidth, freeHeight];
       panelPlace = [x + freeWidth - panelWidth, y, panelWidth, freeHeight];
     } else {
-      const panelHeight = realCards
-        ? Math.round(Math.max(196, Math.min(250, freeHeight * 0.45)))
-        : Math.round(Math.max(150, Math.min(210, freeHeight * 0.36)));
+      const panelHeight = onlyButtons
+        ? 82
+        : realCards
+          ? Math.round(Math.max(196, Math.min(250, freeHeight * 0.45)))
+          : Math.round(Math.max(150, Math.min(210, freeHeight * 0.36)));
       middle = [x, y, freeWidth, freeHeight - panelHeight];
       panelPlace = [x, y + freeHeight - panelHeight, freeWidth, panelHeight];
     }
@@ -218,16 +224,23 @@ const fitPlayPanel = () => {
     narrowing = 1.12;
   }
   panel.hidden = !panelPlace;
+  // The mirrored words have one copy turned to each of the two players, so the whole block is turned with the first
+  // seat: lying on its side when the players sit at the two ends of a wide screen. Then its width lies along the height
+  const turn = realCards && content.querySelector('.rmir') ? seatRotation[0] : 0;
+  if (Math.abs(turn) === 90) [freeWidth, freeHeight] = [freeHeight, freeWidth];
+  const onlyButtons = realCards && !!content.querySelector('.rt.only');
   const stacked = freeHeight > freeWidth * 0.8; // tall: what is in the panel goes one under the other
   const realWidth = Math.min(widestReal, freeWidth);
   content.classList.toggle('dock', !!panelPlace);
   content.style.maxWidth = stacked ? Math.max(212, Math.round(freeWidth / narrowing)) + 'px' : 'none';
-  content.style.width = realCards ? Math.max(236, realWidth) + 'px' : '';
-  content.classList.toggle('nar', realCards && realWidth < 300);
+  // only Undo and Next: one over the other where the panel is tall, side by side where it is wide
+  if (onlyButtons) content.style.width = (stacked ? 150 : 270) + 'px';
+  else content.style.width = realCards ? Math.max(236, realWidth) + 'px' : '';
+  content.classList.toggle('nar', realCards && (onlyButtons ? stacked : realWidth < 300));
   content.classList.toggle('stack', stacked);
   content.style.left = centreX + 'px';
   content.style.top = centreY + 'px';
   content.style.transform = 'translate(-50%,-50%)'; // measured at its own size first
   const scale = Math.min(largestScale, freeWidth / content.offsetWidth, freeHeight / content.offsetHeight);
-  content.style.transform = `translate(-50%,-50%) scale(${scale.toFixed(3)})`;
+  content.style.transform = `translate(-50%,-50%) rotate(${turn}deg) scale(${scale.toFixed(3)})`;
 };

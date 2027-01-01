@@ -64,7 +64,7 @@ for(let i=0;i<=taps;i++){
   else if(!sheet&&cards.length&&go<.66){const e=one([...document.querySelectorAll('[data-hold]')].filter(shows));if(e){const ms=one([200,1500,3600]);
    e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));tick(ms);if(chance()<.8)dispatchEvent(new PointerEvent('pointerup'));done='hold Show for '+ms}}
   if(!done){let all=[...room.querySelectorAll('button')].filter(shows);if(!sheet)all=all.filter(e=>!e.closest('dialog'));
-   const main=all.filter(e=>e.matches('.seat .big,#cgMid button,#next,.keys button,.rkeys button,.dealme,#pick button,[data-k],[data-d],#cadd,[data-r],[data-u]'));
+   const main=all.filter(e=>e.matches('.seat .big,#cgMid button,#next,.keys button,.rkeys button,.dealme,#pick button,[data-k]'));
    const calm=all.filter(e=>!e.matches('#open,[data-cg=menu]'));
    const e=one(main.length&&chance()<.75?main:calm.length&&chance()<.9?calm:all);if(e){done='tap '+name(e);e.click()}else done='nothing to tap'}
   said.push(done);tick(one([60,400,400,1300,5000]));await settle()}

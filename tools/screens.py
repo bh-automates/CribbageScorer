@@ -57,6 +57,9 @@ OPENED = {
     'pacer-2': game(2, pacer=True, log=PLAY + [{'s': 1}, {'s': 1}, {'s': 1}, {'h': 1, 'z': 11}, {'s': 1}]),
     'table-2': game(2, rside=False, log=PLAY), 'table-3': game(3, rside=False, log=PLAY), 'table-4': game(4, rside=False, log=PLAY),
     'table-inside-the-loop-2': game(2, rside=False, rin=True, log=PLAY),
+    # real cards around the table with the guide off: who leads must read from every seat
+    'table-2-no-guide': game(2, rside=False, guide=False, log=PLAY), 'table-2-no-guide-classic': game(2, rside=False, guide=False, shape='classic', log=PLAY),
+    'table-3-no-guide': game(3, rside=False, guide=False, log=PLAY), 'table-4-no-guide': game(4, rside=False, guide=False, log=PLAY),
     'cards-who-deals-2': game(2, cards=True), 'cards-who-deals-4': game(4, cards=True),
 }
 
@@ -70,10 +73,12 @@ TAPPED = {
     'menu-everything-open': ('late-game-2', ['#open', "js:document.querySelectorAll('#menu details').forEach(d=>d.open=true)", '[data-pal="own"]']),
     'menu-new-game-warning': ('play-2', ['#open', '#seg [data-c="3"]', '#fresh']),
     'rules': ('play-2', ['#rulesB']),
-    'pad-10-key': ('play-2', ['#pl0 [data-more]', '#keys10 [data-d="1"]', '#keys10 [data-d="2"]']),
-    'pad-all': ('play-3', ['#pl0 [data-more]', '#faces [data-f="all"]']),
-    'pad-cards': ('play-2', ['#pl1 [data-more]', '#faces [data-f="cards"]', '#ranks [data-r="5"]', '#suits [data-u="1"]', '#ranks [data-r="11"]', '#suits [data-u="0"]',
-                             '#ranks [data-r="5"]', '#suits [data-u="2"]', '#ranks [data-r="5"]', '#suits [data-u="3"]', '#ranks [data-r="5"]', '#suits [data-u="0"]']),
+    'pad-typed': ('play-2', ['#pl0 [data-more]', '#cgPad [data-k="1"]', '#cgPad [data-k="2"]']),
+    'pad-adding-up': ('play-3', ['#pl0 [data-more]', '#cgPad [data-k="fifteen"]', '#cgPad [data-k="run"]']),
+    'pad-cards': ('play-2', ['#pl1 [data-more]', '#cgPad [data-k="cards"]'] + [f'#cgPad [data-k="{key}"]' for key in 'r:5 u:1 r:11 u:0 r:5 u:2 r:5 u:3 r:5 u:0'.split()]),
+    'pad-turned-to-the-far-seat': (game(2, rside=False, guide=False, log=PLAY), ['#seat1 [data-more]', '#cgPad [data-k="cards"]']),
+    'hand-points-around-the-table': (game(2, rside=False, guide=False, log=PLAY), ['[data-cg="rnext"]']),
+    'hand-points-side-by-side': (game(3, guide=False, log=PLAY), ['#next']),
     'undo-asked': ('play-2', ['#undo']),
     'locked-button': ('who-deals-2', ['#pick [data-deal="0"]', '#pl0 [data-n="2"]']),
     'race-view': ('late-game-2', ['#raceB']),

@@ -7,7 +7,7 @@ A cribbage board and scorekeeper to use with a real deck of cards, for 2, 3 or 4
 ## What it does
 
 - A 121-hole board with two leapfrogging pegs per player, skunk lines and a marker showing whose crib it is.
-- Quick buttons for small scores, and a 4+ pad for the rest: a 10-key, a list of every number, or a hand counter (tap the cards and the starter, and it adds up the points and shows why).
+- Quick buttons for small scores, and a pad for the rest (6+, or 4+ with three players). Type the number or add it up with 15, Pair, Run, Flush and Jack. "Enter your cards" on it is the hand counter: tap the cards and the starter, and it adds up the points and shows why. Around the table the pad opens turned to the player who asked for it.
 - No deck at hand? The app can deal digital cards on the same device, and checks each count after you make it.
 - 28 themes, each with its own scenery, board color and pegs.
 - Muggins is a choice in the Menu, and so is whether muggins can win the game.

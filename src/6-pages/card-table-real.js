@@ -1,5 +1,8 @@
 // Real cards around the table: the same seats, with score buttons where the cards would be.
 // The guide's words, Undo and Next are copied from the main screen's own, which drawScreen has just filled in.
+//
+// With the guide off, the panel would face one player and be upside down for the others. LAYOUTS (3-tables) says how the
+// few words left reach every seat: mirrored inside the loop for two players, or on every player's news line.
 
 const drawRealCardsTable = () => {
   const now = gameNow();
@@ -14,6 +17,14 @@ const drawRealCardsTable = () => {
   const quickPoints = three ? [1, 2, 3] : [1, 2, 3, 4, 5];
   const teamsAround = S.n === 4 && !sideBySide(); // four seats, each scoring for its team
   const teamsInRow = S.n === 4 && sideBySide(); // two seats, one per team
+  // with the guide off: who leads, then whose crib it is and who plays first. Before a dealer is picked: the question
+  const leadWords = safeText($('stepT').textContent);
+  const cribWords = `${safeText(possessiveName(now.dealer))} crib · ${safeText(playerName((now.dealer + 1) % S.n))} plays first`;
+  const onNews = !guideOn() && !isDone && wordsOnNews();
+  const mirrored = !guideOn() && !isDone && wordsMirrored();
+  // a news line has room for a short sentence
+  const secondLine = pickingDealer ? 'Cut a card each. Lowest deals, ace is low.' : cribWords;
+  const newsLine = onNews ? `<div class="nws"><span>${leadWords}</span><span>${secondLine}</span></div>` : '';
   const onlyOneMayScore =
     !isDone &&
     !pickingDealer &&
@@ -55,7 +66,7 @@ const drawRealCardsTable = () => {
         `<small>${pickingDealer ? '' : safeText(toGo)}</small><strong id="ss${seat}">${now.score[side]}</strong></div>`;
       const buttons = pickingDealer ? dealerButtons(seat) : scoreButtons(side);
       return (
-        `<div class="${classes}" id="seat${seat}" style="${css}">${header}<div class="sb">` +
+        `<div class="${classes}" id="seat${seat}" style="${css}">${newsLine}${header}<div class="sb">` +
         `<div class="rkeys${pickingDealer ? ' pk' : ''}" style="--q:${quickPoints.length + 1}">${buttons}</div></div></div>`
       );
     })
@@ -87,7 +98,11 @@ const drawRealCardsTable = () => {
       ($('then').hidden ? '' : `<p class="rthen">${words('then')}</p>`);
   }
   $('cgMid').classList.remove('faces');
-  $('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
+  const forEachPlayer = `<div class="rmir"><h3>${leadWords}</h3><p>${pickingDealer ? words('stepP') : cribWords}</p></div>`;
+  if (mirrored) $('cgMid').innerHTML = `<div class="rt">${forEachPlayer}${buttons}${forEachPlayer}</div>`;
+  else if (onNews)
+    $('cgMid').innerHTML = `<div class="rt only">${pickingDealer ? `<h3>${leadWords}</h3>` : buttons}</div>`;
+  else $('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
 
   const raceButton = `<button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button>`;
   drawToolsMenu([fullScreenChoice(), raceButton]);

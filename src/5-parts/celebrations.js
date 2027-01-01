@@ -109,6 +109,41 @@ const shakeBoard = points => {
   drawing.classList.add(strength);
   setTimeout(() => drawing.classList.remove(strength), 700);
 };
+// ---- the hand's points ----
+// When a hand is over, every player sees what their side made in it, large, over their own seat or panel and turned to
+// them. It goes by itself after HAND_POINTS_SHOWN, and sooner at a tap. points: what each side made, by side
+let handPointsTimer = 0;
+const clearHandPoints = () => {
+  clearTimeout(handPointsTimer);
+  document.querySelectorAll('.hpts').forEach(shown => shown.remove());
+};
+const showHandPoints = points => {
+  clearHandPoints();
+  const now = gameNow();
+  // a seat of the table is a player's, and scores for that player's side. A panel of the main screen is a side's
+  const seats = [...document.querySelectorAll('#tbl .seat')].filter(seat => seat.offsetParent);
+  const places = seats.length
+    ? seats.map(seat => [seat, cardsOn() || !sideBySide() ? sideOf(+seat.id.slice(4)) : +seat.id.slice(4)])
+    : sideNumbers().map(side => [$('pl' + side), side]);
+  places.forEach(([place, side]) => {
+    if (!place || points[side] === undefined) return;
+    const size = Math.round(Math.max(34, Math.min(74, place.clientHeight * 0.5)));
+    place.insertAdjacentHTML(
+      'beforeend',
+      `<div class="hpts${effectsOff() ? ' still' : ''}" aria-hidden="true"><b style="font-size:${size}px">+${points[side]}</b>` +
+        `<span>this hand<small>now ${now.score[side]}</small></span></div>`
+    );
+  });
+  handPointsTimer = setTimeout(clearHandPoints, HAND_POINTS_SHOWN);
+  $('live').textContent =
+    'This hand: ' +
+    sideNumbers()
+      .map(side => `${sideName(side)} ${points[side]}`)
+      .join(', '); // for a screen reader
+};
+// what each side made in the hand that is being played now, from the list of taps
+const pointsThisHand = () => gameStory(S.log, S.n, S.first).rows.pop().pts;
+
 // a few words in the middle of the board, in the side's colour, for a little over a second
 let flashTimer = 0;
 const flashWords = (side, text) => {

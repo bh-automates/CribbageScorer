@@ -6,37 +6,13 @@ dialog::backdrop{background:#000a}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .plain{background:none;border:2px solid var(--line);padding:0 16px}
 .solid{background:var(--go);color:#fff;padding:0 16px}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .mtop{display:flex;align-items:center;gap:8px}.mtop h2{flex:1;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtop .plain{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;flex:none}.mtop .sq{width:44px;padding:0}
-.seg.faces{flex:none;border-color:currentColor;padding:2px}.faces button,#kind button{min-height:38px;padding:0 8px;font-size:16px;color:var(--t)}#more .seg button[aria-pressed=true]{background:#12161c;color:#fff}
-#cards{display:grid;gap:9px}#cl,#cr{display:grid;gap:9px;align-content:start}
-#slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-#slots button{background:#0003;color:inherit;height:60px;padding:0;border:2px dashed #fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.1;border-radius:9px}
-#slots .full{background:#f7f5ef;border:2px solid #0000;color:#12161c;font-size:23px}#slots .red{color:#c0241b}#slots .cur{outline:3px solid #fff;outline-offset:1px}#slots .st:not(.full){border-style:solid}
-#more svg.pip{width:20px;height:20px;fill:currentColor}
-#ranks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}#suits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#ranks button,#suits button{background:var(--key);color:var(--kink);min-height:44px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #0004}#suits .red{color:#c0241b}#suits .on{box-shadow:inset 0 0 0 3px #12161c}
-#ranks button:active,#suits button:active{transform:translateY(2px)}
-#kind{grid-template-columns:1fr 1fr;border-color:currentColor;padding:2px}
-#why{min-height:62px;max-height:92px;overflow:auto;background:#0003;border-radius:10px;padding:7px 10px;font-size:15px;line-height:1.3;display:flex;flex-wrap:wrap;gap:4px 12px;align-content:flex-start}#why b{font-variant-numeric:tabular-nums}
-#cadd{background:#13763b;box-shadow:inset 0 0 0 2px #fff;font-size:19px;min-height:48px}
-#tenkey{display:grid;gap:10px}
-#typed{display:flex;align-items:baseline;gap:12px;min-height:56px;background:#0003;border-radius:12px;padding:4px 16px}
-#typed b{font-size:44px;line-height:1.1;min-width:1.1em;font-variant-numeric:tabular-nums}#typed span{font-size:18px;font-weight:600}
-#keys10{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#keys10 button{min-height:52px;font-size:24px;padding:0;background:var(--key);color:var(--kink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #0004}
-#keys10 button:active{transform:translateY(2px);box-shadow:none}#keys10 svg{width:26px;height:26px}
-#keys10 [data-d="back"]{background:#12161c;color:#fff}#keys10 [data-d="ok"]{background:#13763b;color:#fff;box-shadow:inset 0 0 0 2px #fff}
-#more :is(#keys10,.grid) button:disabled{opacity:.4}
 @media (min-aspect-ratio:5/4) and (max-height:520px){
- #more{width:min(660px,97%);max-height:98%;margin:auto;border-radius:16px}#more .in{padding:10px 12px 12px;gap:8px}.mtop h2{font-size:21px}
- .grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
- #cards{grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:12px}#slots{gap:5px}#slots button:not(.full){font-size:12px}#ranks,#suits{gap:5px}#cl,#cr{gap:6px}#slots button{height:50px}#slots .full{font-size:19px}#why{min-height:72px;max-height:84px;font-size:14px}#cadd{min-height:44px}#ranks button,#suits button{min-height:42px}#kind button{min-height:36px}
- #tenkey{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}#typed{flex-direction:column;justify-content:center;align-items:center;gap:2px}#typed b{font-size:60px;text-align:center}
- #keys10{gap:6px}#keys10 button{min-height:42px}
+ .mtop h2{font-size:21px}
+ 
+ 
 }
-#more{background:var(--c);color:var(--t)}#more .plain{border-color:currentColor}
 .c0{--c:var(--w0);--t:var(--t0)}.c1{--c:var(--w1);--t:var(--t1)}.c2{--c:var(--w2);--t:var(--t2)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{background:none;border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg.two2{grid-template-columns:1fr 1fr}.seg.two2 button{min-height:46px;line-height:1.15;padding:4px 6px}.seg button:disabled{opacity:.4}#realBox[hidden],#digBox[hidden]{display:none}#digBox{border-left:3px solid var(--line);padding-left:10px;margin:6px 0}
@@ -84,7 +60,6 @@ td:last-child,th:last-child{padding-right:0}
 #party i{position:absolute;top:-24px;width:9px;height:15px;border-radius:2px;animation:fall var(--s) var(--d) cubic-bezier(.3,.2,.7,1) both}
 @keyframes fall{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-
 /* the Menu: tabs along the top, one page for each, side by side so that a swipe turns them */
 #menu{overflow:hidden;height:min(92%,720px)}#menu[open]{display:flex;flex-direction:column}
 .mtop{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px;padding:12px 14px 8px;flex:none}.mtabs{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}

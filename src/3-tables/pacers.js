@@ -36,6 +36,12 @@ const PACERS = {
     picture:
       '<path d="M-30-4C-46-30-30-46-22-40-16-50 0-46 0-28 0-46 16-50 22-40 30-46 46-30 30-4Z" fill="#7a3fc0"/><path d="M0-28C-6-40-16-44-22-40M0-28C6-40 16-44 22-40" stroke="#f5c542" stroke-width="3" fill="none"/><circle cx="-36" cy="-4" r="5.5" fill="#f5c542"/><circle cx="36" cy="-4" r="5.5" fill="#f5c542"/><circle cy="-46" r="5.5" fill="#f5c542"/><circle cy="12" r="24" fill="#f3f4f6"/><circle cx="-8" cy="8" r="3.2" fill="#111"/><circle cx="8" cy="8" r="3.2" fill="#111"/><path d="M-8 2v-9M8 2v-9" stroke="#111" stroke-width="2"/><path d="M-12 18q12 12 24 0" stroke="#d22c22" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-17" cy="16" r="3.5" fill="#f08aa8" opacity=".7"/><circle cx="17" cy="16" r="3.5" fill="#f08aa8" opacity=".7"/>'
   },
+  shark: {
+    name: 'shark',
+    background: '#0b6fa0',
+    picture:
+      '<path d="M-34 44C-38 6-22-38 0-52C22-38 38 6 34 44Z" fill="#7f9bb0"/><path d="M-27 44C-28 28-16 20 0 20C16 20 28 28 27 44Z" fill="#eef4f8"/><path d="M-24 6C-24-19 24-19 24 6C24 36-24 36-24 6Z" fill="#7a1424"/><ellipse cx="0" cy="13" rx="12" ry="9" fill="#4a0a15"/><path d="M-23 0L-18 10-14-4-9 9-5-8 0 9 5-8 9 9 14-4 18 10 23 0C20-15-20-15-23 0Z" fill="#fff"/><path d="M-20 20L-15 11-11 22-6 12-2 23 2 12 6 23 11 12 15 22 20 20C14 33-14 33-20 20Z" fill="#fff"/><circle cx="-17" cy="-23" r="3.8" fill="#10202c"/><circle cx="17" cy="-23" r="3.8" fill="#10202c"/><circle cx="-18" cy="-24" r="1.2" fill="#fff"/><circle cx="16" cy="-24" r="1.2" fill="#fff"/><path d="M-6-39l3 3M6-39l-3 3" stroke="#4f6a7e" stroke-width="2.2" stroke-linecap="round"/><path d="M-57 38q9.5-9 19 0t19 0 19 0 19 0 19 0 19 0A68.5 68.5 0 0 1-57 38Z" fill="#bfe9f7"/><path d="M-57 38q9.5-9 19 0t19 0 19 0 19 0 19 0 19 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="-42" cy="12" r="3" fill="#fff"/><circle cx="44" cy="6" r="3" fill="#fff"/><circle cx="-49" cy="24" r="2.2" fill="#fff"/><circle cx="50" cy="22" r="2.2" fill="#fff"/>'
+  },
   tortoise: {
     name: 'tortoise',
     background: '#24504a',
