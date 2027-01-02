@@ -1669,7 +1669,7 @@ return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),ca
             for _ in range(2):
                 pg.click('[data-cg="tools"]')
                 tap(pg, '[data-cg="undo"]')
-            self.ok('Undo takes back the check and its points together', ss(pg, 2) == [20, 10] and words(pg, 0) == 'Bob says 7' and pg.locator('#seat0 [data-cg^="agree"]').count() == 1, f'scores {ss(pg, 2)}, {words(pg, 0)!r}')
+            self.ok('Undo takes back the check and its points together', ss(pg, 2) == [20, 10] and waits(words(pg, 0), 'Bob says 7') and pg.locator('#seat0 [data-cg^="agree"]').count() == 1, f'scores {ss(pg, 2)}, {words(pg, 0)!r}')
             pg.context.close()
         with self.part('a crib is counted, and one tap deals the next hand'):
             g = self.counting(2)

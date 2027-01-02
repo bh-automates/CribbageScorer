@@ -284,7 +284,7 @@ const middleCards = ({ table, count, countIsShown, isOver }) => {
   } else if (table.chk)
     words =
       `${safeText(seatName(whoCounts()))} says <b>${table.chk.x}</b>` +
-      (muggingLeft() ? `<span class="tick">${muggingLeft()}</span>` : ''); // the clock, in the middle too
+      (muggingLeft() ? `<span class="tick pale">${muggingLeft()}</span>` : ''); // the clock, in the middle too
   return pane(words, sharedHand(count.cs), mark);
 };
 

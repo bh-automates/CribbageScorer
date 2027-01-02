@@ -342,6 +342,8 @@ body.easyread #cgMid:not(.faces){background:color-mix(in srgb,var(--bg) 95%,tran
 .seat.hbar .sa button.big.clock,.seat.col .sa button.big.clock{padding-top:12px;line-height:1}.seat.col .sa button.big.clock{padding-top:9px}
 .seat.hbar .clock .tick,.seat.col .clock .tick{position:absolute;top:1px;left:50%;transform:translateX(-50%);box-sizing:border-box;min-width:20px;height:12px;margin:0;padding:0 4px;border-radius:99px;font-size:10.5px;line-height:12px;letter-spacing:0}
 @media (prefers-reduced-motion:reduce){.clock::before{transition:none!important}}
+/* in the middle the seconds stand on a dark line: there they are pale, so they do not read as a second number of the count */
+.tick.pale{margin-left:8px;background:#fff;color:#12161c}
 /* the points of a card played, laid over the seat */
 .ppts{position:absolute;inset:auto;z-index:5;pointer-events:none;cursor:default;animation:ppts 1.3s both}.ppts.still{animation:none}
 @keyframes ppts{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
@@ -6093,7 +6095,7 @@ words = `${mark === 'ok' ? '✓ ' : mark === 'no' ? '✕ ' : ''}Total <b>${count
 } else if (table.chk)
 words =
 `${safeText(seatName(whoCounts()))} says <b>${table.chk.x}</b>` +
-(muggingLeft() ? `<span class="tick">${muggingLeft()}</span>` : ''); // the clock, in the middle too
+(muggingLeft() ? `<span class="tick pale">${muggingLeft()}</span>` : ''); // the clock, in the middle too
 return pane(words, sharedHand(count.cs), mark);
 };
 const drawMiddle = view => {

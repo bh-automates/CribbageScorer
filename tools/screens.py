@@ -334,8 +334,17 @@ def compare_pictures(a, b):
 
 
 def compare(a, b):
-    # the version shown in the Menu changes with every release, so it is left out of the comparison
-    load = lambda path: {k: re.sub(r'Version \d{4}-\d\d-\d\d \w+', 'Version', v) for k, v in json.load(open(path)).items()}
+    # the version shown in the Menu changes with every release, so it is left out of the comparison. So is what depends on
+    # how many seconds a recipe took: the seconds left on the clock of a count that was said, and the points of a card
+    # played, which lie large over a seat for a moment. The checks look at both with a clock of their own
+    passing = ((r'Version \d{4}-\d\d-\d\d \w+', 'Version'), (r'(class=\\*"tick\\*">)\d+', r'\1N'), (r'--left: [\d.]+', '--left: N'),
+               (r'<div class=\\*"hpts ppts.*?</span></div>', ''))
+
+    def load(path):
+        screens = json.load(open(path))
+        for find, put in passing:
+            screens = {name: re.sub(find, put, text) for name, text in screens.items()}
+        return screens
     A, B = load(a), load(b)
     changed = sorted(k for k in set(A) | set(B) if A.get(k) != B.get(k))
     if changed:

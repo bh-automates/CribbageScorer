@@ -453,7 +453,7 @@ BREAKS = [
     ('cards', 'the Agree button shows no clock',
      "const left = muggingLeft();\nconst agree = left", "const left = 0;\nconst agree = left", 'a count that is said is checked by the app after 10 seconds'),
     ('cards', 'the middle shows no clock',
-     "(muggingLeft() ? `<span class=\"tick\">${muggingLeft()}</span>` : ''); // the clock, in the middle too", "''; // the clock, in the middle too", 'a count that is said is checked by the app after 10 seconds'),
+     "(muggingLeft() ? `<span class=\"tick pale\">${muggingLeft()}</span>` : ''); // the clock, in the middle too", "''; // the clock, in the middle too", 'a count that is said is checked by the app after 10 seconds'),
     ('cards', 'counting a hand also shows its points large over the seat',
      "if (kind === 'play' || why === 'Jack') {", "if (true) {", 'a count that is said is checked by the app after 10 seconds'),
     ('cards', 'the first Agree does not shorten the clock',
