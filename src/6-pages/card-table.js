@@ -65,10 +65,15 @@ const seatButtons = (seat, mustWait, short, view) => {
   const kept = !!seatKeepsOpen[seat];
   let words = 'Show';
   let label = 'Show my cards: press for small numbers, keep holding to turn them over';
-  if (showing) words = label = 'Hide';
-  else if (kept) words = label = 'Open';
+  if (showing) {
+    words = 'Hide';
+    label = 'Hide my cards';
+  } else if (kept) {
+    words = 'Open';
+    label = 'Open my cards';
+  }
   const waits = mustWait ? ' disabled' : '';
-  const showButton = `<button class="o${kept && !showing ? ' open1' : ''}" data-hold="${seat}"${waits} aria-label="${label === 'Show' ? label : label + ' my cards'}">${words}</button>`;
+  const showButton = `<button class="o${kept && !showing ? ' open1' : ''}" data-hold="${seat}"${waits} aria-label="${label}">${words}</button>`;
   // the lock stands beside Hide once the cards are open, and stays there while it is on
   const lock =
     showing || kept
