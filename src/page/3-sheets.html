@@ -4,61 +4,85 @@
 <div class="mtop"><h2 id="menuT">Menu</h2><div class="mtabs" role="tablist" id="mtabs"><button role="tab" data-tab="players" aria-controls="page-players"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3.5 3.5 0 0 1 0 6M18 14c2.5.6 4 2.5 4 6"/></svg>Players</button><button role="tab" data-tab="play" aria-controls="page-play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9v13H4zM13 8l6 1.5-3 11-3-1"/></svg>Play</button><button role="tab" data-tab="theme" aria-controls="page-theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 9 8l4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg>Theme</button><button role="tab" data-tab="pegs" aria-controls="page-pegs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M14 14h7v7h-7zM5 21l3-6 3 6z"/></svg>Pegs</button><button role="tab" data-tab="reading" aria-controls="page-reading"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reading</button></div><button class="plain" data-x>Done</button></div>
 <div class="mpages" id="mpages">
 <section class="mpage" id="page-players" role="tabpanel" aria-label="Players">
+<details class="gc" data-card="players" open><summary><i data-i="players"></i><b>Players<small></small></b></summary><div class="body">
 <div class="seg" id="seg"><button data-c="2">2 players</button><button data-c="3">3 players</button><button data-c="4">4 players</button></div>
 <p class="note" id="segN" aria-live="polite"></p>
 <div class="names" id="names"></div>
-<p class="lab"><b>Seating</b></p><div class="seg two2" id="seatSeg"><button data-seat="table">Around the table</button><button data-seat="side">Side by side</button></div>
-<div id="wayBox"><p class="lab"><b>Play goes to the</b></p><div class="seg two2" id="waySeg"><button data-way="left">Left</button><button data-way="right">Right</button></div></div>
+</div></details>
+<details class="gc" data-card="seating"><summary><i data-i="seat"></i><b>Seating<small></small></b></summary><div class="body">
+<div class="seg tiles two2" id="seatSeg"><button data-seat="table" data-w="seat:table"><i data-i="seatTable"></i><span class="tn">Around the table</span></button><button data-seat="side" data-w="seat:side"><i data-i="seatSide"></i><span class="tn">Side by side</span></button></div>
+<div id="wayBox" class="kids"><p class="cap">Around the table with 3 or 4: play goes to the</p><div class="seg tiles two2" id="waySeg"><button data-way="left" data-w="way:left" data-n="play goes left"><i data-i="wayLeft"></i><span class="tn">Left</span></button><button data-way="right" data-w="way:right" data-n="play goes right"><i data-i="wayRight"></i><span class="tn">Right</span></button></div></div>
 <svg id="seatPic" viewBox="0 0 200 100" aria-hidden="true"></svg>
-<p class="lab"><b>This game</b></p><div class="two"><button class="plain" id="cardB">Scorecard</button><button class="plain" id="howto">How to play</button></div>
+<div class="why" hidden></div>
+</div></details>
+<details class="gc" data-card="game"><summary><i data-i="game"></i><b>This game<small></small></b></summary><div class="body">
+<div class="two"><button class="plain" id="cardB">Scorecard</button><button class="plain" id="howto">How to play</button></div>
 <div class="two one"><button class="plain" id="fresh"></button></div>
-<p class="lab"><b>Games won</b> <span id="gamesS"></span></p><details><summary>Every finished game</summary><div id="games"></div></details>
+</div></details>
+<details class="gc" data-card="won"><summary><i data-i="won"></i><b>Games won<small id="gamesS"></small></b></summary><div class="body">
+<details><summary>Every finished game</summary><div id="games"></div></details>
 <div class="two one"><button class="plain" id="wipe"></button></div>
+</div></details>
+<details class="gc" data-card="app" id="appCard"><summary><i data-i="app"></i><b>This app<small></small></b></summary><div class="body">
 <button class="plain" id="inst" hidden>Install as an app</button><button class="plain" id="upd" hidden>Check for update</button><p id="instP" hidden></p><p id="ver" hidden></p>
+</div></details>
 </section>
 <section class="mpage" id="page-play" role="tabpanel" aria-label="Play">
-<p class="lab"><b>How you play</b></p>
-<div class="seg two2" id="modeSeg"><button data-mode="real">Real cards, app keeps score</button><button data-mode="dig">Digital cards, app deals</button></div>
-<p class="note" id="modeN"></p>
-<div id="realBox"><label class="chk" for="gd"><input type="checkbox" id="gd">Guide us through each hand</label></div>
-<div id="digBox">
-<p class="lab"><b>Counting hands</b></p><div class="seg two2" id="cntSeg"><button data-cnt="self">You count, app checks</button><button data-cnt="app">App counts for you</button></div>
-<label class="chk" for="dcm" id="dcmL"><input type="checkbox" id="dcm">Muggins: others can take points you miss</label>
-<div id="costBox"><p class="lab"><b>A wrong muggins call costs</b></p><div class="seg" id="costSeg"></div><p class="note" id="costN"></p><label class="chk" for="dcw"><input type="checkbox" id="dcw">Muggins can win the game</label><p class="note" id="winN"></p></div>
+<details class="gc" data-card="how" open><summary><i data-i="how"></i><b>How you play<small></small></b></summary><div class="body">
+<div class="seg tiles two2" id="modeSeg"><button data-mode="real" data-w="mode:real"><i data-i="cards"></i><span class="tn">Real cards</span><small>the app keeps score</small></button><button data-mode="dig" data-w="mode:dig"><i data-i="phone"></i><span class="tn">Digital cards</span><small>the app deals</small></button></div>
+<div id="realBox" class="kids"><p class="cap">Only with real cards</p><div class="tiles"><label class="chk tile" for="gd" data-w="gd"><input type="checkbox" id="gd"><i data-i="guide"></i><span class="tn">Guide</span></label></div></div>
+<div id="digBox" class="kids"><p class="cap">Only with digital cards</p>
+<div class="seg tiles two2" id="cntSeg"><button data-cnt="self" data-w="cnt:self"><i data-i="you"></i><span class="tn">You count</span><small>the app checks</small></button><button data-cnt="app" data-w="cnt:app"><i data-i="appCounts"></i><span class="tn">App counts</span><small>for you</small></button></div>
+<div class="tiles"><label class="chk tile" for="dcm" data-w="dcm" id="dcmL"><input type="checkbox" id="dcm"><i data-i="muggins"></i><span class="tn">Muggins</span></label></div>
+<div id="costBox" class="kids"><p class="cap">Only with muggins: a wrong call costs</p><div class="seg" id="costSeg" data-quiet></div><p class="note" id="costN"></p><div class="tiles"><label class="chk tile" for="dcw"><input type="checkbox" id="dcw"><i data-i="win"></i><span class="tn">Muggins can win</span></label></div><p class="note" id="winN"></p></div>
 </div>
-<div id="layBox"><p class="lab"><b>Board shape</b></p><div class="seg" id="shapeSeg"><button data-shape="loop">Loop</button><button data-shape="classic">Classic</button><button data-shape="hill">Hill</button></div>
-<div id="areaBox"><p class="lab"><b>Play area</b></p><div class="seg two2" id="areaSeg"><button data-area="in">Inside the loop</button><button data-area="side">Beside the board</button></div></div></div>
+<div class="why" hidden></div>
+</div></details>
+<details class="gc" data-card="board" id="layBox"><summary><i data-i="board"></i><b>Board<small></small></b></summary><div class="body">
+<div class="seg tiles" id="shapeSeg"><button data-shape="loop" data-w="shape:loop"><i data-i="loop"></i><span class="tn">Loop</span></button><button data-shape="classic" data-w="shape:classic"><i data-i="classic"></i><span class="tn">Classic</span></button><button data-shape="hill" data-w="shape:hill"><i data-i="hill"></i><span class="tn">Hill</span></button></div>
+<div id="areaBox" class="kids"><p class="cap">Where the play area sits</p><div class="seg tiles two2" id="areaSeg"><button data-area="in" data-w="area:in"><i data-i="areaIn"></i><span class="tn">Inside the loop</span></button><button data-area="side" data-w="area:side"><i data-i="areaSide"></i><span class="tn">Beside the board</span></button></div></div>
+<div class="why" hidden></div>
+</div></details>
 <div hidden><input type="checkbox" id="dc"><input type="checkbox" id="dcv"><input type="checkbox" id="dcs"><span id="dcvL"></span><span id="dcsL"></span></div>
-<p class="lab"><b>Extras</b></p><label class="chk" for="fx"><input type="checkbox" id="fx">Effects: shake, fly-ins and confetti</label>
-<label class="chk" for="pc"><input type="checkbox" id="pc">Play against a pacer (two players)</label>
-<label class="chk" for="sk" id="skL"><input type="checkbox" id="sk">Skunk: waves, warnings and stink clouds<span id="skHi" hidden></span></label>
-
+<details class="gc" data-card="extras"><summary><i data-i="extras"></i><b>Extras<small></small></b></summary><div class="body">
+<div class="tiles"><label class="chk tile" for="fx" data-w="fx"><input type="checkbox" id="fx"><i data-i="spark"></i><span class="tn">Effects</span></label><label class="chk tile" for="pc" data-w="pc"><input type="checkbox" id="pc"><i data-i="pacer"></i><span class="tn">Pacer</span><small>two players</small></label><label class="chk tile" for="sk" data-w="sk" id="skL"><input type="checkbox" id="sk"><i data-i="skunk"></i><span class="tn">Skunk</span><span id="skHi" hidden></span></label></div>
+<div class="why" hidden></div>
+</div></details>
 </section>
 <section class="mpage" id="page-theme" role="tabpanel" aria-label="Theme">
+<details class="gc" data-card="theme" open><summary><i data-i="theme"></i><b>Theme<small></small></b></summary><div class="body">
 <p class="note" id="themeS"></p>
 <button class="plain" id="anyTheme" data-any="1">Surprise me: pick any theme</button>
 <div id="themes"></div>
-<p class="lab"><b>Background</b> <span id="lookS"></span></p><div id="looks"></div>
+</div></details>
+<details class="gc" data-card="look"><summary><i data-i="look"></i><b>Background<small id="lookS"></small></b></summary><div class="body">
+<div id="looks"></div>
 <div id="mix"><p class="note" id="mixN"></p>
 <label class="shade" for="mixH"><b>Color</b></label><input type="range" class="rng" id="mixH" min="0" max="360">
 <label class="shade" for="mixS"><b>Richness</b></label><input type="range" class="rng" id="mixS" min="0" max="100">
 <label class="shade" for="mixL"><b>Brightness</b><span>darker to lighter</span></label><input type="range" class="rng" id="mixL" min="8" max="100"></div>
 <label class="shade" for="shade" id="shadeL"><b>Board shade</b><span id="shadeS"></span></label>
 <input type="range" class="rng" id="shade" min="20" max="92" step="1">
+</div></details>
 </section>
 <section class="mpage" id="page-pegs" role="tabpanel" aria-label="Pegs">
-<p class="lab"><b>Pegs</b></p><div class="seg" id="pegSeg"></div>
-<p class="note" id="pegN"></p>
 <svg id="peek" viewBox="0 0 340 52" aria-hidden="true"></svg>
-<p class="lab"><b>Player colors</b></p><div id="pal"></div>
+<details class="gc" data-card="pegs" open><summary><i data-i="pegs"></i><b>Pegs<small></small></b></summary><div class="body">
+<div class="seg" id="pegSeg"></div>
+<p class="note" id="pegN"></p>
+</div></details>
+<details class="gc" data-card="colours"><summary><i data-i="colours"></i><b>Player colors<small></small></b></summary><div class="body">
+<div id="pal"></div>
 <div id="ownBox" hidden></div>
+</div></details>
 </section>
 <section class="mpage" id="page-reading" role="tabpanel" aria-label="Reading">
-<div id="newsBox"><label class="chk" for="news"><input type="checkbox" id="news">News line along each player’s edge</label></div>
-<label class="chk" for="solid"><input type="checkbox" id="solid">Solid panels: nothing shows behind the words</label>
-<label class="chk" for="edging"><input type="checkbox" id="edging">Themed edging around the track</label>
-<div id="orderBox"><p class="lab"><b>Card order when counting</b></p><div class="seg" id="orderSeg"></div></div>
-<div id="faceBox"><p class="lab"><b>Card faces</b></p><div class="seg two2" id="faceSeg"><button data-face="light">Light</button><button data-face="night">Night</button></div></div>
+<details class="gc" data-card="reading" open><summary><i data-i="reading"></i><b>Reading<small></small></b></summary><div class="body">
+<div class="tiles"><label class="chk tile" for="news" data-w="news" id="newsBox"><input type="checkbox" id="news"><i data-i="news"></i><span class="tn">News line</span></label><label class="chk tile" for="solid" data-w="solid"><input type="checkbox" id="solid"><i data-i="solid"></i><span class="tn">Solid panels</span></label><label class="chk tile" for="edging" data-w="edging"><input type="checkbox" id="edging"><i data-i="edging"></i><span class="tn">Themed edging</span></label></div>
+<div id="orderBox" class="kids"><p class="cap">Only with digital cards: card order when counting</p><div class="seg" id="orderSeg" data-quiet></div></div>
+<div id="faceBox" class="kids"><p class="cap">Only with digital cards: card faces</p><div class="seg tiles two2" id="faceSeg"><button data-face="light" data-w="face:light"><i data-i="sun"></i><span class="tn">Light</span></button><button data-face="night" data-w="face:night"><i data-i="moon"></i><span class="tn">Night</span></button></div></div>
+<div class="why" hidden></div>
+</div></details>
 </section>
 </div></dialog>
 

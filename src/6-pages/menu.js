@@ -93,6 +93,7 @@ const openMenu = player => {
   $('news').checked = S.news !== false;
   $('solid').checked = solidPanels();
   $('edging').checked = S.edging !== false;
+  drawMenuPictures();
   drawMenuChoices();
   $('menu').showModal();
   // a player's name goes straight to their name. Otherwise the Menu opens where it was left
@@ -153,10 +154,62 @@ const drawSeatPicture = () => {
     `<g fill="none" stroke="var(--on)" stroke-width="2">${S.n === 2 ? '' : places.map(arrow).join('')}</g>${places.map(seat).join('')}`;
 };
 
+// ---- the cards ----
+// Each group of the Menu is a card that folds. Its heading says what is set now, and under its tiles there is a line
+// for every tile that is lit
+
+// the picture of every heading and tile, drawn as the Menu opens
+const drawMenuPictures = () =>
+  document
+    .querySelectorAll('#menu [data-i]')
+    .forEach(place => (place.innerHTML = menuPicture(place.dataset.i)));
+// what a card's heading says, for the cards that have nothing lit to name
+const CARD_SAYS = {
+  players: () => `${S.n} players: ${[...Array(S.n).keys()].map(playerName).join(', ')}`,
+  game: () => THIS_GAME_HOLDS,
+  app: () => ($('ver').hidden ? '' : $('ver').textContent)
+};
+// the tiles, buttons and switches of a card that are on. What is hidden or greyed is not, and a row of plain amounts
+// (data-quiet) says nothing in the heading
+const litControls = card =>
+  [...card.querySelectorAll('.body [aria-pressed="true"], .body .chk input:checked')].filter(
+    control => !control.closest('[hidden], [data-quiet]') && !control.disabled
+  );
+// the tile or button a control belongs to, and the name it goes by
+const controlHolder = control => control.closest('label, button');
+const controlName = control => {
+  const holder = controlHolder(control);
+  return holder.dataset.n || (holder.querySelector('.tn') || holder).textContent.trim();
+};
+const drawMenuCards = () => {
+  // the pacer's token belongs to the theme, and the theme may just have changed
+  document
+    .querySelectorAll('#menu [data-i="pacer"]')
+    .forEach(place => (place.innerHTML = menuPicture('pacer')));
+  document.querySelectorAll('#menu details.gc').forEach(card => {
+    const lit = litControls(card);
+    const says = card.querySelector('summary small');
+    // a heading with a name of its own is written elsewhere: the games won, the background
+    if (!says.id)
+      says.textContent = (CARD_SAYS[card.dataset.card] || (() => lit.map(controlName).join(', ')))();
+    const why = card.querySelector('.why');
+    if (!why) return;
+    const lines = lit.map(control => {
+      const key = controlHolder(control).dataset.w;
+      if (!MENU_WORDS[key]) return '';
+      const partners = key.startsWith('mode:') && S.n === 4 ? PARTNERS_WORDS : '';
+      return `<p><b>${safeText(controlHolder(control).querySelector('.tn').textContent)}</b> ${MENU_WORDS[key]}${partners}</p>`;
+    });
+    why.innerHTML = lines.join('');
+    why.hidden = !lines.join('');
+  });
+  // "This app" holds the install and update buttons and the version: with none of them to show, the card goes too
+  $('appCard').hidden = [...$('appCard').querySelectorAll('.body > *')].every(part => part.hidden);
+};
+
 // how you play: real or digital cards, the seating, the play area, the cards' faces and who counts
 const drawMenuChoices = () => {
   const digital = cardsOn();
-  const four = S.n === 4;
   // press the button in this row whose data-… says what is chosen
   const choose = (row, kind, chosen) =>
     document
@@ -197,14 +250,11 @@ const drawMenuChoices = () => {
       : mugginsCost() === '0'
         ? 'Calling muggins on a count that was right costs nothing.'
         : `Calling muggins on a count that was right costs ${mugginsCost()}.`;
-  const howYouPlay = digital
-    ? 'The app deals and pegs the play.'
-    : 'You play with real cards and tap in the points.';
-  $('modeN').textContent = howYouPlay + (four ? ' Partners sit opposite and share a score.' : '');
   $('newsBox').hidden = !layoutNow().news;
   $('faceBox').hidden = $('orderBox').hidden = !digital;
   $('orderSeg').innerHTML = Object.entries(CARD_ORDERS)
     .map(([id, name]) => `<button data-order="${id}" aria-pressed="${id === cardOrder()}">${name}</button>`)
     .join('');
   drawPegChoices();
+  drawMenuCards();
 };

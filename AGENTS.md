@@ -32,6 +32,7 @@ The code is in `src/`, in the order things are worked out. Each folder has a `RE
 | The pad's buttons and what they are worth, the card orders | `3-tables/counting.js`, and `7-shell/7-count-pad.js` for the taps. With real cards the same pad adds points: `6-pages/pad.js` says what it shows then. Keys that must be held (the pad's delete key to close, Next hand with real cards): `7-shell/7-holds.js`. The ⋯ list (`drawToolsMenu` in `6-pages/card-table.js`) and the quick set-up bar (`6-pages/quick-bar.js`, its chips in `3-tables/quick.js`) are the same for real and digital cards |
 | What a tap does | `7-shell/6-taps.js`, or `7-card-taps.js` for the card table |
 | What is saved, and how an old or damaged save is read | `7-shell/1-saved-game.js`. Its README says what the saved game holds |
+| A card, tile or line of the Menu | The card and its tiles: `page/3-sheets.html`. Its words: `3-tables/menu-words.js`. Its pictures: `3-tables/icons.js`, and `5-parts/menu-pictures.js` for the boards, skunk and pacer. What a heading says: `6-pages/menu.js` |
 | The version shown in the Menu | `BUILD` in `7-shell/8-install.js` |
 
 `build.py` joins the stage folders in number order, and the files in each in name order. Order only matters while the

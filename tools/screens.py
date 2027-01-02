@@ -67,12 +67,19 @@ OPENED = {
 }
 
 # name: where to start, then the taps that lead to the screen
+# puts the Menu's cards back as the app opens them: only the first card of each tab is open
+FOLD_BACK = "js:document.querySelectorAll('#menu .mpage').forEach(page => page.querySelectorAll('details.gc').forEach((card, index) => (card.open = !index)))"
 TAPPED = {
     'menu': ('play-2', ['[data-cg="tools"]', '[data-cg="menu"]']),
     'menu-play': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="play"]']),
     'menu-theme': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="theme"]']),
     'menu-pegs': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="pegs"]']),
     'menu-reading': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="reading"]']),
+    # the Menu's cards as a player first finds them: the first card of each tab open and the others folded. The checks
+    # open every card as the Menu opens, so these recipes fold them back
+    **{f'menu-folded-{tab}': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', FOLD_BACK, f'#mtabs [data-tab="{tab}"]'])
+       for tab in ('players', 'play', 'theme', 'pegs', 'reading')},
+    'menu-digital-play': (game(2, cards=True), ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="play"]']),
     'menu-everything-open': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', "js:document.querySelectorAll('#menu details').forEach(d=>d.open=true)", '[data-pal="own"]']),
     'menu-new-game-warning': ('play-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#seg [data-c="3"]', '#fresh']),
     'rules': ('play-2', ['#rulesB']),

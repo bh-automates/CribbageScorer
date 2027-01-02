@@ -23,6 +23,7 @@ as text. After a change, format with `npx prettier --write "src/5-parts/*.js"`.
 | `board.js` | The board: the track, its holes, the pegs on it and how they move. Classic first, then loop and hill. |
 | `cards.js` | A playing card: face up, face down, and the small ones in a seat's header. |
 | `celebrations.js` | Banners, flying points, puffs, the counting-up score, the shake, confetti. The points of a hand, large on every seat when the hand is over, and then, with real cards and the guide off, who deals, in amber on the dealer's own place. The points of a card played, large over the seat of the player who made them, for a moment. |
+| `menu-pictures.js` | The Menu's pictures drawn from the real things: each board's own track, the play area, the skunk and the pacer. |
 | `pegs.js` | What a peg looks like: plain, with a shape, the arcade monster, the pacer. |
 | `race-view.js` | The race view that takes the place of the board. |
 | `scenery.js` | What is behind the track: the backdrop, the pictures placed on it, the finish mark. |
