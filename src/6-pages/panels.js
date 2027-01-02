@@ -262,5 +262,7 @@ const drawScreen = () => {
   fitWords();
   drawRaceView();
   if (tableOn() && !cardsOn()) drawRealCardsTable(); // copies words from the parts drawn above
+  if (!tableOn()) drawMainScreenTools();
+  drawQuickBar(); // it follows the board, which may have moved
   drawMenuLists(pickingDealer);
 };

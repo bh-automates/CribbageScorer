@@ -68,19 +68,25 @@ OPENED = {
 
 # name: where to start, then the taps that lead to the screen
 TAPPED = {
-    'menu': ('play-2', ['#open']),
-    'menu-play': ('late-game-2', ['#open', '#mtabs [data-tab="play"]']),
-    'menu-theme': ('late-game-2', ['#open', '#mtabs [data-tab="theme"]']),
-    'menu-pegs': ('late-game-2', ['#open', '#mtabs [data-tab="pegs"]']),
-    'menu-reading': ('late-game-2', ['#open', '#mtabs [data-tab="reading"]']),
-    'menu-everything-open': ('late-game-2', ['#open', "js:document.querySelectorAll('#menu details').forEach(d=>d.open=true)", '[data-pal="own"]']),
-    'menu-new-game-warning': ('play-2', ['#open', '#seg [data-c="3"]', '#fresh']),
+    'menu': ('play-2', ['[data-cg="tools"]', '[data-cg="menu"]']),
+    'menu-play': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="play"]']),
+    'menu-theme': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="theme"]']),
+    'menu-pegs': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="pegs"]']),
+    'menu-reading': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#mtabs [data-tab="reading"]']),
+    'menu-everything-open': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', "js:document.querySelectorAll('#menu details').forEach(d=>d.open=true)", '[data-pal="own"]']),
+    'menu-new-game-warning': ('play-2', ['[data-cg="tools"]', '[data-cg="menu"]', '#seg [data-c="3"]', '#fresh']),
     'rules': ('play-2', ['#rulesB']),
     'pad-typed': ('play-2', ['#pl0 [data-more]', '#cgPad [data-k="1"]', '#cgPad [data-k="2"]']),
     'pad-adding-up': ('play-3', ['#pl0 [data-more]', '#cgPad [data-k="fifteen"]', '#cgPad [data-k="run"]']),
     'pad-cards': ('play-2', ['#pl1 [data-more]', '#cgPad [data-k="cards"]'] + [f'#cgPad [data-k="{key}"]' for key in 'r:5 u:1 r:11 u:0 r:5 u:2 r:5 u:3 r:5 u:0'.split()]),
     'pad-turned-to-the-far-seat': (game(2, rside=False, guide=False, log=PLAY), ['#seat1 [data-more]', '#cgPad [data-k="cards"]']),
     'pad-empty': ('play-2', ['#pl0 [data-more]']),
+    # the ... list on the main screen, and the quick set-up bar it opens
+    'tools-list': ('play-2', ['[data-cg="tools"]']),
+    'quick-bar': ('play-2', ['[data-cg="tools"]', '[data-cg="quick"]']),
+    'quick-bar-after-a-chip': ('play-2', ['[data-cg="tools"]', '[data-cg="quick"]', '#quick [data-q="shape"]']),
+    'quick-bar-around-the-table': (game(2, rside=False, log=PLAY), ['[data-cg="tools"]', '[data-cg="quick"]']),
+    'quick-bar-4-players': (game(4, rside=False, log=PLAY), ['[data-cg="tools"]', '[data-cg="quick"]']),
     'hand-points-around-the-table': (game(2, rside=False, guide=False, log=PLAY), ['hold:[data-cg="rnext"]']),
     'hand-points-side-by-side': (game(3, guide=False, log=PLAY), ['hold:#next']),
     # a tap on the points, and the dealer's own place says who deals
@@ -88,12 +94,12 @@ TAPPED = {
     'who-deals-side-by-side': (game(3, guide=False, log=PLAY), ['hold:#next', '.hpts']),
     'undo-asked': ('play-2', ['#undo']),
     'locked-button': ('who-deals-2', ['#pick [data-deal="0"]', '#pl0 [data-n="2"]']),
-    'race-view': ('late-game-2', ['#raceB']),
+    'race-view': ('late-game-2', ['[data-cg="tools"]', '[data-cg="race"]']),
     'scorecard': ('late-game-2', ['#o0']),
     'won': (game(2, log=WON), []),                                            # the ending covers the score, so nothing is tapped
     'won-scorecard': (game(2, log=WON), ['[data-cg="card"]']),
     'won-around-the-table': (game(2, rside=False, log=WON), []),
-    'past-game': ('late-game-2', ['#open', "js:document.querySelector('#games').closest('details').open=true", '#games [data-g="0"]']),   # the list of finished games is folded
+    'past-game': ('late-game-2', ['[data-cg="tools"]', '[data-cg="menu"]', "js:document.querySelector('#games').closest('details').open=true", '#games [data-g="0"]']),   # the list of finished games is folded
     'table-menu': ('table-4', ['[data-cg="tools"]']),
 }
 
@@ -115,6 +121,12 @@ def card_table(pg, shot):
     for seat, c in ((1, '7S'), (0, '8S'), (1, '9H')):
         play(seat, c)
     shot('cards-play')
+    pg.click('[data-hold="0"]', delay=1150)                      # Show, held: the cards turn over and the lock stands beside Hide
+    pg.click('[data-cg="keep:0"]')
+    shot('cards-lock-on')
+    pg.click('[data-hold="0"]')                                  # Hide: with the lock on the button then reads Open
+    shot('cards-lock-open-on-a-tap')
+    pg.click('[data-cg="keep:0"]')                               # the lock off again: everything is as it was
     pg.click('[data-cg="tools"]')
     shot('cards-tools')
     pg.click('[data-cg="tools"]')
@@ -237,7 +249,7 @@ def themes(c, size, shot, only=None):
     for n in (2, 3):
         pg = c.page(game(n, log=PLAY), size)
         try:
-            pg.click('#open')
+            check.tool(pg, 'menu')
             names = pg.evaluate("[...document.querySelectorAll('#menu [data-theme]')].map(b=>b.dataset.theme)")[:only]
             shapes = pg.evaluate("[...document.querySelectorAll('#shapeSeg [data-shape]')].map(b=>b.dataset.shape)")
             for theme in names + ['plain']:
@@ -290,7 +302,7 @@ def pictures(folder):
         # every theme on its own board, upright and sideways
         for w, h in SIZES[:2]:
             pg = c.page(game(2, log=PLAY), (w, h))
-            pg.click('#open')
+            check.tool(pg, 'menu')
             for theme in pg.evaluate("[...document.querySelectorAll('#menu [data-theme]')].map(b=>b.dataset.theme)"):
                 pg.evaluate(f"document.querySelector('#menu [data-theme={theme}]').click();document.getElementById('menu').close()")
                 pg.wait_for_timeout(150)

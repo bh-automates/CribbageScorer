@@ -8,7 +8,8 @@
 
 const HELD_KEYS = [
   { key: '#cgPad [data-k="b"]', then: () => $('cgPad').close() },
-  { key: '#next.holds, [data-cg="rnext"].holds', then: () => goToNext(true) }
+  { key: '#next.holds, [data-cg="rnext"].holds', then: () => goToNext(true) },
+  { key: '#quick [data-q="restart"]', then: () => restartGame() }
 ];
 let holdTimer = 0;
 let heldKey = null; // the button a finger is holding now
@@ -26,6 +27,13 @@ addEventListener(
   event => {
     letGoOfKey();
     holdDidItsJob = false;
+    // a finger that comes down beside the open quick set-up bar closes it, and that is all it does
+    if (closesQuickBar(event)) {
+      holdDidItsJob = true;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (event.button) return; // only the main button of a mouse
     const held = HELD_KEYS.find(({ key }) => event.target.closest?.(key));
     const button = held && event.target.closest(held.key);

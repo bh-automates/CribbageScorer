@@ -20,6 +20,7 @@ version look for it.
 | `7-card-taps.js` | What each tap does on the card table, and the Menu's buttons for how you play. |
 | `7-card-touches.js` | Follows each finger on the card table on its own, so players can tap at the same time. |
 | `7-count-pad.js` | The pad for a player's own count: typed whole, or added up with the 15, Run, Pair, Flush and Jack buttons. It opens at the player's own edge, turned to them. With real cards the same pad adds points to a score. Its corner key reads Close while nothing is entered. |
+| `7-quick-taps.js` | The taps on the quick set-up bar. |
 | `7-holds.js` | Keys that do their larger job only when held, filling while a finger is down: the pad's delete key closes the pad, and with real cards Next hand ends the hand. |
 | `8-install.js` | The version, installing as an app, and checking for an update. |
 | `9-start.js` | Start-up: read what is saved, draw, and tell the player if something had to be put right. Stays last. |

@@ -108,7 +108,6 @@ const drawRealCardsTable = () => {
     $('cgMid').innerHTML = `<div class="rt only">${pickingDealer ? `<h3>${leadWords}</h3>` : buttons}</div>`;
   else $('cgMid').innerHTML = `<div class="rt">${steps}${whatNow}${buttons}</div>`;
 
-  const raceButton = `<button data-cg="race">${$('raceB').querySelector('svg').outerHTML}Race view</button>`;
-  drawToolsMenu([fullScreenChoice(), raceButton]);
+  drawToolsMenu([fullScreenChoice(), raceViewChoice()]);
   fitPlayPanel();
 };
