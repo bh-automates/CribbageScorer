@@ -214,6 +214,7 @@ const enterClaim = () => {
     cardUndoList.pop(); // checkClaim remembers the table itself
     return checkClaim();
   }
+  startClaimWait(CLAIM_WAIT);
   save();
   drawCardTable();
 };

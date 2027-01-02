@@ -188,6 +188,41 @@ const showDealer = () => {
 };
 // a tap on what is shown: the points make way for who deals, and that is put away
 const tapHandShow = () => (handShowStage === 'points' ? afterHandPoints() : clearHandPoints());
+// ---- the points of a card played ----
+// Large over the seat of the player who made them, turned to that player and in their colour, so that everyone sees who
+// scored and how much. It lasts PLAY_POINTS_SHOWN and taps pass through it: the play does not wait. It is laid over the
+// seat and not put into it, because the table is drawn again at every move.
+const clearPlayPoints = () => document.querySelectorAll('.ppts').forEach(shown => shown.remove());
+const showPlayPoints = () => {
+  const made = playPointsToShow;
+  playPointsToShow = [];
+  clearPlayPoints();
+  const now = gameNow();
+  [...new Set(made.map(({ p }) => p))].forEach(seat => {
+    const place = $('seat' + seat);
+    if (!place || !place.offsetParent) return;
+    const mine = made.filter(({ p }) => p === seat);
+    const points = mine.reduce((sum, { n }) => sum + n, 0);
+    const narrow = place.clientWidth < NARROW_PLACE;
+    const size = Math.round(
+      Math.max(
+        34,
+        Math.min(74, place.clientHeight * (narrow ? 0.42 : 0.5), narrow ? place.clientWidth * 0.4 : 74)
+      )
+    );
+    const colours = getComputedStyle(place);
+    const shown = document.createElement('div');
+    shown.className = 'hpts ppts' + overlayClasses(place);
+    shown.setAttribute('aria-hidden', 'true');
+    shown.style.cssText = `${place.style.cssText};--c:${colours.getPropertyValue('--c')};--t:${colours.getPropertyValue('--t')}`;
+    shown.innerHTML =
+      `<b style="font-size:${size}px">+${points}</b>` +
+      `<span>${safeText(mine.map(({ w }) => w).join(' and '))}<small>total ${now.score[sideOf(seat)]}</small></span>`;
+    $('tbl').after(shown);
+    setTimeout(() => shown.remove(), PLAY_POINTS_SHOWN);
+  });
+};
+
 // what each side made in the hand that is being played now, from the list of taps
 const pointsThisHand = () => gameStory(S.log, S.n, S.first).rows.pop().pts;
 

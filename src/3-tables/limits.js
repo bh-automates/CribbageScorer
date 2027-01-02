@@ -11,6 +11,12 @@ const WORDS_CONTRAST = 4.5;
 const HAND_POINTS_SHOWN = 3200;
 // and then, with real cards and the guide off, how long the dealer's own place says who deals
 const DEALER_SHOWN = 6000;
+// Digital cards, counting a hand. After a count is said the others may agree or call muggins, but nobody has to: the app
+// checks the count by itself after CLAIM_WAIT seconds. Once one player has agreed, the rest have MUGGINS_WAIT
+const CLAIM_WAIT = 10;
+const MUGGINS_WAIT = 5;
+// the points of a card played, large over the seat of the player who made them: how long, in milliseconds
+const PLAY_POINTS_SHOWN = 1300;
 // how long a key is held before it does its larger job: the pad's delete key closes the pad, and with real cards Next
 // hand ends the hand
 const HOLD_FOR = 800;
