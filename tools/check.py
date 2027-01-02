@@ -1764,6 +1764,33 @@ if(pad.querySelectorAll('.cd,.shc').length!==5)out.push('its five cards are not 
                 pg.context.close()
             self.ok('a lock stands beside Hide once the cards are open. With it on, that player\'s cards open on one tap for the rest of the game, and still turn down after each move',
                     not wrong, wrong[:2])
+        with self.part('the lock and its button keep their size'):
+            # Hide, Open and the lock stand in the same boxes whether the lock is on or off: only the colour and the word change
+            boxes = """[...document.querySelectorAll('#seat1 .hk button')].map(b => { const r = b.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })"""
+            cramped = """[...document.querySelectorAll('.seat .sa button')].filter(b => b.offsetParent && (b.scrollWidth > b.clientWidth + 0.5 || b.scrollHeight > b.clientHeight + 0.5)).map(b => b.closest('.seat').id + ' ' + b.textContent.trim())"""
+            wrong, seen = [], 0
+            for size in ((360, 740), (390, 844), (844, 390), (1280, 800)):
+                for players in (2, 3, 4):
+                    for side_by_side in (True, False):
+                        g = self.counting(players)
+                        keep, crib = g['cg']['keep'], g['cg']['crib']
+                        stages = {'the play': ({**g['cg'], 'ph': 'play', 'hands': [list(hand) for hand in keep], 'turn': 1, 'rs': False}, 4),
+                                  'the crib': ({**g['cg'], 'ph': 'crib', 'hands': [hand + [crib[i % 4]] for i, hand in enumerate(keep)], 'sent': [False] * players}, 2)}
+                        for stage, (cg, steps) in stages.items():
+                            pg = self.page({**g, 'cside': side_by_side, 'log': [{'s': 1}] * steps, 'cg': cg}, size)
+                            if pg.locator('[data-hold="1"]:not(:disabled)').count():      # side by side the crib is filled one player at a time
+                                pg.click('[data-hold="1"]', delay=1150)
+                                opened = pg.evaluate(boxes)
+                                pg.click('[data-cg="keep:1"]')
+                                locked, tight = pg.evaluate(boxes), pg.evaluate(cramped)
+                                pg.click('[data-hold="1"]')
+                                hidden, tight_too = pg.evaluate(boxes), pg.evaluate(cramped)
+                                seen += 1
+                                if len(opened) != 2 or not (opened == locked == hidden) or tight or tight_too or pg.errors:
+                                    wrong.append(f"{players} players, {'side by side' if side_by_side else 'around the table'}, {stage}, {size[0]} wide: Hide and the lock {opened}, "
+                                                 f"with the lock on {locked}, as Open {hidden}; words that do not fit {tight + tight_too}; errors {pg.errors}")
+                            pg.context.close()
+            self.ok(f'Hide, Open and the lock keep the same size with the lock on or off, and every word fits its button, also on a narrow phone ({seen} seats)', not wrong, f'{len(wrong)} wrong: {wrong[:3]}')
         with self.part('the count buttons'):
             start = {**self.counting(2), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4}
             pg = self.page(start)
