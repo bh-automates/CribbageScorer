@@ -15,7 +15,7 @@ dialog::backdrop{background:#000a}
 }
 .c0{--c:var(--w0);--t:var(--t0)}.c1{--c:var(--w1);--t:var(--t1)}.c2{--c:var(--w2);--t:var(--t2)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--line);border-radius:12px;padding:3px;gap:3px}
-.seg button{background:none;border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg.two2{grid-template-columns:1fr 1fr}.seg.two2 button{min-height:46px;line-height:1.15;padding:4px 6px}.seg button:disabled{opacity:.4}#realBox[hidden],#digBox[hidden]{display:none}#digBox{border-left:3px solid var(--line);padding-left:10px;margin:6px 0}
+.seg button{background:none;border-radius:8px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg.two2{grid-template-columns:1fr 1fr}.seg.two2 button{min-height:46px;line-height:1.15;padding:4px 6px}.seg button:disabled{opacity:.4}
 .shade{display:flex;justify-content:space-between;font-size:16px;margin-top:6px}.lab{font-size:16px;margin-top:8px}
 #peek{display:block;width:100%;border-radius:10px;background:var(--bg);margin-top:6px;border:2px solid var(--line);position:sticky;top:8px;z-index:2}
 #mix{margin-top:12px;padding:10px 12px 2px;border:2px solid var(--line);border-radius:12px}#mix .rng{height:40px}
@@ -68,3 +68,33 @@ td:last-child,th:last-child{padding-right:0}
 .mpage{flex:0 0 100%;min-width:0;box-sizing:border-box;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 16px 20px;display:flex;flex-direction:column;gap:10px;overscroll-behavior-y:contain}.mpage>*{flex:none}.mpage .rng{touch-action:pan-y}
 #pegSeg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;font-size:15px}#pegSeg svg{width:34px;height:34px}
 @media (max-height:520px){#menu{height:96%;max-height:96%;width:min(760px,100%)}.mtop{grid-template-columns:auto 1fr auto;padding:8px 14px 6px}.mtabs{grid-column:2;grid-row:1}.mtabs button{flex-direction:row;min-height:40px;gap:6px}}
+/* ---- the Menu's cards: one for each group. A card folds, and its heading says what is set now ---- */
+.mpage{gap:6px}
+details.gc{border:0;padding:0;margin:0 -8px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
+.gc>summary{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 13px 0 9px;border-radius:14px;background:color-mix(in srgb,var(--ink) 11%,transparent);list-style:none}
+.gc>summary::-webkit-details-marker{display:none}.gc[open]>summary{border-radius:14px 14px 0 0}
+.gc>summary::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);opacity:.75}
+.gc[open]>summary::after{transform:translateY(-3px) rotate(45deg)}
+.gc>summary>i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--ink);color:var(--card)}.gc>summary>i .ic{width:22px;height:22px}
+.gc>summary>b{min-width:0;font-size:17px;line-height:1.15}
+.gc>summary small{display:block;margin-top:1px;font-size:13px;font-weight:500;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc>.body{display:flex;flex-direction:column;gap:8px;padding:8px}.gc>.body>*{margin-top:0;margin-bottom:0}
+/* tiles: a choice or a switch with its picture. The one that is on is filled and carries a tick, so colour is not
+   the only sign */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg.tiles{border:0;padding:0}.tiles.two2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.tiles button,.tile{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:70px;padding:6px 4px;border:2px solid var(--line);border-radius:12px;background:none;font-weight:700;font-size:14px;line-height:1.1;text-align:center}
+.tile{cursor:pointer}
+.tiles small{font-size:11.5px;font-weight:500;opacity:.85}
+.tiles i{display:grid;place-items:center;height:32px;font-style:normal}.tiles i .ic{width:28px;height:28px}.tiles i svg:not(.ic){height:32px;width:auto}
+.th{width:38px;overflow:visible}.th path{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}.th .faint{opacity:.4}.th .blk{fill:currentColor;stroke:none}.tiles i svg.thl{height:38px}.tiles i:has(.thl){height:38px}
+.disc{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#efe7d6;box-shadow:0 0 0 1.5px #12161c55}.tiles i .disc svg{height:28px}.tiles i:has(.disc){height:36px}
+.seg.tiles button[aria-pressed=true],.tile:has(input:checked){border-color:var(--ink);background:var(--ink);color:var(--card)}
+.seg.tiles button[aria-pressed=true]::after,.tile:has(input:checked)::after{content:"";position:absolute;top:4px;right:4px;width:17px;height:17px;border-radius:50%;background:var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat}
+.tile input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tile:has(input:disabled){opacity:.45}.tile:has(input:focus-visible){outline:3px solid var(--go);outline-offset:2px}
+.tile #skHi{width:58px;right:3px}
+/* what belongs to one choice sits in a marked box under it */
+.kids{display:flex;flex-direction:column;gap:6px;padding:6px 8px 8px;border-left:3px solid var(--ink);border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.kids>.cap{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.8}.kids>*{margin-top:0;margin-bottom:0}
+/* a line for each tile that is on */
+.why{padding:3px 10px;border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:14px;line-height:1.3}.why p{margin:5px 0}

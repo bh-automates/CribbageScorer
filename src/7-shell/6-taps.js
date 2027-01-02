@@ -274,6 +274,11 @@ $('pc').onchange = event => {
     lookChanged();
   };
 });
+// after any tap, switch or letter typed in the Menu, its cards say what is set now. A moment later, so that the
+// change itself is made first
+['click', 'change', 'input'].forEach(kind =>
+  $('menu').addEventListener(kind, () => setTimeout(drawMenuCards, 0))
+);
 // while the pages are swiped, the tab of the page in view is marked
 $('mpages').addEventListener('scroll', () => {
   const { scrollLeft, clientWidth } = $('mpages');

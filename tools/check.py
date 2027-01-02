@@ -35,7 +35,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.environ.get('CHECK_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # CHECK_ROOT: check another copy of the repo
 KEY = 'cribbage-board-v1'                  # where the app keeps its data on a device
 AS_ON_A_PHONE = ['--font-render-hinting=none']       # some Linux computers, GitHub's too, round every letter up to a whole dot, which makes words up to 17% wider. No phone does
-MAX_GZIP_KB = 155                          # 28 drawn themes, their edging and pegs, and the lettering (24 KB of it)
+MAX_GZIP_KB = 160                          # 28 drawn themes, their edging and pegs, the lettering (24 KB of it), and the Menu's cards, tiles and words
 GOAL = 121
 
 # Every service the page may ask. Today there is none. A new one belongs here and in the README.
@@ -208,7 +208,36 @@ def tap_at(pg, selector):
 
 
 def open_menu(pg):
-    tool(pg, 'menu')
+    return tool(pg, 'menu')
+
+
+# ---- read off the Menu's cards ----
+# each tab's cards: the card, whether it is open, and what its heading says is set
+FOLDS = """(() => Object.fromEntries([...document.querySelectorAll('#mpages .mpage')].map(page => [page.id.slice(5),
+  [...page.querySelectorAll('details.gc')].filter(card => !card.hidden).map(card => [card.dataset.card, card.open, card.querySelector('summary small').textContent])])))()"""
+# the names of the tiles of one card that are on, in view and have words of their own
+LIT_TILES = """card => [...document.querySelectorAll(`#menu [data-card="${card}"] .tiles [aria-pressed="true"], #menu [data-card="${card}"] .tiles input:checked`)]
+  .map(control => control.closest('label, button')).filter(tile => tile.dataset.w && !tile.closest('[hidden]')).map(tile => tile.querySelector('.tn').textContent)"""
+# the fill and the tick of every tile in view: those that are on, and those that are off
+TILE_LOOK = """(() => { const see = tile => { const own = getComputedStyle(tile), mark = getComputedStyle(tile, '::after'); return [own.backgroundColor, mark.content !== 'none' && mark.backgroundImage !== 'none']; };
+  const shown = [...document.querySelectorAll('#menu .tiles button, #menu .tile')].filter(tile => tile.getClientRects().length);
+  const isOn = tile => tile.matches('[aria-pressed="true"]') || !!tile.querySelector('input:checked');
+  return { on: shown.filter(isOn).map(see), off: shown.filter(tile => !isOn(tile)).map(see) }; })()"""
+# the pictures: places left empty, the three boards' tracks, and the drawings of the skunk and the pacer
+TILE_PICTURES = """(() => { const track = name => (document.querySelector(`#menu [data-i="${name}"] path`) || { getAttribute: () => '' }).getAttribute('d');
+  const places = [...document.querySelectorAll('#menu [data-i]')];
+  return { count: places.length, empty: places.filter(place => !place.querySelector('svg')).map(place => place.dataset.i), tracks: ['loop', 'classic', 'hill'].map(track),
+           skunk: document.querySelector('#menu [data-i="skunk"]').innerHTML.length, pacer: document.querySelector('#menu [data-i="pacer"]').innerHTML }; })()"""
+# the names (ids) that more than one thing on the page carries
+SAME_NAME = "(() => { const seen = {}; document.querySelectorAll('[id]').forEach(e => (seen[e.id] = (seen[e.id] || 0) + 1)); return Object.entries(seen).filter(([, times]) => times > 1).map(([name, times]) => `${name} (${times} times)`); })()"
+# how many words of one tab's cards were looked at, and which of them do not fit their place
+CUT_IN_CARDS = """tab => { const all = [...document.querySelectorAll(['.tiles button', '.tile', '.cap', '.why p', '.gc > summary > b'].map(part => `#page-${tab} ${part}`).join())].filter(part => part.getClientRects().length);
+  return [all.length, all.filter(part => part.scrollWidth > part.clientWidth + 1 || part.scrollHeight > part.clientHeight + 1).map(part => part.textContent.trim().slice(0, 28))]; }"""
+
+# Runs before the app, for the checks that are not about folding: when the Menu opens, every card in it is opened
+UNFOLD = """addEventListener('DOMContentLoaded', () => { const menu = document.getElementById('menu'); if (!menu) return;
+  new MutationObserver(() => menu.open && menu.querySelectorAll('details.gc').forEach(card => (card.open = true)))
+    .observe(menu, { attributes: true, attributeFilter: ['open'] }); });"""
 
 
 def tap_shown(pg):
@@ -362,9 +391,11 @@ class Checks:
         self.hosts.add(urlparse(u).hostname)
         return route.abort()
 
-    def page(self, saved=None, size=(390, 844), still=True, decks=None, touch=False):
+    def page(self, saved=None, size=(390, 844), still=True, decks=None, touch=False, folded=False):
         """A fresh browser. `saved` is what is already on the device (default: nothing, a first visit).
-        `still` asks for no animation, so pegs land at once. `decks` are the next deals of the digital cards."""
+        `still` asks for no animation, so pegs land at once. `decks` are the next deals of the digital cards.
+        The Menu's cards fold, and a check can only tap what is in view: unless `folded` is asked for, every card is
+        opened as the Menu opens, the way a player would open the one they want."""
         ctx = self.browser.new_context(viewport={'width': size[0], 'height': size[1]}, reduced_motion='reduce' if still else 'no-preference',
                                        service_workers='block', has_touch=touch)
         pg = ctx.new_page()
@@ -377,6 +408,8 @@ class Checks:
             pg.add_init_script(f"if(!sessionStorage.seeded){{sessionStorage.seeded=1;localStorage.setItem({json.dumps(KEY)},{json.dumps(text)})}}")
         if decks:
             pg.add_init_script(RIG % json.dumps([shuffle_for(d) for d in decks]))
+        if not folded:
+            pg.add_init_script(UNFOLD)
         pg.goto(self.base)
         pg.wait_for_timeout(350)
         return pg
@@ -1263,6 +1296,135 @@ return {flex:getComputedStyle(r).display,n:b.length,tall:b.every(x=>height(x)>=4
                     pg.wait_for_timeout(900)
                     self.ok(f'a swipe turns to the next page and marks its tab, on {where}', pg.evaluate(in_view) == ['play', 'play', 1], f'page in view, tab marked, tabs marked: {pg.evaluate(in_view)}')
                 pg.context.close()
+        # ---- the Menu's cards: they fold, say what is set, and explain what is on ----
+        with self.part("the Menu's cards fold"):
+            pg = self.page(game(2), folded=True)
+            open_menu(pg)
+            folds = pg.evaluate(FOLDS)
+            first = {'players': 'players', 'play': 'how', 'theme': 'theme', 'pegs': 'pegs', 'reading': 'reading'}
+            wrong = [f'{tab}: {card} is {"open" if is_open else "folded"}' for tab, on_tab in folds.items() for card, is_open, _ in on_tab if is_open != (card == first.get(tab))]
+            self.ok('the Menu opens with the first card of each tab open and the others folded', sum(len(on_tab) for on_tab in folds.values()) == 13 and not wrong, f'{wrong}; the cards: {folds}')
+            pg.click('#mtabs [data-tab="play"]')
+            pg.wait_for_timeout(300)
+            board = lambda: pg.evaluate("(() => { const card = document.querySelector('#page-play [data-card=\"board\"]'); return [card.open, card.querySelector('[data-shape=\"hill\"]').checkVisibility()]; })()")
+            steps = [board()]
+            for _ in range(2):
+                with contextlib.suppress(Exception):                        # a heading that cannot be tapped fails the check below, not the taps
+                    pg.locator('#page-play [data-card="board"] > summary').click(timeout=1500)
+                steps.append(board())
+            self.ok('a tap on a heading opens its card, and another tap folds it again', steps == [[False, False], [True, True], [False, False]], f'open, and its tiles in view: at first, after one tap, after two: {steps}')
+            pg.evaluate("document.querySelector('#page-play [data-card=\"board\"]').open = true")
+            pg.click('#menu [data-x]')
+            open_menu(pg)
+            pg.wait_for_timeout(200)
+            self.ok('a card stays open or folded as it was left, while the app is open', board() == [True, True] and pg.evaluate(FOLDS)['play'][2][1] is False and not pg.errors,
+                    f'the Board card after the Menu was shut and opened again: {board()}; Extras open: {pg.evaluate(FOLDS)["play"][2][1]}; errors {pg.errors}')
+            pg.context.close()
+        with self.part("what the cards' headings say"):
+            pg = self.page(game(2))
+            open_menu(pg)
+            says = lambda: {card: pg.evaluate(f"document.querySelector('#menu [data-card=\"{card}\"] summary small').textContent") for card in ('players', 'seating', 'how', 'board', 'extras')}
+            at_first = says()
+            pg.click('#mtabs [data-tab="play"]')
+            pg.wait_for_timeout(300)
+            pg.click('#shapeSeg [data-shape="hill"]')
+            pg.click('#fx')                                                # Effects: off
+            pg.click('#mtabs [data-tab="players"]')
+            pg.wait_for_timeout(300)
+            pg.fill('#n0', 'Zed')
+            pg.wait_for_timeout(150)
+            after = says()
+            due = {'players': '2 players: Ann, Bob', 'seating': 'Side by side', 'how': 'Real cards, Guide', 'board': 'Loop, Beside the board', 'extras': 'Effects, Skunk'}
+            self.ok("a card's heading says what is set in it, and follows each change at once",
+                    at_first == due and after == {**due, 'players': '2 players: Zed, Bob', 'board': 'Hill', 'extras': 'Skunk'} and not pg.errors, f'at first {at_first}; after Hill, Effects off and a new name {after}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('the tiles: a line, a tick and a picture'):
+            pg = self.page(game(2))
+            open_menu(pg)
+            pg.click('#mtabs [data-tab="play"]')
+            pg.wait_for_timeout(300)
+            lines = lambda card: pg.evaluate(f"[...document.querySelectorAll('#menu [data-card=\"{card}\"] .why:not([hidden]) p')].map(p => [p.querySelector('b').textContent, p.textContent])")
+            lit = lambda card: pg.evaluate(LIT_TILES, card)
+            seen = [('Extras at first', lit('extras'), lines('extras'))]
+            pg.click('#sk')
+            pg.wait_for_timeout(60)                                         # the lines are written a moment after the tap, once the change is made
+            seen.append(('Extras after a tap on Skunk', lit('extras'), lines('extras')))
+            pg.click('#fx')
+            pg.wait_for_timeout(60)
+            seen.append(('Extras after a tap on Effects', lit('extras'), lines('extras')))
+            seen.append(('How you play with real cards', lit('how'), lines('how')))
+            pg.click('#modeSeg [data-mode="dig"]')
+            pg.wait_for_timeout(150)
+            seen.append(('How you play with digital cards', lit('how'), lines('how')))
+            wrong = [f'{what}: lit {on}, lines for {[name for name, _ in said]}' for what, on, said in seen if on != [name for name, _ in said] or any(len(words) < len(name) + 12 for name, words in said)]
+            kinds = [len(on) for _, on, _ in seen]
+            skunk = [words for _, _, said in seen for name, words in said if name == 'Skunk']
+            self.ok('under the tiles, each thing that is on has its line, and what is off or hidden has none',
+                    not wrong and kinds[0] != kinds[1] and kinds[1] != kinds[2] and 'Guide' in seen[3][1] and 'Guide' not in seen[4][1] and 'Digital cards' in seen[4][1] and (not skunk or 'skunk line' in skunk[0]) and not pg.errors,
+                    f'{wrong}; tiles lit at each step {[on for _, on, _ in seen]}; errors {pg.errors}')
+            look = pg.evaluate(TILE_LOOK)
+            self.ok('a tile that is on is filled and carries a tick, and one that is off has neither',
+                    len(look['on']) >= 4 and len(look['off']) >= 4 and all(tick and fill != 'rgba(0, 0, 0, 0)' for fill, tick in look['on']) and not any(tick or fill != 'rgba(0, 0, 0, 0)' for fill, tick in look['off']),
+                    f'fill and tick of the tiles that are on {look["on"]}, and of those that are off {look["off"]}')
+            pics = pg.evaluate(TILE_PICTURES)
+            ends = [[float(v) for v in re.findall(r'-?\d+\.?\d*', d)] for d in pics['tracks']]
+            climbs = bool(ends[2]) and ends[2][1] - ends[2][-1] > 20                 # the hill's track ends well above where it starts
+            pg.click('#mtabs [data-tab="theme"]')
+            pg.wait_for_timeout(300)
+            pg.evaluate("document.querySelector('#themes [data-theme=\"stars\"]').closest('details').open = true")
+            pg.click('#themes [data-theme="stars"]')
+            pg.wait_for_timeout(150)
+            pacer_now = pg.evaluate("document.querySelector('#menu [data-i=\"pacer\"]').innerHTML")
+            self.ok("every heading and tile has its picture: each board's own track, the app's skunk, and the pacer of the theme in use",
+                    not pics['empty'] and pics['count'] > 30 and all(pics['tracks']) and len(set(pics['tracks'])) == 3 and climbs and pics['skunk'] > 1000 and len(pics['pacer']) > 100 and pacer_now != pics['pacer'] and not pg.errors,
+                    f'without a picture {pics["empty"]}; {pics["count"]} places; the three tracks differ: {len(set(pics["tracks"])) == 3}; the hill climbs: {climbs}; the skunk drawing is {pics["skunk"]} long; the pacer changed with the theme: {pacer_now != pics["pacer"]}; errors {pg.errors}')
+            pg.context.close()
+        with self.part('what belongs to one choice shows only with it'):
+            pg = self.page(game(2))
+            open_menu(pg)
+            pg.click('#mtabs [data-tab="play"]')
+            pg.wait_for_timeout(300)
+            boxes = lambda: pg.evaluate("['realBox', 'digBox', 'costBox', 'areaBox'].filter(id => document.getElementById(id).getClientRects().length).join(' ')")
+            seen = [boxes()]
+            for tap in ('[data-shape="classic"]', '[data-shape="loop"]', '#modeSeg [data-mode="dig"]', '#cntSeg [data-cnt="self"]', '#dcm'):
+                if pg.locator(tap).is_visible():
+                    pg.click(tap)
+                pg.wait_for_timeout(120)
+                seen.append(boxes())
+            muggins_on = pg.is_checked('#dcm')
+            due = ['realBox areaBox', 'realBox', 'realBox areaBox']
+            self.ok('what belongs to one choice shows only with it: the guide with real cards, the play area where there is a choice, the muggins cost with muggins',
+                    seen[:3] == due and seen[3].split()[0] == 'digBox' and 'realBox' not in seen[3] and ('costBox' in seen[5]) == muggins_on and ('costBox' in seen[4]) != muggins_on and not pg.errors,
+                    f'boxes in view: at first, classic, loop, digital, you count, a tap on Muggins: {seen}; muggins on at the end: {muggins_on}; errors {pg.errors}')
+            pg.context.close()
+        with self.part("no word in the Menu's cards is cut off"):
+            cut, looked = [], 0
+            for where, size in SIZES.items():
+                for n, digital in ((2, False), (3, False), (4, False), (2, True), (3, True)):
+                    pg = self.page(game(n, names=LONG[:n], **({'cards': True} if digital else {})), size)
+                    if open_menu(pg) is False:
+                        cut.append(f'{where}, {n} players{", digital" if digital else ""}: the Menu did not open')
+                    for tab in ('players', 'play', 'theme', 'pegs', 'reading'):
+                        if pg.locator(f'#mtabs [data-tab="{tab}"]').is_visible():
+                            pg.click(f'#mtabs [data-tab="{tab}"]')
+                            pg.wait_for_timeout(250)
+                        found = pg.evaluate(CUT_IN_CARDS, tab)
+                        looked += found[0]
+                        cut += [f'{where}, {n} players{", digital" if digital else ""}, {tab}: {word}' for word in found[1]]
+                    if pg.errors:
+                        cut.append(f'{where}, {n} players: {pg.errors}')
+                    pg.context.close()
+            self.ok("no word in the Menu's cards is cut off: tiles, headings, boxes and lines, at three sizes, for 2, 3 and 4 players, with real and digital cards", looked > 600 and not cut, f'{looked} looked at; cut off: {cut[:6]}')
+        with self.part('no two things on the page carry the same name'):
+            # the sky behind the board once carried the name of the Skunk switch, and the Menu then showed the skunk as off
+            twice = []
+            for what, saved, decks in (('2 players', game(2, log=[{'s': 1}, {'p': 0, 'n': 7}]), None), ('3 players', game(3), None), ('4 players', game(4), None), ('digital cards', game(2, cards=True), None),
+                                       ('a pacer', game(2, pacer=True, log=[{'s': 1}, {'p': 0, 'n': 7}]), None), ('theme pegs', game(2, theme='race', themePegs=True), None)):
+                pg = self.page(saved, decks=decks)
+                open_menu(pg)
+                twice += [f'{what}: {name}' for name in pg.evaluate(SAME_NAME)]
+                pg.context.close()
+            self.ok('no two things on the page carry the same name, with the Menu open, for 2 to 4 players, digital cards, a pacer and theme pegs', not twice, f'named more than once: {twice[:8]}')
         with self.part('the choices under Pegs and Reading'):
             pg = self.page(game(2, theme='xmas', log=[{'s': 1}, {'p': 0, 'n': 7}]))
             open_menu(pg)

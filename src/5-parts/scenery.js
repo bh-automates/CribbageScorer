@@ -17,8 +17,8 @@ const drawScenery = (width, height, distanceText, gaps, inner) => {
       ? `<text id="heroT" x="${distanceText.x}" y="${distanceText.y}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#f3f4f6;paint-order:stroke;stroke:#12161c;stroke-width:3px"></text>`
       : '';
   return (
-    `<g id="under"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>` +
-    `<rect width="${width}" height="${height}" fill="url(#sk)"/>${setStage(width, height, inner, gaps)}${words}</g>`
+    `<g id="under"><defs><linearGradient id="skyFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>` +
+    `<rect width="${width}" height="${height}" fill="url(#skyFill)"/>${setStage(width, height, inner, gaps)}${words}</g>`
   );
 };
 // the theme's mark at the finish: a flag on a pole, a chequered line across the tracks, or nothing
