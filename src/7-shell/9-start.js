@@ -52,6 +52,7 @@ const startApp = handedOver => {
     save();
     showBanner(0, 'Saved game put right', repairs.join(' '), 9000);
   }
+  startClaimWait(CLAIM_WAIT); // a count that was said when the app was last open: its clock runs again
 
   // everything is drawn to fit, so it is drawn again whenever the board's space changes
   new ResizeObserver(() => {

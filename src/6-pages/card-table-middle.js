@@ -132,7 +132,7 @@ const headerWords = (seat, { table, now, isOver, counter, count, countIsShown })
     if (mine) return `You said ${claim.x}`;
     const says = `${safeText(seatName(counter))} says ${claim.x}`;
     if (claim.ok?.includes(seat)) return `${says}. You agreed`;
-    return muggingLeft() ? `${says}. Muggins? <span class="tick">${muggingLeft()}</span>` : says;
+    return muggingLeft() ? `${says}. Checks itself in <span class="tick">${muggingLeft()}</span>` : says;
   }
   if (now.out === 1) return wonAt121(now);
   const deals = (now.dealer + 1) % S.n;
@@ -207,7 +207,12 @@ const ownButtons = (seat, { table, now, isOver, counter, count, countIsShown }) 
           : tableButton(`pad:${seat}`, side ? 'Enter count' : 'Enter my count', 'lit')
       ];
     if (!claim || sideOf(seat) === sideOf(counter) || claim.ok?.includes(seat)) return [];
-    return [tableButton(`agree:${seat}`, 'Agree', 'lit'), tableButton(`mug:${seat}`, 'Muggins')];
+    // the Agree button carries the clock, and drains with it
+    const left = muggingLeft();
+    const agree = left
+      ? `<button class="big lit clock" data-cg="agree:${seat}" style="--left:${left / mugginsWait.of}">Agree <span class="tick">${left}</span></button>`
+      : tableButton(`agree:${seat}`, 'Agree', 'lit');
+    return [agree, tableButton(`mug:${seat}`, 'Muggins')];
   }
   // after the last count of a game that is won, side by side has its one button in the middle: finalTotalsButton
   if (stage === 'done' && !(side && (now.out === 1 || seat !== tapsNext({ table, now }))))
@@ -276,7 +281,10 @@ const middleCards = ({ table, count, countIsShown, isOver }) => {
     const claim = table.chk;
     mark = claim ? (claim.x === count.n ? 'ok' : 'no') : '';
     words = `${mark === 'ok' ? '✓ ' : mark === 'no' ? '✕ ' : ''}Total <b>${count.n}</b>${mark === 'no' ? `, not ${claim.x}` : ''}`;
-  } else if (table.chk) words = `${safeText(seatName(whoCounts()))} says <b>${table.chk.x}</b>`;
+  } else if (table.chk)
+    words =
+      `${safeText(seatName(whoCounts()))} says <b>${table.chk.x}</b>` +
+      (muggingLeft() ? `<span class="tick">${muggingLeft()}</span>` : ''); // the clock, in the middle too
   return pane(words, sharedHand(count.cs), mark);
 };
 

@@ -270,7 +270,7 @@ const nextStepHint = ({ table, now, counter, count, countIsShown }) => {
     if (claim)
       return hint(
         muggingLeft()
-          ? `Anyone else: muggins? <span class="tick">${muggingLeft()}</span>`
+          ? `Agree, or call muggins.<br>Checks itself in <span class="tick">${muggingLeft()}</span>`
           : 'Agree, or call muggins'
       );
     // the little calculator opens the count pad too

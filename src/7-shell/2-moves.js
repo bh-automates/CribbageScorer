@@ -5,6 +5,7 @@
 const gameChanged = afterLanding => {
   hideMessage();
   clearHandPoints(); // what the hand before left on the seats is out of date now
+  clearPlayPoints();
   const last = S.log[S.log.length - 1];
   winIsLanding = gameIsOver() && (last?.n > 0 || last?.z > 0); // z: the pacer moved
   save();

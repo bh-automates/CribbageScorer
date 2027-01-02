@@ -124,6 +124,21 @@ MENU_LAYOUT = r"""(() => { const on = row => (document.querySelector('#' + row +
 # one seat of the card table: its buttons, whether its lock is on, and whether its cards are turned over
 SEAT = r"""seat => { const own = document.getElementById('seat' + seat), lock = own.querySelector('.lk');
   return { shows: own.querySelector('[data-hold]').textContent.trim(), lock: lock ? lock.getAttribute('aria-pressed') : 'none', open: own.classList.contains('all') }; }"""
+# a count that was said: is it still waiting, and what the clock shows on the Agree buttons, in words and in the middle
+CLAIM = r"""(() => { const saved = JSON.parse(localStorage.getItem('cribbage-board-v1')), claim = saved.cg && saved.cg.chk;
+  return { state: !claim ? 'none' : claim.open ? 'checked' : 'waiting', says: claim ? claim.x : null,
+           buttons: [...document.querySelectorAll('.clock')].map(b => b.closest('.seat').id + ' ' + b.textContent.trim()),
+           drained: [...document.querySelectorAll('.clock')].map(b => +(1 - b.style.getPropertyValue('--left')).toFixed(1)),
+           ticks: [...new Set([...document.querySelectorAll('.tick')].map(t => +t.textContent))],
+           middle: document.querySelectorAll('#cgMid .tick').length, big: document.querySelectorAll('.ppts').length };
+})()"""
+# the points of a card played, large over a seat: what they say, over which seat they lie, and whether taps pass through
+PLAY_POINTS = r"""(() => [...document.querySelectorAll('.ppts')].map(shown => {
+  const box = e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }, own = box(shown);
+  const seat = [...document.querySelectorAll('#tbl .seat')].find(place => box(place).every((edge, i) => Math.abs(edge - own[i]) <= 1));
+  return (seat ? seat.id : 'no seat') + ': ' + shown.querySelector('b').textContent + ' ' + shown.querySelector('span').firstChild.textContent + ', ' + shown.querySelector('small').textContent
+       + (getComputedStyle(shown).pointerEvents === 'none' ? '' : ' (takes taps)');
+}))()"""
 # the key at the bottom left of the pad: Close, or delete
 CORNER_KEY = """(() => { const key = document.querySelector('#cgPadK [data-k="x"], #cgPadK [data-k="b"]'); return key.dataset.k + ' ' + key.textContent.trim(); })()"""
 # what is shown over a seat must stay inside it, and its words must not lie over its number
@@ -131,7 +146,7 @@ OVER_A_SEAT = r"""(() => [...document.querySelectorAll('.hpts')].flatMap(e => {
   // across, the words themselves are measured and not their box: a box can be squeezed narrow while its words run on
   const box = x => x.getBoundingClientRect(), own = box(e), bad = [];
   const words = x => { if (x.tagName.toLowerCase() === 'svg') return box(x); const range = document.createRange(); range.selectNodeContents(x);
-    const run = range.getBoundingClientRect(), its = box(x), seat = e.closest('.seat'), upright = !(seat && /rotate\((-?90)deg\)/.test(seat.style.transform));
+    const run = range.getBoundingClientRect(), its = box(x), seat = e.closest('.seat') || e, upright = !/rotate\((-?90)deg\)/.test(seat.style.transform);
     return upright ? { left: Math.min(run.left, its.left), right: Math.max(run.right, its.right), top: its.top, bottom: its.bottom }
                    : { left: its.left, right: its.right, top: Math.min(run.top, its.top), bottom: Math.max(run.bottom, its.bottom) }; };
   const parts = [...e.children].map(words);
@@ -1629,6 +1644,8 @@ return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),ca
         tap = lambda pg, what: (pg.click(what), pg.wait_for_timeout(60))
         words = lambda pg, seat: pg.inner_text(f'#seat{seat} .hw')
         ss = lambda pg, n: [int(pg.inner_text(f'#ss{i}')) for i in range(n)]
+        # the words of the others while a count waits: what was said, and the seconds left before it checks itself
+        waits = lambda text, says: re.fullmatch(re.escape(says) + r'\. Checks itself in \d+', text) is not None
 
         def claim(pg, seat, digit):
             tap(pg, f'#seat{seat} [data-cg="pad:{seat}"]')
@@ -1638,7 +1655,7 @@ return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),ca
             pg = self.page({**self.counting(2), 'log': [{'s': 1}, {'p': 0, 'n': 20}, {'p': 1, 'n': 10}] + [{'s': 1}] * 4})
             claim(pg, 1, 7)
             told = (words(pg, 0), words(pg, 1), pg.locator('#seat0 [data-cg^="agree"]').count(), pg.locator('#seat1 [data-cg^="agree"]').count())
-            self.ok('around the table each player reads their own words, and only the others can agree', told == ('Bob says 7', 'You said 7', 1, 0), told)
+            self.ok('around the table each player reads their own words, and only the others can agree', waits(told[0], 'Bob says 7') and told[1:] == ('You said 7', 1, 0), told)
             tap(pg, '#seat0 [data-cg="agree:0"]')
             paid, pill, news = ss(pg, 2), pg.inner_text('#seat1 .got').split(), pg.inner_text('#seat0 .nws')
             self.ok('"Agree" adds the points by itself: nobody has to find a Take button', paid == [20, 17] and pill == ['+7', 'Hand'] and 'Score 10 + 7 = 17' in news and not pg.errors,
@@ -1678,7 +1695,7 @@ return {out,faces:mid.classList.contains('faces'),middle:mid.innerText.trim(),ca
             one = (ss(pg, 3), words(pg, 0), pg.locator('#seat2 [data-cg="mug:2"]').count(), words(pg, 2))
             tap(pg, '#seat2 [data-cg="mug:2"]')
             got = ss(pg, 3)
-            self.ok('with three players one Agree does not close the count: the other can still call muggins and takes the points', one[0] == [0, 0, 0] and 'You agreed' in one[1] and one[2] == 1 and 'Muggins?' in one[3] and got == [0, 5, 2] and not pg.errors, f'{one}; after muggins {got}, expected [0, 5, 2]; errors {pg.errors}')
+            self.ok('with three players one Agree does not close the count: the other can still call muggins and takes the points', one[0] == [0, 0, 0] and 'You agreed' in one[1] and one[2] == 1 and waits(one[3], 'Bob says 5') and got == [0, 5, 2] and not pg.errors, f'{one}; after muggins {got}, expected [0, 5, 2]; errors {pg.errors}')
             pg.context.close()
             pg = self.page(start)
             claim(pg, 1, 5)
@@ -1828,13 +1845,13 @@ if(pad.querySelectorAll('.cd,.shc').length!==5)out.push('its five cards are not 
             told = (words(pg, 0), pg.inner_text('#seat0 .nws'))
             self.ok('the count buttons add up: 15 is 2, 15 again is 4, and a run of 3 makes 7', one == ('2', '15 +2') and total[1:] == ('7', '15 ×2 +4 Run of 3 +3') and back[0] == '4' and not pg.errors, f'{one}, {total}, one step back {back}; errors {pg.errors}')
             self.ok('and only the keys that can follow are there: seven kinds of run, five of pairs', asked == ('3 4 5 b d3 d4 q3 t3', '4') and pairs == '1 2 3 4 5 b' and total[0] == 'b ok', f'run {asked}, pairs {pairs}, after a sum {total[0]}')
-            self.ok('the other player sees how the count was made', told[0] == 'Bob says 7' and '15 ×2 for 4, Run of 3 for 3' in told[1], told)
+            self.ok('the other player sees how the count was made', waits(told[0], 'Bob says 7') and '15 ×2 for 4, Run of 3 for 3' in told[1], told)
             pg.context.close()
             pg = self.page(start)
             tap(pg, '#seat1 [data-cg="pad:1"]')
             for key in ('1', '2', 'Backspace', 'Backspace', '7', 'Enter'):
                 pg.keyboard.press(key)
-            self.ok('the whole count can be typed too, also on a computer keyboard', words(pg, 0) == 'Bob says 7' and not pg.errors, f'{words(pg, 0)!r}; errors {pg.errors}')
+            self.ok('the whole count can be typed too, also on a computer keyboard', waits(words(pg, 0), 'Bob says 7') and not pg.errors, f'{words(pg, 0)!r}; errors {pg.errors}')
             pg.context.close()
         with self.part('the order of the cards'):
             ranks = lambda pg, where: pg.evaluate("w=>[...document.querySelectorAll(w)].map(e=>'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ').indexOf(e.getAttribute('aria-label').replace('Starter: ','').split(' ')[0]))", where)
@@ -2064,6 +2081,95 @@ return [...(b.scrollWidth>b.clientWidth?[b.textContent+' is cut off']:[]),...(c.
             self.ok('the last player left lays 28 and has nothing that fits: the pile ends by itself, with 1 for go', after['rs'] and after['turn'] == 0 and pg.inner_text('#ss3') == '1' and 'Nobody else can play. Go: 1' in after['msg'] and not pg.errors,
                     f"over {after['rs']}, turn {after['turn']}, score {pg.inner_text('#ss3')}, {after['msg']!r} {pg.errors[:1]}")
             pg.context.close()
+        with self.part('a count checks itself'):
+            say = lambda pg, number: (tap(pg, '[data-cg="pad:1"]'), [tap(pg, f'#cgPad [data-k="{digit}"]') for digit in str(number)], tap(pg, '#cgPad [data-k="ok"]'))
+            wrong = []
+            for side_by_side in (False, True):
+                way = 'side by side' if side_by_side else 'around the table'
+                pg = self.page({**self.counting(2), 'cside': side_by_side})
+                say(pg, 7)
+                said = pg.evaluate(CLAIM)
+                pg.wait_for_timeout(3300)
+                later = pg.evaluate(CLAIM)
+                pg.wait_for_timeout(7400)
+                done, score = pg.evaluate(CLAIM), ss(pg, 2)
+                in_middle = said['middle'] > 0
+                if (said['state'], said['buttons'], said['ticks'], said['drained']) != ('waiting', ['seat0 Agree 10'], [10], [0.0]) or not in_middle \
+                        or later['state'] != 'waiting' or later['ticks'] not in ([7], [6]) or later['drained'][0] < 0.25 or done['state'] != 'checked' or score != [0, 7] or done['big'] or pg.errors:
+                    wrong.append(f"{way}: when it is said {said}; 3 seconds on {later}; after 10 seconds {done['state']}, scores {score}, shown large {done['big']}; errors {pg.errors}")
+                pg.context.close()
+            # Agree still ends it at once, and so does a call of muggins
+            pg = self.page(self.counting(2))
+            say(pg, 7)
+            tap(pg, '[data-cg="agree:0"]')
+            at_once = pg.evaluate(CLAIM)['state']
+            pg.context.close()
+            # three players: the first Agree gives the other MUGGINS_WAIT, and then it checks itself
+            pg = self.page(self.counting(3))
+            say(pg, 7)
+            pg.wait_for_timeout(2200)
+            tap(pg, '[data-cg="agree:0"]')
+            three = pg.evaluate(CLAIM)
+            pg.wait_for_timeout(5500)
+            three_done = pg.evaluate(CLAIM)['state']
+            pg.context.close()
+            # while the pad is open the clock stands still, and a changed count starts it again
+            pg = self.page(self.counting(2))
+            say(pg, 7)
+            pg.wait_for_timeout(2200)
+            tap(pg, '[data-cg="pad:1"]')                       # Change my count: the pad is open
+            pg.wait_for_timeout(9500)
+            held = pg.evaluate(CLAIM)
+            for key in ('8', 'ok'):                          # the pad opens empty: the new count is typed and said
+                tap(pg, f'#cgPad [data-k="{key}"]')
+            changed = pg.evaluate(CLAIM)
+            pg.context.close()
+            # back at a count that was said, by Undo or by opening the app again, the clock runs again
+            pg = self.page(self.counting(2))
+            say(pg, 7)
+            tap(pg, '[data-cg="agree:0"]')
+            tool(pg, 'undo')
+            undone = pg.evaluate(CLAIM)
+            pg.context.close()
+            g = self.counting(2)
+            pg = self.page({**g, 'cg': {**g['cg'], 'chk': {'x': 7}}})
+            reopened = pg.evaluate(CLAIM)
+            pg.wait_for_timeout(10600)
+            reopened_done = pg.evaluate(CLAIM)['state']
+            pg.context.close()
+            self.ok('a count that is said is checked by the app after 10 seconds if nobody taps. The Agree button shows the clock and drains, and so does the middle',
+                    not wrong and at_once == 'checked', f'{wrong[:2]}; Agree at once: {at_once}')
+            self.ok('with three players the first Agree leaves the other 5 seconds, and then the count is checked',
+                    (three['state'], three['buttons'], three['ticks']) == ('waiting', ['seat2 Agree 5'], [5]) and three_done == 'checked', f'after the first Agree {three}; 5 seconds on {three_done}')
+            self.ok('the clock stands still while the pad is open, and starts again at 10 when the count is changed',
+                    held['state'] == 'waiting' and (changed['state'], changed['says'], changed['ticks']) == ('waiting', 8, [10]), f'with the pad open past 10 seconds {held}; after the change {changed}')
+            self.ok('back at a count that was said, after Undo or when the app is opened again, the clock runs again',
+                    (undone['state'], undone['ticks']) == ('waiting', [10]) and (reopened['state'], reopened['ticks']) == ('waiting', [10]) and reopened_done == 'checked',
+                    f'after Undo {undone}; opened again {reopened}, and 10 seconds on {reopened_done}')
+        with self.part('the points of a card played'):
+            wrong = []
+            for players, side_by_side in ((2, False), (2, True), (3, False), (3, True)):
+                g = self.counting(players)
+                hands = [list(hand) for hand in g['cg']['keep']]
+                pg = self.page({**g, 'cside': side_by_side, 'log': [{'s': 1}] * 4, 'cg': {**g['cg'], 'ph': 'play', 'hands': hands, 'turn': 1, 'rs': False}})   # Bob is to play
+                play = lambda seat, name: pg.dblclick(f'[data-card="{seat}:{card(name)}"]')
+                play(1, '7S')                                   # 7: nothing
+                nothing = pg.evaluate(PLAY_POINTS)
+                if players == 2:
+                    play(0, '8S')                               # 15: two for Ann
+                    scorer, due = 0, 'seat0: +2 Fifteen, total 2'
+                else:
+                    play(2, '8D')                               # 15: two for Cy
+                    scorer, due = 2, 'seat2: +2 Fifteen, total 2'
+                pg.wait_for_timeout(150)                       # they are drawn once the move is done and the table stands
+                shown, tidy = pg.evaluate(PLAY_POINTS), pg.evaluate(OVER_A_SEAT)
+                pg.wait_for_timeout(1700)
+                gone, small = pg.evaluate(PLAY_POINTS), pg.locator(f'#seat{scorer} .got').count()
+                if nothing or shown != [due] or tidy or gone or not small or pg.errors:
+                    wrong.append(f"{players} players, {'side by side' if side_by_side else 'around the table'}: after a card with no points {nothing}; after the fifteen {shown}, expected {due}; "
+                                 f"untidy {tidy}; after 1.7 seconds {gone}; the small bubble is there {bool(small)}; errors {pg.errors}")
+                pg.context.close()
+            self.ok('the points of a card played show large over the seat of the player who made them, for a moment, and taps pass through', not wrong, wrong[:2])
         with self.part('the first Agree'):
             wrong = []
             for side in (False, True):

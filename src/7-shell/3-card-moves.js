@@ -89,9 +89,11 @@ const undoCardMove = () => {
   S.cg = before.c;
   S.log.length = Math.min(S.log.length, before.n);
   peekingUntil = {};
+  startClaimWait(CLAIM_WAIT); // back at a count that was said: its clock starts again, before the table is drawn with it
   gameChanged();
 };
 
+let playPointsToShow = []; // points of the play that are still to be shown large: { p seat, n points, w why }
 // what was just scored shows beside the score for a moment
 const showScored = () => {
   scoredUntil = Date.now() + SCORED_STAYS;
@@ -106,6 +108,11 @@ const scoreForSeat = (seat, points, kind, why) => {
   const side = sideOf(seat);
   S.cg.got = [...(S.cg.got || []), { p: seat, n: points, w: why }];
   showScored();
+  // the points of the play, and the Jack that is turned, also show large for a moment: the hands have their own screen
+  if (kind === 'play' || why === 'Jack') {
+    playPointsToShow.push({ p: seat, n: points, w: why });
+    setTimeout(showPlayPoints, 0); // once the move is done and the table is drawn
+  }
   if (gameIsOver()) {
     S.cg.pend = S.cg.pend || [];
     S.cg.pend.push([side, points, kind]);
@@ -238,15 +245,34 @@ const payCount = () => {
 };
 
 // ---- agreeing with a claim ----
-// With three or four players two of them can call muggins, partners too, so the first "Agree" must not take the other's
-// chance. It starts a short wait, the same in every seating. The other can agree too, and it is over at once, or call
-// muggins, or do nothing: nobody has to act
-const MUGGINS_WAIT = 5; // seconds
-let mugginsWait = null; // the claim it is for, the seconds left, and the timer
+// A count that is said waits for the others, but not for long: a clock runs from the moment it is said, and at nought
+// the app checks the count as if everyone had agreed. Nobody has to act, and nobody is kept waiting by a player who
+// does not. With three or four players two of them can call muggins, partners too, so the first "Agree" must not take
+// the other's chance: it only shortens the clock. While the pad is open the clock stands still: someone is naming the
+// points of a muggins, or changing the count.
+let mugginsWait = null; // the claim it is for, the seconds left, how many there were, and the timer
 const muggingLeft = () => (mugginsWait && mugginsWait.claim === S.cg?.chk ? mugginsWait.left : 0);
 const stopMugginsWait = () => {
   clearInterval(mugginsWait?.timer);
   mugginsWait = null;
+};
+// the clock shows on every Agree button, which drains with it, and wherever the count is said in words
+const drawClaimClock = () => {
+  const { left, of } = mugginsWait;
+  document.querySelectorAll('.tick').forEach(tick => (tick.textContent = left));
+  document.querySelectorAll('.clock').forEach(button => button.style.setProperty('--left', left / of));
+};
+const startClaimWait = seconds => {
+  stopMugginsWait();
+  const claim = S.cg?.chk;
+  if (!claim || claim.open || S.cg.ph !== 'count' || S.cmug === false) return;
+  mugginsWait = { claim, left: seconds, of: seconds };
+  mugginsWait.timer = setInterval(() => {
+    if (!muggingLeft()) return stopMugginsWait(); // undone, or changed meanwhile
+    if ($('cgPad').open) return; // someone is naming the points: they get the time for it
+    if (--mugginsWait.left > 0) return drawClaimClock();
+    checkClaim();
+  }, 1000);
 };
 const agreeWithClaim = seat => {
   const table = S.cg;
@@ -255,15 +281,7 @@ const agreeWithClaim = seat => {
   const others = [...Array(table.n).keys()].filter(other => sideOf(other) !== sideOf(whoCounts()));
   claim.ok = [...new Set([...(claim.ok || []), seat])];
   if (others.every(other => claim.ok.includes(other))) return checkClaim();
-  stopMugginsWait();
-  mugginsWait = { claim, left: MUGGINS_WAIT };
-  mugginsWait.timer = setInterval(() => {
-    if (!muggingLeft()) return stopMugginsWait(); // undone, or changed meanwhile
-    if ($('cgPad').open) return; // someone is naming the points: they get the time for it
-    if (--mugginsWait.left > 0)
-      return document.querySelectorAll('.tick').forEach(tick => (tick.textContent = mugginsWait.left));
-    checkClaim();
-  }, 1000);
+  startClaimWait(MUGGINS_WAIT);
   save();
   drawCardTable();
 };
@@ -275,6 +293,7 @@ const checkClaim = (caller, named) => {
   const table = S.cg;
   const claim = table.chk;
   if (table.ph !== 'count' || !claim || claim.open) return;
+  stopMugginsWait();
   const counter = seatName(whoCounts());
   const found = handBeingCounted().n;
   const missed = found - claim.x;
